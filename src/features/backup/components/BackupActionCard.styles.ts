@@ -13,8 +13,8 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing.md,
     },
     tile: {
-      width: 52,
-      height: 52,
+      width: theme.layout.iconTile + theme.spacing.sm,
+      height: theme.layout.iconTile + theme.spacing.sm,
       borderRadius: theme.radius.md,
       alignItems: "center",
       justifyContent: "center",

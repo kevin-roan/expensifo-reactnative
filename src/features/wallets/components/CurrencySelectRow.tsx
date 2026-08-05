@@ -2,18 +2,18 @@ import { View } from "react-native";
 import { Check } from "phosphor-react-native";
 
 import { AppText, ListRow } from "@/components/ui";
-import type { Currency } from "@/models";
 import { useTheme, useThemedStyles } from "@/theme";
 
+import type { CurrencyOption } from "../types";
 import { createStyles } from "./CurrencySelectRow.styles";
 
 type CurrencySelectRowProps = {
-  currency: Currency;
+  currency: CurrencyOption;
   selected: boolean;
-  onPress?: () => void;
+  onPress: () => void;
 };
 
-/** Currency row: symbol tile, code as title, full name as caption. */
+/** Currency row: symbol tile, ISO code as title, name as caption. */
 export function CurrencySelectRow({
   currency,
   selected,

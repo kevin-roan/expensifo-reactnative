@@ -4,12 +4,7 @@ import type { Theme } from "@/theme";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    option: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      minHeight: theme.layout.rowMinHeight,
-      gap: theme.spacing.md,
-      paddingVertical: theme.spacing.md,
+    list: {
+      gap: theme.spacing.xxs,
     },
   });

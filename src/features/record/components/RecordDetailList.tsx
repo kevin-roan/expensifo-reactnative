@@ -1,78 +1,116 @@
 import { View } from "react-native";
 
-import { Divider, SettingGroup, SettingToggleRow, TextField } from "@/components/ui";
-import { recordDetailIcons, recordDraft, recordEditorCopy } from "@/placeholders/record";
+import { Divider, SettingGroup, TextField } from "@/components/ui";
 import { useThemedStyles } from "@/theme";
 
+import { editorCopy } from "../copy";
+import type { EditorSheets } from "../hooks/useEditorSheets";
+import type { EditorView } from "../hooks/useEditorView";
+import type { RecordEditor } from "../hooks/useRecordEditor";
+import { DateTimeRow } from "./DateTimeRow";
 import { RecordDetailRow } from "./RecordDetailRow";
+import { RecurrenceRows } from "./RecurrenceRows";
+import { TagsSection } from "./TagsSection";
+import { TitleField } from "./TitleField";
+import { WalletTransferRow } from "./WalletTransferRow";
 import { createStyles } from "./RecordDetailList.styles";
 
 type RecordDetailListProps = {
+  editor: RecordEditor;
+  view: EditorView;
+  sheets: EditorSheets;
   onOpenCategoryPicker: () => void;
-  onOpenWalletSheet: () => void;
-  onOpenDateSheet: () => void;
-  onOpenTagSheet: () => void;
-  onOpenPeriodSheet: () => void;
 };
 
-/** Every field of a record, as a grouped list of static rows. */
+/** Every field of a record below the amount. */
 export function RecordDetailList({
+  editor,
+  view,
+  sheets,
   onOpenCategoryPicker,
-  onOpenWalletSheet,
-  onOpenDateSheet,
-  onOpenTagSheet,
-  onOpenPeriodSheet,
 }: RecordDetailListProps) {
   const styles = useThemedStyles(createStyles);
+  const { draft, patch, wallets } = editor;
+
+  const toggleTag = (tag: string) =>
+    patch({
+      tags: draft.tags.includes(tag)
+        ? draft.tags.filter((current) => current !== tag)
+        : [...draft.tags, tag],
+    });
+
+  const showRecurrence = editor.canEditRecurrence || draft.period !== null;
 
   return (
     <View style={styles.container}>
+      <TitleField
+        value={draft.title}
+        category={draft.category}
+        onChange={(title) => patch({ title })}
+      />
+
       <SettingGroup>
         <RecordDetailRow
-          icon={recordDetailIcons.category}
-          label="Category"
-          value={recordDraft.categoryName}
+          icon={view.categoryIcon}
+          label={editorCopy.categoryLabel}
+          value={view.categoryLabel}
           onPress={onOpenCategoryPicker}
         />
         <Divider />
-        <RecordDetailRow
-          icon={recordDetailIcons.wallet}
-          label="Wallet"
-          value={recordDraft.walletName}
-          onPress={onOpenWalletSheet}
+        <WalletTransferRow
+          sourceLabel={view.walletLabel}
+          destinationLabel={view.destinationLabel}
+          showTransfer={wallets.canTransfer}
+          hasDestination={wallets.destination !== null}
+          onPressSource={() => sheets.open("wallet")}
+          onPressDestination={() => sheets.open("destination")}
         />
         <Divider />
-        <RecordDetailRow
-          icon={recordDetailIcons.date}
-          label="Date & time"
-          value={recordDraft.dateLabel}
-          onPress={onOpenDateSheet}
+        <DateTimeRow
+          dateLabel={view.dateLabel}
+          timeLabel={view.timeLabel}
+          hasTime={view.hasTime}
+          onPressDate={() => sheets.open("date")}
+          onPressTime={() => sheets.open("time")}
+          onClearTime={() => patch({ hasTime: false })}
         />
-        <Divider />
-        <RecordDetailRow
-          icon={recordDetailIcons.tags}
-          label="Tags"
-          value={recordDraft.tagsSummary}
-          onPress={onOpenTagSheet}
-        />
-        <Divider />
-        <SettingToggleRow
-          title="Recurring"
-          icon={recordDetailIcons.recurring}
-          value={recordDraft.recurring}
-        />
-        <Divider />
-        <RecordDetailRow
-          icon={recordDetailIcons.recurring}
-          label="Repeat every"
-          value={recordDraft.periodLabel}
-          onPress={onOpenPeriodSheet}
-        />
+        {showRecurrence ? (
+          <>
+            <Divider />
+            <RecurrenceRows
+              periodLabel={view.periodLabel}
+              endDateLabel={view.endDateLabel}
+              hasPeriod={draft.period !== null}
+              hasEndDate={view.hasEndDate}
+              editable={editor.canEditRecurrence}
+              onPressPeriod={() => sheets.open("period")}
+              onClearPeriod={() =>
+                patch({
+                  period: null,
+                  customIntervalValue: null,
+                  customIntervalUnit: null,
+                  endDate: null,
+                })
+              }
+              onPressEndDate={() => sheets.open("endDate")}
+              onClearEndDate={() => patch({ endDate: null })}
+            />
+          </>
+        ) : null}
       </SettingGroup>
+
+      <TagsSection
+        tags={draft.tags}
+        suggested={editor.suggestedTags}
+        onToggle={toggleTag}
+        onOpenPicker={() => sheets.open("tags")}
+      />
+
       <TextField
-        label={recordEditorCopy.noteLabel}
-        placeholder={recordEditorCopy.notePlaceholder}
-        value={recordDraft.noteValue}
+        label={editorCopy.noteLabel}
+        placeholder={editorCopy.notePlaceholder}
+        value={draft.note}
+        onChangeText={(note) => patch({ note })}
         multiline
         style={styles.note}
       />

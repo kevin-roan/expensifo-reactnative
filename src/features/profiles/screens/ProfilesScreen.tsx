@@ -1,54 +1,70 @@
-import { ScrollView, View } from "react-native";
+import { FlatList, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { router } from "expo-router";
-import { Plus } from "phosphor-react-native";
 
-import { AppText, IconButton, Screen, ScreenHeader } from "@/components/ui";
-import { profiles } from "@/placeholders";
-import { profilesCopy } from "@/placeholders/profiles";
-import { useTheme, useThemedStyles } from "@/theme";
+import { EmptyState, FloatingAddButton, Screen, ScreenHeader } from "@/components/ui";
+import { staggerDelay, useTheme, useThemedStyles } from "@/theme";
 
-import { ProfileCard } from "../components/ProfileCard";
+import { DefaultProfileSheet } from "../components/DefaultProfileSheet";
+import { ProfileListRow } from "../components/ProfileListRow";
+import { useProfilesScreen, type ProfileRowModel } from "../hooks/useProfilesScreen";
 import { createStyles } from "./ProfilesScreen.styles";
 
-/** Profiles page: one card per book of records. */
+/** Profiles page: one row per book of records, active and predefined marked apart. */
 export function ProfilesScreen() {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
+  const screen = useProfilesScreen();
+
+  const renderProfile = ({ item, index }: { item: ProfileRowModel; index: number }) => (
+    <Animated.View
+      entering={FadeIn.duration(theme.durations.base).delay(staggerDelay(index))}
+    >
+      <ProfileListRow
+        profile={item}
+        onPress={() => {
+          void screen.select(item.id, () => router.back());
+        }}
+        onLongPress={() => screen.openDefaultSheet(item.id)}
+        onEdit={() =>
+          router.push({ pathname: "/profiles/edit", params: { id: String(item.id) } })
+        }
+      />
+    </Animated.View>
+  );
 
   return (
     <Screen padded={false}>
       <View style={styles.header}>
-        <ScreenHeader
-          title={profilesCopy.title}
-          onBack={() => router.back()}
-          right={
-            <IconButton onPress={() => router.push("/profiles/edit")} variant="inverse">
-              <Plus
-                size={theme.iconSize.md}
-                color={theme.colors.inverseText}
-                weight="bold"
-              />
-            </IconButton>
-          }
-        />
+        <ScreenHeader title="Profiles" onBack={() => router.back()} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <AppText variant="body" color="textSecondary" style={styles.intro}>
-          {profilesCopy.intro}
-        </AppText>
+      <FlatList
+        data={screen.profiles}
+        keyExtractor={(item) => String(item.id)}
+        renderItem={renderProfile}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+        ListEmptyComponent={
+          screen.loading ? null : (
+            <EmptyState
+              icon="people"
+              title="No profiles yet"
+              description="A profile keeps its own records, wallets and recurrent patterns."
+            />
+          )
+        }
+      />
 
-        {profiles.map((profile) => (
-          <ProfileCard
-            key={profile.id}
-            profile={profile}
-            active={Boolean(profile.active)}
-            onPress={() =>
-              router.push({ pathname: "/profiles/edit", params: { id: profile.id } })
-            }
-          />
-        ))}
-      </ScrollView>
+      <FloatingAddButton onPress={() => router.push("/profiles/edit")} />
+
+      <DefaultProfileSheet
+        profile={screen.sheetProfile}
+        onConfirm={() => {
+          void screen.makeDefault();
+        }}
+        onClose={screen.closeDefaultSheet}
+      />
     </Screen>
   );
 }

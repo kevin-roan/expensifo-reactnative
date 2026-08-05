@@ -12,4 +12,12 @@ export const createStyles = (theme: Theme) =>
       paddingTop: theme.spacing.sm,
       paddingBottom: theme.spacing.giant,
     },
+    group: {
+      marginBottom: theme.layout.sectionGap,
+    },
+    empty: {
+      flex: 1,
+      justifyContent: "center",
+      paddingHorizontal: theme.layout.screenPadding,
+    },
   });

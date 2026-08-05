@@ -1,72 +1,137 @@
-import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { useCallback } from "react";
+import { View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { router } from "expo-router";
 
 import { FloatingAddButton, Screen } from "@/components/ui";
-import { recordMonthOptions, recordPeriodSummary } from "@/placeholders/records";
-import { transactionGroups } from "@/placeholders/transactions";
-import { useThemedStyles } from "@/theme";
-import { DatePickerStrip } from "../components/DatePickerStrip";
-import { DayGroupHeader } from "../components/DayGroupHeader";
+import { useTheme, useThemedStyles } from "@/theme";
+
 import { DaySummaryCard } from "../components/DaySummaryCard";
-import { FilterSheet } from "../components/FilterSheet";
-import { RecordListItem } from "../components/RecordListItem";
 import { RecordsAppBar } from "../components/RecordsAppBar";
+import { RecordsList } from "../components/RecordsList";
+import { RecordsSheets } from "../components/RecordsSheets";
 import { SearchAppBar } from "../components/SearchAppBar";
+import { SelectionAppBar } from "../components/SelectionAppBar";
+import { useRecordsScreen } from "../hooks/useRecordsScreen";
+import { useRecordsSheets } from "../hooks/useRecordsSheets";
+import type { RecordRowView } from "../types";
 import { createStyles } from "./RecordsScreen.styles";
 
-/** Home tab — day-grouped record list, matching the reference records page. */
+/** Velocity past which a horizontal drag counts as a period change. */
+const SWIPE_VELOCITY = 500;
+
+/**
+ * Home tab: the day-grouped record list for the visible period.
+ *
+ * Three app bars share the slot — select mode wins over search, which wins
+ * over the default bar — mirroring how the reference swaps its own.
+ */
 export function RecordsScreen() {
+  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
-  const [searchVisible, setSearchVisible] = useState(false);
-  const [filtersVisible, setFiltersVisible] = useState(false);
+  const model = useRecordsScreen();
+  const sheets = useRecordsSheets();
+
+  const { period, filters, selection } = model;
+
+  const handlePress = useCallback(
+    (record: RecordRowView) => {
+      if (selection.active) {
+        if (!record.isFuture) selection.toggle(record.id);
+        return;
+      }
+      // Projected occurrences of a pattern have no row to open.
+      if (record.isFuture) return;
+      router.push(`/record/${record.id}`);
+    },
+    [selection],
+  );
+
+  const handleLongPress = useCallback(
+    (record: RecordRowView) => {
+      if (record.isFuture) return;
+      selection.enter(record.id);
+    },
+    [selection],
+  );
+
+  /** Swiping the body moves the period, as the reference's list does. */
+  const swipe = Gesture.Pan()
+    .enabled(period.canShift && !selection.active)
+    .activeOffsetX([-20, 20])
+    .failOffsetY([-12, 12])
+    .onEnd((event) => {
+      if (event.velocityX > SWIPE_VELOCITY) period.shift(-1);
+      else if (event.velocityX < -SWIPE_VELOCITY) period.shift(1);
+    })
+    .runOnJS(true);
+
+  const header = (
+    <View style={styles.listHeader}>
+      <DaySummaryCard
+        summary={model.summary}
+        onWalletPress={() => sheets.show("walletFilter")}
+      />
+    </View>
+  );
 
   return (
     <Screen>
-      {searchVisible ? (
-        <SearchAppBar onCancel={() => setSearchVisible(false)} />
+      {selection.active ? (
+        <SelectionAppBar
+          count={selection.count}
+          onClose={selection.exit}
+          onDelete={() => void selection.deleteSelected()}
+          onMenuPress={() => sheets.show("selectionMenu")}
+        />
+      ) : filters.searching ? (
+        <SearchAppBar
+          title={period.headerLabel}
+          query={filters.query}
+          onQueryChange={filters.setQuery}
+          onBack={filters.stopSearch}
+          onPeriodPress={() => sheets.show("period")}
+          onStatisticsPress={() => router.push("/statistics")}
+          onFilterPress={() => sheets.show("filter")}
+          hasActiveFilters={filters.hasActiveFilters}
+        />
       ) : (
         <RecordsAppBar
-          title="Home"
-          subtitle={recordPeriodSummary.periodLabel}
-          onSearchPress={() => setSearchVisible(true)}
+          profileName={model.profileName}
+          periodLabel={period.headerLabel}
+          canShift={period.canShift}
+          simplified={model.simplifyAppBar}
+          onProfilePress={() => router.push("/profiles")}
+          onShiftBack={() => period.shift(-1)}
+          onShiftForward={() => period.shift(1)}
+          onPeriodPress={() => sheets.show("period")}
           onStatisticsPress={() => router.push("/statistics")}
-          onFilterPress={() => setFiltersVisible(true)}
+          onSearchPress={filters.startSearch}
         />
       )}
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.listContent}
-      >
-        <View style={styles.listHeader}>
-          <DatePickerStrip options={recordMonthOptions} selectedKey="2023-07" />
-          <DaySummaryCard
-            periodLabel={recordPeriodSummary.periodLabel}
-            captionLabel={recordPeriodSummary.captionLabel}
-            incomeLabel={recordPeriodSummary.incomeLabel}
-            expenseLabel={recordPeriodSummary.expenseLabel}
-            balanceLabel={recordPeriodSummary.balanceLabel}
+      <GestureDetector gesture={swipe}>
+        <View style={styles.body}>
+          <RecordsList
+            dayGroups={model.dayGroups}
+            loading={model.loading}
+            selectMode={selection.active}
+            isSelected={selection.isSelected}
+            onRecordPress={handlePress}
+            onRecordLongPress={handleLongPress}
+            header={header}
+            contentContainerStyle={{
+              paddingBottom: theme.layout.tabBarHeight + theme.spacing.giant,
+            }}
           />
         </View>
+      </GestureDetector>
 
-        {transactionGroups.map((group) => (
-          <View key={group.key}>
-            <DayGroupHeader dateLabel={group.dateLabel} totalLabel={group.totalLabel} />
-            {group.transactions.map((transaction) => (
-              <RecordListItem
-                key={transaction.id}
-                transaction={transaction}
-                onPress={() => router.push(`/record/${transaction.id}`)}
-              />
-            ))}
-          </View>
-        ))}
-      </ScrollView>
+      {selection.active ? null : (
+        <FloatingAddButton onPress={() => router.push("/record/select-category")} />
+      )}
 
-      <FloatingAddButton onPress={() => router.push("/record/select-category")} />
-
-      <FilterSheet visible={filtersVisible} onClose={() => setFiltersVisible(false)} />
+      <RecordsSheets model={model} sheets={sheets} />
     </Screen>
   );
 }

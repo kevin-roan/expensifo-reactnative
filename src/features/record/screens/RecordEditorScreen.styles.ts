@@ -12,6 +12,11 @@ export const createStyles = (theme: Theme) =>
       paddingBottom: theme.spacing.xl,
       gap: theme.spacing.sm,
     },
+    loading: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     footer: {
       paddingHorizontal: theme.layout.screenPadding,
       paddingTop: theme.spacing.md,

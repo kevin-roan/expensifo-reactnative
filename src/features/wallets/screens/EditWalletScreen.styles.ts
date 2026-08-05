@@ -9,8 +9,10 @@ export const createStyles = (theme: Theme) =>
       paddingBottom: theme.spacing.giant,
       gap: theme.layout.sectionGap,
     },
-    header: {
-      paddingHorizontal: theme.layout.screenPadding,
+    actions: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.sm,
     },
     preview: {
       alignItems: "center",

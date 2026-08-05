@@ -29,6 +29,8 @@ export type ColorTokens = {
   surfaceSunken: string;
   /** Panel that always contrasts the background (hero / dark headers). */
   inverseSurface: string;
+  /** Translucent fill for tiles sitting *on* an inverse panel. */
+  inverseSurfaceAlt: string;
   inverseText: string;
   border: string;
   borderStrong: string;
@@ -55,6 +57,7 @@ export const lightColors: ColorTokens = {
   surfaceAlt: palette.grey100,
   surfaceSunken: palette.grey200,
   inverseSurface: palette.ink900,
+  inverseSurfaceAlt: "rgba(255,255,255,0.06)",
   inverseText: palette.white,
   border: palette.grey200,
   borderStrong: palette.grey300,
@@ -80,6 +83,7 @@ export const darkColors: ColorTokens = {
   surfaceAlt: palette.ink600,
   surfaceSunken: palette.ink900,
   inverseSurface: palette.white,
+  inverseSurfaceAlt: "rgba(0,0,0,0.06)",
   inverseText: palette.ink900,
   border: palette.ink600,
   borderStrong: palette.ink500,

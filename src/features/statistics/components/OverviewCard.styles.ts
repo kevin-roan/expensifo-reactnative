@@ -5,12 +5,16 @@ import type { Theme } from "@/theme";
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     card: {
-      gap: theme.spacing.sm,
-    },
-    header: {
       flexDirection: "row",
-      alignItems: "baseline",
-      justifyContent: "space-between",
+      alignItems: "center",
+      gap: theme.spacing.lg,
+    },
+    body: {
+      flex: 1,
+      gap: theme.spacing.xxs,
+    },
+    actions: {
+      flexDirection: "row",
       gap: theme.spacing.sm,
     },
   });

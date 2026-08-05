@@ -1,32 +1,65 @@
 import { View } from "react-native";
 import { Check } from "phosphor-react-native";
 
-import { BottomSheet, Divider, IconTile, ListRow } from "@/components/ui";
-import { recordDraft, recordEditorCopy } from "@/placeholders/record";
-import { wallets } from "@/placeholders/wallets";
+import { BottomSheet, Divider, EmptyState, IconTile, ListRow } from "@/components/ui";
+import type { Wallet } from "@/db/repositories/wallets";
+import { formatCurrency } from "@/lib/format";
+import { useFormatSettings } from "@/store/preferences";
 import { useTheme } from "@/theme";
+
+import { editorCopy } from "../copy";
 
 type WalletPickerSheetProps = {
   visible: boolean;
+  title: string;
+  wallets: Wallet[];
+  selectedId: number | null;
+  /** Hidden from the list — a wallet cannot transfer to itself. */
+  excludeId?: number | null;
+  /** Offered on the destination picker, which may hold nothing. */
+  allowNone?: boolean;
+  onSelect: (walletId: number | null) => void;
   onClose: () => void;
 };
 
-/** Wallet chooser sheet. */
-export function WalletPickerSheet({ visible, onClose }: WalletPickerSheetProps) {
+/** Wallet chooser, used for both the source and the transfer destination. */
+export function WalletPickerSheet({
+  visible,
+  title,
+  wallets,
+  selectedId,
+  excludeId = null,
+  allowNone = false,
+  onSelect,
+  onClose,
+}: WalletPickerSheetProps) {
   const theme = useTheme();
+  const settings = useFormatSettings();
+  const options = wallets.filter((wallet) => wallet.id !== excludeId);
+
+  const tick = (selected: boolean) =>
+    selected ? (
+      <Check size={theme.iconSize.sm} color={theme.colors.icon} weight="bold" />
+    ) : undefined;
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={recordEditorCopy.walletSheetTitle}>
+    <BottomSheet visible={visible} onClose={onClose} title={title}>
       <View>
-        {wallets.map((wallet, index) => {
-          const selected = wallet.id === recordDraft.selectedWalletId;
-
+        {allowNone ? (
+          <ListRow
+            title={editorCopy.noDestination}
+            right={tick(selectedId === null)}
+            onPress={() => onSelect(null)}
+          />
+        ) : null}
+        {options.map((wallet, index) => {
+          const selected = wallet.id === selectedId;
           return (
             <View key={wallet.id}>
-              {index > 0 ? <Divider /> : null}
+              {index > 0 || allowNone ? <Divider /> : null}
               <ListRow
                 title={wallet.name}
-                subtitle={wallet.maskedNumber ?? wallet.balanceLabel}
+                subtitle={formatCurrency(wallet.balance, wallet.currency, settings)}
                 left={
                   <IconTile
                     name={wallet.icon}
@@ -34,16 +67,15 @@ export function WalletPickerSheet({ visible, onClose }: WalletPickerSheetProps) 
                     variant={selected ? "inverse" : "surface"}
                   />
                 }
-                right={
-                  selected ? (
-                    <Check size={theme.iconSize.sm} color={theme.colors.icon} weight="bold" />
-                  ) : undefined
-                }
-                onPress={onClose}
+                right={tick(selected)}
+                onPress={() => onSelect(wallet.id)}
               />
             </View>
           );
         })}
+        {options.length === 0 && !allowNone ? (
+          <EmptyState icon="wallet" title={editorCopy.noWallets} />
+        ) : null}
       </View>
     </BottomSheet>
   );

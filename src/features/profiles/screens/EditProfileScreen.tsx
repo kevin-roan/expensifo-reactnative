@@ -1,38 +1,24 @@
-import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { Trash } from "phosphor-react-native";
 
-import {
-  AppText,
-  Button,
-  IconButton,
-  Screen,
-  ScreenHeader,
-  SettingGroup,
-  SettingNavRow,
-  TextField,
-} from "@/components/ui";
-import { profiles } from "@/placeholders";
-import { editProfileCopy } from "@/placeholders/profiles";
+import { AppText, Button, IconButton, Screen, ScreenHeader, TextField } from "@/components/ui";
 import { useTheme, useThemedStyles } from "@/theme";
 
-import { CurrencySheet } from "../components/CurrencySheet";
 import { InitialsTile } from "../components/InitialsTile";
+import { initialsOf } from "../hooks/useProfilesScreen";
+import { useEditProfileScreen } from "../hooks/useEditProfileScreen";
 import { createStyles } from "./EditProfileScreen.styles";
 
 type EditProfileScreenProps = {
   profileId?: string;
 };
 
-/** Create / edit profile form. */
+/** Create / edit profile form. Creating one also creates its default wallet. */
 export function EditProfileScreen({ profileId }: EditProfileScreenProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
-  const [currencySheetVisible, setCurrencySheetVisible] = useState(false);
-
-  const isEditing = Boolean(profileId);
-  const profile = profiles[0];
+  const screen = useEditProfileScreen(profileId, () => router.back());
 
   return (
     <Screen
@@ -40,19 +26,23 @@ export function EditProfileScreen({ profileId }: EditProfileScreenProps) {
       footer={
         <View style={styles.footer}>
           <Button
-            label={editProfileCopy.saveLabel}
+            label="Save"
             variant="primary"
             size="lg"
             fullWidth
-            onPress={() => router.back()}
+            loading={screen.saving}
+            disabled={screen.saving}
+            onPress={() => {
+              void screen.save();
+            }}
           />
-          {isEditing ? (
+          {screen.canDelete ? (
             <Button
-              label={editProfileCopy.deleteLabel}
+              label="Delete profile"
               variant="destructive"
               size="md"
               fullWidth
-              onPress={() => router.back()}
+              onPress={screen.confirmDelete}
             />
           ) : null}
         </View>
@@ -61,11 +51,11 @@ export function EditProfileScreen({ profileId }: EditProfileScreenProps) {
       <View style={styles.header}>
         <ScreenHeader
           centered
-          title={isEditing ? editProfileCopy.editTitle : editProfileCopy.createTitle}
+          title={screen.isEditing ? "Edit profile" : "New profile"}
           onBack={() => router.back()}
           right={
-            isEditing ? (
-              <IconButton variant="surface">
+            screen.canDelete ? (
+              <IconButton variant="surface" onPress={screen.confirmDelete}>
                 <Trash size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
               </IconButton>
             ) : undefined
@@ -73,41 +63,29 @@ export function EditProfileScreen({ profileId }: EditProfileScreenProps) {
         />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.content}
+      >
         <View style={styles.preview}>
-          <InitialsTile
-            initials={isEditing ? profile.initials : editProfileCopy.previewFallbackInitials}
-            size="xl"
-            variant="inverse"
-          />
-          <AppText variant="caption" color="textTertiary">
-            {editProfileCopy.defaultCurrencyCode}
-          </AppText>
+          <InitialsTile initials={initialsOf(screen.name)} size="xl" variant="inverse" />
         </View>
 
         <TextField
-          label={editProfileCopy.nameLabel}
-          placeholder={editProfileCopy.namePlaceholder}
-          value={isEditing ? profile.name : ""}
+          label="Name"
+          placeholder="Profile name"
+          value={screen.name}
+          onChangeText={screen.changeName}
+          autoFocus={!screen.isEditing}
         />
 
-        <View style={styles.group}>
-          <SettingGroup>
-            <SettingNavRow
-              title={editProfileCopy.currencyRowTitle}
-              icon="cash"
-              value={editProfileCopy.defaultCurrencyCode}
-              onPress={() => setCurrencySheetVisible(true)}
-            />
-          </SettingGroup>
-        </View>
+        {screen.error ? (
+          <AppText variant="caption" color="textSecondary">
+            {screen.error}
+          </AppText>
+        ) : null}
       </ScrollView>
-
-      <CurrencySheet
-        visible={currencySheetVisible}
-        selectedCode={editProfileCopy.defaultCurrencyCode}
-        onClose={() => setCurrencySheetVisible(false)}
-      />
     </Screen>
   );
 }

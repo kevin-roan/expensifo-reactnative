@@ -1,45 +1,59 @@
-import { Pressable, View } from "react-native";
-import { PencilSimple } from "phosphor-react-native";
+import { View } from "react-native";
 
-import { AmountText, AppText } from "@/components/ui";
-import type { Currency } from "@/models";
-import { useTheme, useThemedStyles } from "@/theme";
-import { CurrencySymbolTile } from "./CurrencySymbolTile";
+import { AppText, TextField } from "@/components/ui";
+import { useThemedStyles } from "@/theme";
 import { createStyles } from "./RateRow.styles";
 
 type RateRowProps = {
-  currency: Currency;
-  onPress?: () => void;
+  /** The currency being priced. */
+  code: string;
+  symbol: string;
+  /** Main currency the rate is expressed in. */
+  mainCode: string;
+  mainSymbol: string;
+  value: string;
+  onChangeText: (next: string) => void;
+  /** "Used by: Cash, Travel" — empty when no wallet names resolve. */
+  usedByLabel?: string;
 };
 
-/** Code + name on the left, the pre-formatted rate label on the right. */
-export function RateRow({ currency, onPress }: RateRowProps) {
-  const theme = useTheme();
+/**
+ * "1 $ (USD) = [ 0.92 ] € (EUR)" — the rate saves on every keystroke, so the
+ * row carries no save button of its own.
+ */
+export function RateRow({
+  code,
+  symbol,
+  mainCode,
+  mainSymbol,
+  value,
+  onChangeText,
+  usedByLabel,
+}: RateRowProps) {
   const styles = useThemedStyles(createStyles);
 
-
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-    >
-      <CurrencySymbolTile symbol={currency.symbol} size="sm" />
-      <View style={styles.body}>
-        <AppText variant="bodyStrong" numberOfLines={1}>
-          {currency.code}
+    <View style={styles.row}>
+      <View style={styles.inputRow}>
+        <AppText variant="body" style={styles.leading} numberOfLines={1}>
+          {`1 ${symbol} (${code}) =`}
         </AppText>
-        <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-          {currency.name}
-        </AppText>
-      </View>
-      <View style={styles.trailing}>
-        <AmountText value={currency.rateLabel ?? "—"} variant="amount" />
-        <PencilSimple
-          size={theme.iconSize.sm}
-          color={theme.colors.iconMuted}
-          weight="bold"
+        <TextField
+          containerStyle={styles.field}
+          value={value}
+          onChangeText={onChangeText}
+          keyboardType="decimal-pad"
+          placeholder="0"
         />
+        <AppText variant="body" color="textSecondary" numberOfLines={1}>
+          {`${mainSymbol} (${mainCode})`}
+        </AppText>
       </View>
-    </Pressable>
+      {usedByLabel ? (
+        <AppText variant="caption" color="textTertiary" numberOfLines={2}>
+          {usedByLabel}
+        </AppText>
+      ) : null}
+    </View>
   );
 }

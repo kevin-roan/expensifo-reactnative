@@ -9,9 +9,13 @@ export const createStyles = (theme: Theme) =>
       justifyContent: "center",
       borderRadius: theme.radius.md,
     },
-    sm: { width: 36, height: 36 },
-    md: { width: theme.layout.iconTile, height: theme.layout.iconTile },
-    lg: { width: 64, height: 64, borderRadius: theme.radius.lg },
+    sm: { width: theme.layout.tile.sm, height: theme.layout.tile.sm },
+    md: { width: theme.layout.tile.md, height: theme.layout.tile.md },
+    lg: {
+      width: theme.layout.tile.xl,
+      height: theme.layout.tile.xl,
+      borderRadius: theme.radius.lg,
+    },
     surface: { backgroundColor: theme.colors.surfaceAlt },
     outline: {
       borderWidth: StyleSheet.hairlineWidth,

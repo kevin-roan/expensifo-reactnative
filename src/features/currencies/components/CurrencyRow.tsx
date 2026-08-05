@@ -1,84 +1,65 @@
 import { Pressable, View } from "react-native";
-import { Check, DotsThreeVertical } from "phosphor-react-native";
+import { Check } from "phosphor-react-native";
 
-import { AppText, IconButton } from "@/components/ui";
-import type { Currency } from "@/models";
+import { AppText, Badge } from "@/components/ui";
 import { useTheme, useThemedStyles } from "@/theme";
 import { CurrencySymbolTile } from "./CurrencySymbolTile";
 import { createStyles } from "./CurrencyRow.styles";
 
 type CurrencyRowProps = {
-  currency: Currency;
-  /** Draws the check glyph. */
+  code: string;
+  /** Name, plus whatever rate detail the list wants under the code. */
+  detail: string;
+  symbol: string;
+  /** Draws the check glyph on the trailing edge. */
   selected?: boolean;
-  /** Inverts the whole row — used by the single-select main currency list. */
-  inverted?: boolean;
-  /** Adds the overflow IconButton on the trailing edge. */
-  showMenu?: boolean;
+  badgeLabel?: string;
   onPress?: () => void;
-  onOpenMenu?: () => void;
+  onLongPress?: () => void;
 };
 
-/** Symbol tile · code · name, with a selection or overflow affordance. */
+/** Symbol tile · code · name — the row every currency list is built from. */
 export function CurrencyRow({
-  currency,
+  code,
+  detail,
+  symbol,
   selected = false,
-  inverted = false,
-  showMenu = false,
+  badgeLabel,
   onPress,
-  onOpenMenu,
+  onLongPress,
 }: CurrencyRowProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
 
-
-
-  const titleTint = inverted ? theme.colors.inverseText : theme.colors.text;
-  const captionTint = inverted ? theme.colors.inverseText : theme.colors.textSecondary;
-  const glyphTint = inverted ? theme.colors.inverseText : theme.colors.icon;
-
   const content = (
     <>
-      <CurrencySymbolTile
-        symbol={currency.symbol}
-        size="sm"
-        variant={inverted ? "outline" : "surface"}
-      />
+      <CurrencySymbolTile symbol={symbol} size="sm" />
       <View style={styles.body}>
-        <AppText variant="bodyStrong" tint={titleTint} numberOfLines={1}>
-          {currency.code}
-        </AppText>
-        <AppText variant="caption" tint={captionTint} numberOfLines={1}>
-          {currency.name}
+        <View style={styles.titleRow}>
+          <AppText variant="bodyStrong" numberOfLines={1}>
+            {code}
+          </AppText>
+          {badgeLabel ? <Badge label={badgeLabel} variant="solid" /> : null}
+        </View>
+        <AppText variant="caption" color="textSecondary" numberOfLines={2}>
+          {detail}
         </AppText>
       </View>
-      {showMenu ? (
-        <IconButton variant="plain" size="sm" onPress={onOpenMenu}>
-          <DotsThreeVertical
-            size={theme.iconSize.md}
-            color={theme.colors.iconMuted}
-            weight="bold"
-          />
-        </IconButton>
-      ) : null}
       {selected ? (
-        <Check size={theme.iconSize.md} color={glyphTint} weight="bold" />
+        <Check size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
       ) : null}
     </>
   );
 
-  if (!onPress) {
-    return <View style={[styles.row, inverted && styles.inverted]}>{content}</View>;
+  if (!onPress && !onLongPress) {
+    return <View style={styles.row}>{content}</View>;
   }
 
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        inverted && styles.inverted,
-        pressed && styles.pressed,
-      ]}
+      onLongPress={onLongPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       {content}
     </Pressable>

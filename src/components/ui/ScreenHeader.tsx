@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { StyleSheet, View, type ViewStyle } from "react-native";
+import { View, type ViewStyle } from "react-native";
 import { CaretLeft } from "phosphor-react-native";
 
-import { useTheme } from "@/theme";
+import { useTheme, useThemedStyles } from "@/theme";
 import { AppText } from "./AppText";
 import { IconButton } from "./IconButton";
+import { createStyles } from "./ScreenHeader.styles";
 
 type ScreenHeaderProps = {
   title?: string;
@@ -26,19 +27,10 @@ export function ScreenHeader({
   style,
 }: ScreenHeaderProps) {
   const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   return (
-    <View
-      style={[
-        styles.row,
-        {
-          minHeight: theme.layout.headerHeight,
-          gap: theme.spacing.md,
-          paddingVertical: theme.spacing.sm,
-        },
-        style,
-      ]}
-    >
+    <View style={[styles.row, style]}>
       {onBack ? (
         <IconButton onPress={onBack} variant="surface">
           <CaretLeft size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
@@ -66,11 +58,3 @@ export function ScreenHeader({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center" },
-  body: { flex: 1, gap: 2 },
-  centered: { alignItems: "center" },
-  right: { flexDirection: "row", alignItems: "center", gap: 8 },
-  spacer: { width: 42 },
-});

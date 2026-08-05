@@ -1,39 +1,39 @@
-import { Fragment } from "react";
+import type { ReactNode } from "react";
 import { View } from "react-native";
 
-import { AppText, Card, Divider } from "@/components/ui";
-import type { SummaryRow } from "@/models";
+import { AmountText, AppText, Card } from "@/components/ui";
 import { useThemedStyles } from "@/theme";
-import { SummaryRowItem } from "./SummaryRowItem";
+
+import type { OverviewView } from "../types";
 import { createStyles } from "./OverviewCard.styles";
 
 type OverviewCardProps = {
-  title: string;
-  captionLabel?: string;
-  rows: SummaryRow[];
+  overview: OverviewView;
+  direction?: "income" | "expense" | "neutral";
+  /** Chart toggles, rendered as a trailing icon-button row. */
+  actions?: ReactNode;
 };
 
-/** Totals card for the overview tab — a divided stack of summary rows. */
-export function OverviewCard({ title, captionLabel, rows }: OverviewCardProps) {
+/** Period total with its average and median beneath, plus the chart toggles. */
+export function OverviewCard({
+  overview,
+  direction = "neutral",
+  actions,
+}: OverviewCardProps) {
   const styles = useThemedStyles(createStyles);
 
   return (
     <Card variant="surface" radiusKey="lg" style={styles.card}>
-      <View style={styles.header}>
-        <AppText variant="title">{title}</AppText>
-        {captionLabel ? (
-          <AppText variant="caption" color="textTertiary">
-            {captionLabel}
-          </AppText>
-        ) : null}
+      <View style={styles.body}>
+        <AmountText value={overview.totalLabel} direction={direction} variant="h2" />
+        <AppText variant="caption" color="textSecondary">
+          {overview.averageLabel}
+        </AppText>
+        <AppText variant="caption" color="textSecondary">
+          {overview.medianLabel}
+        </AppText>
       </View>
-
-      {rows.map((row, index) => (
-        <Fragment key={row.id}>
-          {index > 0 ? <Divider /> : null}
-          <SummaryRowItem row={row} />
-        </Fragment>
-      ))}
+      {actions ? <View style={styles.actions}>{actions}</View> : null}
     </Card>
   );
 }

@@ -31,7 +31,7 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme();
 
-  const heights = { sm: 40, md: 50, lg: 58 } as const;
+  const heights = theme.layout.buttonHeight;
   const paddings = { sm: theme.spacing.lg, md: theme.spacing.xl, lg: theme.spacing.xxl } as const;
 
   const surfaces: Record<NonNullable<ButtonProps["variant"]>, ViewStyle> = {

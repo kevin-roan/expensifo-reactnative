@@ -9,11 +9,9 @@ export const createStyles = (theme: Theme) =>
       paddingBottom: theme.spacing.sm,
     },
     content: {
+      flexGrow: 1,
       paddingHorizontal: theme.layout.screenPadding,
       paddingBottom: theme.spacing.giant,
       gap: theme.layout.itemGap,
-    },
-    intro: {
-      marginBottom: theme.spacing.sm,
     },
   });

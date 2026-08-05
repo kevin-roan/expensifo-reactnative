@@ -8,5 +8,5 @@ export const createStyles = (theme: Theme) =>
       gap: theme.layout.sectionGap,
       paddingBottom: theme.spacing.giant,
     },
-    empty: { paddingTop: theme.spacing.huge },
+    empty: { paddingVertical: theme.spacing.md },
   });

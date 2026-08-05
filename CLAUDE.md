@@ -4,32 +4,36 @@
 
 Read `DESIGN.md` before touching any UI.
 
-## Scope: UI only
+## Scope: a working app on SQLite
 
-This project is currently in a **UI-only** phase. Allowed output is presentation code:
+The UI-only phase is over. The app is fully functional against a local SQLite
+database — logic, queries, stores and effects are expected, in their proper layer.
 
-- JSX view skeletons
-- `StyleSheet` / style objects and design tokens
-- Layout, spacing, typography, iconography
+**Layering.** Each layer talks only to the one below it:
 
-**Not allowed** anywhere in `src/app`, `src/components`, `src/features`:
+| Layer | Lives in | May contain |
+| --- | --- | --- |
+| Screens & components | `src/features/*/screens`, `components`, `src/components` | presentation only |
+| View hooks | `src/features/*/hooks` | domain → view model, formatting |
+| Repositories | `src/db/repositories` | the only place raw SQL is written |
+| Client | `src/db` | connection, migrations, seed, invalidation |
 
-- Business logic, calculations, formatting, sorting, filtering, aggregation
-- Persistence, queries, network calls, database or repository access
-- Global state stores, side effects, subscriptions, timers
-- `useState` for anything other than **modal / sheet visibility** (plus the
-  tab switch on screens whose other sections would otherwise be unreachable)
-- Hooks folders, handler objects, empty placeholder handlers
+Repositories return **domain** models: camelCase, numeric amounts, `Date` objects.
+View hooks map those onto the **pre-formatted** view models components consume
+(`amountLabel`, `dateLabel`). No SQL in a screen; no `Intl` in a repository.
 
-Controls render in their static, hardcoded state. The only wiring is
-`router.push` / `router.back` for navigation and `setVisible` for a sheet:
+Reads go through `useDbQuery(fn, topics, deps)`; writes call
+`invalidateWithCascade(topic)` from `src/db/events` so dependent screens refetch.
 
-```tsx
-const [filtersVisible, setFiltersVisible] = useState(false);
-// …
-<IconButton onPress={() => setFiltersVisible(true)} />
-<FilterSheet visible={filtersVisible} onClose={() => setFiltersVisible(false)} />
-```
+## Dependencies
+
+Do not add packages. Notably absent, so unavailable: filesystem, document picker,
+clipboard, sharing, crypto, and any date library. Consequences, already decided:
+
+- Backups are rows in the `backups` table, not files. No export, share or encryption.
+- CSV import reads pasted text, not a picked file.
+- Dates use `Intl` + `Date` with calendar-field arithmetic (`new Date(y, m, d + n)`),
+  never millisecond addition, so DST cannot shift a boundary.
 
 ## Scope: the reference app
 

@@ -1,79 +1,134 @@
-import { Fragment, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { useState } from "react";
+import { View } from "react-native";
 import { router } from "expo-router";
-import { SortAscending } from "phosphor-react-native";
+import { Archive, BoxArrowUp, DotsThreeVertical, SortAscending } from "phosphor-react-native";
 
 import {
-  Divider,
+  ActionSheet,
+  EmptyState,
   FloatingAddButton,
   IconButton,
   Screen,
   ScreenHeader,
   SegmentedControl,
 } from "@/components/ui";
-import { expenseCategories, incomeCategories } from "@/placeholders";
-import { categoriesScreenCopy, categoryTypeSegments } from "@/placeholders/categoriesExtra";
+import type { CategoryKind } from "@/db/enums";
 import { useTheme, useThemedStyles } from "@/theme";
 
-import { CategoryListRow } from "../components/CategoryListRow";
+import { CategoryList } from "../components/CategoryList";
+import { ReorderableCategoryList } from "../components/ReorderableCategoryList";
 import { SortSheet } from "../components/SortSheet";
+import { useCategoryList } from "../hooks/useCategoryList";
+import type { CategoryRowView } from "../types";
 import { createStyles } from "./CategoriesScreen.styles";
 
-/** Categories tab: expense / income tabs over the category list. */
+const KIND_SEGMENTS = [
+  { key: "expense", label: "Expenses" },
+  { key: "income", label: "Income" },
+];
+
+/** Categories tab: expense / income lists, ordering, archiving and reordering. */
 export function CategoriesScreen() {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
-  const [sortSheetVisible, setSortSheetVisible] = useState(false);
-  // The two tabs of the reference page; without this the income list is unreachable.
-  const [typeKey, setTypeKey] = useState("expense");
-  const categories = typeKey === "income" ? incomeCategories : expenseCategories;
+  const list = useCategoryList();
+
+  const [sortVisible, setSortVisible] = useState(false);
+  const [overflowVisible, setOverflowVisible] = useState(false);
+
+  const openEditor = (row: CategoryRowView) =>
+    router.push({
+      pathname: "/categories/edit",
+      params: { name: row.name, kind: row.kind },
+    });
 
   return (
     <Screen padded={false}>
       <View style={styles.header}>
         <ScreenHeader
-          title={categoriesScreenCopy.title}
+          title={list.showArchived ? "Archived Categories" : "Categories"}
+          onBack={list.showArchived ? () => list.setShowArchived(false) : undefined}
           right={
-            <IconButton onPress={() => setSortSheetVisible(true)} variant="surface">
-              <SortAscending
-                size={theme.iconSize.md}
-                color={theme.colors.icon}
-                weight="bold"
-              />
-            </IconButton>
+            <>
+              <IconButton onPress={() => setSortVisible(true)} variant="surface">
+                <SortAscending
+                  size={theme.iconSize.md}
+                  color={theme.colors.icon}
+                  weight="bold"
+                />
+              </IconButton>
+              <IconButton onPress={() => setOverflowVisible(true)} variant="surface">
+                <DotsThreeVertical
+                  size={theme.iconSize.md}
+                  color={theme.colors.icon}
+                  weight="bold"
+                />
+              </IconButton>
+            </>
           }
         />
         <SegmentedControl
-          segments={categoryTypeSegments}
-          value={typeKey}
-          onChange={setTypeKey}
+          segments={KIND_SEGMENTS}
+          value={list.kind}
+          onChange={(key) => list.setKind(key as CategoryKind)}
           style={styles.segments}
         />
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.content}
-      >
-        {categories.map((category, index) => (
-          <Fragment key={category.id}>
-            {index > 0 ? <Divider /> : null}
-            <CategoryListRow
-              category={category}
-              onPress={() =>
-                router.push({ pathname: "/categories/edit", params: { id: category.id } })
-              }
-            />
-          </Fragment>
-        ))}
-      </ScrollView>
+      {list.rows.length === 0 ? (
+        <EmptyState
+          icon="other"
+          title={list.loading ? "Loading categories…" : "No categories yet."}
+          description={
+            list.loading
+              ? undefined
+              : list.showArchived
+                ? "Categories you archive are kept here."
+                : "Add a category to start filing records under it."
+          }
+          style={styles.empty}
+        />
+      ) : list.reorderEnabled ? (
+        <ReorderableCategoryList
+          rows={list.rows}
+          onSelect={openEditor}
+          onReorder={list.reorder}
+        />
+      ) : (
+        <CategoryList rows={list.rows} onSelect={openEditor} />
+      )}
 
-      <FloatingAddButton onPress={() => router.push("/categories/edit")} />
+      {list.showArchived ? null : (
+        <FloatingAddButton
+          onPress={() =>
+            router.push({ pathname: "/categories/edit", params: { kind: list.kind } })
+          }
+        />
+      )}
 
       <SortSheet
-        visible={sortSheetVisible}
-        selectedKey="custom"
-        onClose={() => setSortSheetVisible(false)}
+        visible={sortVisible}
+        selected={list.sortOption}
+        storedDefault={list.defaultSortOption}
+        onClose={() => setSortVisible(false)}
+        onApply={(option, makeDefault) => {
+          void list.applySort(option, makeDefault);
+        }}
+      />
+
+      <ActionSheet
+        visible={overflowVisible}
+        onClose={() => setOverflowVisible(false)}
+        actions={[
+          {
+            key: "archived",
+            label: list.showArchived
+              ? "Show active categories"
+              : "Show archived categories",
+            icon: list.showArchived ? BoxArrowUp : Archive,
+            onPress: () => list.setShowArchived(!list.showArchived),
+          },
+        ]}
       />
     </Screen>
   );

@@ -1,18 +1,12 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
 import { useColorScheme } from "react-native";
 
+import { usePreference, usePreferencesStore } from "@/store/preferences";
+
+import { durations, motion } from "./animations";
 import { darkColors, gradients, lightColors, palette, type ColorTokens } from "./colors";
 import { typography, fontFamily } from "./typography";
-import {
-  blur,
-  durations,
-  elevation,
-  iconSize,
-  layout,
-  opacity,
-  radius,
-  spacing,
-} from "./tokens";
+import { blur, elevation, iconSize, layout, opacity, radius, spacing } from "./tokens";
 
 export type ThemeMode = "light" | "dark" | "system";
 export type Scheme = "light" | "dark";
@@ -31,6 +25,7 @@ export type Theme = {
   iconSize: typeof iconSize;
   elevation: typeof elevation;
   durations: typeof durations;
+  motion: typeof motion;
   opacity: typeof opacity;
   blur: typeof blur;
 };
@@ -55,6 +50,7 @@ const buildTheme = (scheme: Scheme): Theme => ({
   iconSize,
   elevation,
   durations,
+  motion,
   opacity,
   blur,
 });
@@ -65,15 +61,28 @@ const ThemeContext = createContext<ThemeContextValue>({
   setMode: () => {},
 });
 
+/** Persisted `themeMode` indices, in the order the preference catalogue lists. */
+const THEME_MODES: readonly ThemeMode[] = ["system", "light", "dark"];
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
-  const [mode, setMode] = useState<ThemeMode>("system");
+  const storedMode = usePreference("themeMode");
+  const setPreference = usePreferencesStore((state) => state.set);
+
+  const mode = THEME_MODES[storedMode] ?? "system";
+  const setMode = useCallback(
+    (next: ThemeMode) => {
+      const index = THEME_MODES.indexOf(next);
+      void setPreference("themeMode", index < 0 ? 0 : index);
+    },
+    [setPreference],
+  );
 
   const value = useMemo<ThemeContextValue>(() => {
     const resolved: Scheme = systemScheme === "dark" ? "dark" : "light";
     const scheme: Scheme = mode === "system" ? resolved : mode;
     return { theme: buildTheme(scheme), mode, setMode };
-  }, [mode, systemScheme]);
+  }, [mode, setMode, systemScheme]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

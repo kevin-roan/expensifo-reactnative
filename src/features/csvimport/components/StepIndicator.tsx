@@ -1,10 +1,12 @@
 import { View } from "react-native";
 
 import { AppText } from "@/components/ui";
-import { csvStepCopy, csvStepLabels } from "@/placeholders/csv";
 import { useThemedStyles } from "@/theme";
 
 import { createStyles } from "./StepIndicator.styles";
+
+/** The four steps, in the order the wizard walks them. */
+export const CSV_STEP_LABELS = ["Source", "Preview", "Mapping", "Summary"] as const;
 
 type StepIndicatorProps = {
   /** 1-based index of the active wizard step. */
@@ -14,14 +16,13 @@ type StepIndicatorProps = {
 /** Four monochrome segments; the active one is filled. */
 export function StepIndicator({ step }: StepIndicatorProps) {
   const styles = useThemedStyles(createStyles);
-  const total = csvStepLabels.length;
-  const label = csvStepLabels[step - 1] ?? "";
-  const caption = `${csvStepCopy.prefix} ${step} ${csvStepCopy.joiner} ${total}${csvStepCopy.separator}${label}`;
+  const total = CSV_STEP_LABELS.length;
+  const label = CSV_STEP_LABELS[step - 1] ?? "";
 
   return (
     <View style={styles.container}>
       <View style={styles.track}>
-        {csvStepLabels.map((stepLabel, index) => (
+        {CSV_STEP_LABELS.map((stepLabel, index) => (
           <View
             key={stepLabel}
             style={[styles.segment, index === step - 1 && styles.segmentActive]}
@@ -29,7 +30,7 @@ export function StepIndicator({ step }: StepIndicatorProps) {
         ))}
       </View>
       <AppText variant="overline" color="textTertiary">
-        {caption}
+        {`Step ${step} of ${total} · ${label}`}
       </AppText>
     </View>
   );

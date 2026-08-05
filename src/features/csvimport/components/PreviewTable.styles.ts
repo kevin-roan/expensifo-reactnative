@@ -25,7 +25,4 @@ export const createStyles = (theme: Theme) =>
       paddingVertical: theme.spacing.md,
       justifyContent: "center",
     },
-    cellWide: {
-      width: theme.spacing.giant * 3,
-    },
   });

@@ -2,7 +2,8 @@ import { AppText, IconTile, ListRow } from "@/components/ui";
 import type { IconName } from "@/components/ui";
 
 type RecordDetailRowProps = {
-  icon: IconName;
+  /** A registry key; an unknown one falls back inside `IconTile`. */
+  icon: IconName | string;
   label: string;
   value?: string;
   onPress: () => void;

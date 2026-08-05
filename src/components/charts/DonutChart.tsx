@@ -19,14 +19,16 @@ type DonutChartProps = {
 
 export function DonutChart({
   slices,
-  size = 180,
-  thickness = 22,
+  size: sizeProp,
+  thickness: thicknessProp,
   centerLabel,
   centerCaption,
   style,
 }: DonutChartProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
+  const size = sizeProp ?? theme.layout.chart.donutSize;
+  const thickness = thicknessProp ?? theme.layout.chart.donutThickness;
 
   const radius = (size - thickness) / 2;
   const circumference = 2 * Math.PI * radius;
@@ -34,7 +36,15 @@ export function DonutChart({
   const ramp = greyRamp(theme.colors.text, theme.colors.surfaceSunken, slices.length);
   const gap = slices.length > 1 ? theme.spacing.xxs : 0;
 
-  let offset = 0;
+  // Each arc starts where its predecessors ended, so the offsets are the
+  // running sum of the shares before it — precomputed rather than accumulated
+  // inside the map below.
+  const shares = slices.map((slice) =>
+    total > 0 ? Math.max(0, slice.share) / total : 0,
+  );
+  const offsets = shares.map((_, index) =>
+    shares.slice(0, index).reduce((sum, share) => sum + share, 0),
+  );
 
   return (
     <View style={[styles.root, { width: size, height: size }, style]}>
@@ -49,10 +59,8 @@ export function DonutChart({
             strokeWidth={thickness}
           />
           {slices.map((slice, index) => {
-            const share = total > 0 ? Math.max(0, slice.share) / total : 0;
-            const length = Math.max(0, share * circumference - gap);
-            const dashOffset = -offset;
-            offset += share * circumference;
+            const length = Math.max(0, (shares[index] ?? 0) * circumference - gap);
+            const dashOffset = -(offsets[index] ?? 0) * circumference;
 
             return (
               <Circle

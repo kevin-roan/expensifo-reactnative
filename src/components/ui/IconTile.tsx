@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 
 import { useTheme } from "@/theme";
@@ -20,9 +21,8 @@ export function IconTile({
   style,
 }: IconTileProps) {
   const theme = useTheme();
-  const Icon = getIcon(name);
 
-  const dimensions = { sm: 36, md: 44, lg: 56 } as const;
+  const dimensions = theme.layout.tile;
   const glyphs = { sm: theme.iconSize.sm, md: theme.iconSize.md, lg: theme.iconSize.lg } as const;
   const dimension = dimensions[size];
 
@@ -51,7 +51,14 @@ export function IconTile({
         style,
       ]}
     >
-      <Icon size={glyphs[size]} color={glyphColor} weight="regular" />
+      {/* The glyph is looked up in a constant registry, so it is a stable
+          component rather than one created here; `createElement` says so
+          without a local capitalised binding. */}
+      {createElement(getIcon(name), {
+        size: glyphs[size],
+        color: glyphColor,
+        weight: "regular",
+      })}
     </View>
   );
 }

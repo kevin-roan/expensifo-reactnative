@@ -9,6 +9,9 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing.xs,
       paddingVertical: theme.spacing.xl,
     },
+    fieldContainer: {
+      paddingVertical: theme.spacing.lg,
+    },
     amountRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -18,8 +21,17 @@ export const createStyles = (theme: Theme) =>
     symbol: {
       paddingTop: theme.spacing.sm,
     },
+    signBox: {
+      width: theme.iconSize.xl,
+      height: theme.iconSize.xl,
+      alignItems: "center",
+      justifyContent: "center",
+      borderRadius: theme.radius.xs,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.borderStrong,
+    },
     caret: {
-      width: 2,
+      width: theme.spacing.xxs,
       height: theme.spacing.xxxl,
       borderRadius: theme.radius.xs,
       backgroundColor: theme.colors.text,

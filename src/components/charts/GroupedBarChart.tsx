@@ -20,12 +20,13 @@ const AXIS_LABEL_ROWS = 5;
 
 export function GroupedBarChart({
   data,
-  height = 200,
+  height,
   yAxisLabels,
   style,
 }: GroupedBarChartProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
+  const canvasHeight = height ?? theme.layout.chart.barHeight;
   const [plotWidth, setPlotWidth] = useState(0);
 
   const onPlotLayout = (event: LayoutChangeEvent) => {
@@ -33,12 +34,12 @@ export function GroupedBarChart({
   };
 
   if (data.length === 0) {
-    return <View style={[styles.root, { height }, style]} />;
+    return <View style={[styles.root, { height: canvasHeight }, style]} />;
   }
 
   const scale = valueScale(data.flatMap((datum) => [datum.incomeValue, datum.expenseValue]));
   const labels = yAxisLabels ?? axisLabels(scale, AXIS_LABEL_ROWS);
-  const plotHeight = Math.max(0, height - theme.spacing.xl);
+  const plotHeight = Math.max(0, canvasHeight - theme.spacing.xl);
   const rows = gridLines(labels.length, plotHeight);
 
   const band = plotWidth > 0 ? plotWidth / data.length : 0;
@@ -80,22 +81,28 @@ export function GroupedBarChart({
 
                 return (
                   <G key={datum.label}>
-                    <Rect
-                      x={left}
-                      y={incomeY}
-                      width={barWidth}
-                      height={Math.max(theme.spacing.xxs / 2, plotHeight - incomeY)}
-                      rx={theme.radius.xs}
-                      fill={theme.colors.accent}
-                    />
-                    <Rect
-                      x={left + barWidth + pairGap}
-                      y={expenseY}
-                      width={barWidth}
-                      height={Math.max(theme.spacing.xxs / 2, plotHeight - expenseY)}
-                      rx={theme.radius.xs}
-                      fill={theme.colors.textDisabled}
-                    />
+                    {/* A zero value draws nothing: the minimum height exists so a
+                        small value stays visible, not so an absent one appears. */}
+                    {datum.incomeValue === 0 ? null : (
+                      <Rect
+                        x={left}
+                        y={incomeY}
+                        width={barWidth}
+                        height={Math.max(theme.spacing.xxs / 2, plotHeight - incomeY)}
+                        rx={theme.radius.xs}
+                        fill={theme.colors.accent}
+                      />
+                    )}
+                    {datum.expenseValue === 0 ? null : (
+                      <Rect
+                        x={left + barWidth + pairGap}
+                        y={expenseY}
+                        width={barWidth}
+                        height={Math.max(theme.spacing.xxs / 2, plotHeight - expenseY)}
+                        rx={theme.radius.xs}
+                        fill={theme.colors.textDisabled}
+                      />
+                    )}
                   </G>
                 );
               })}

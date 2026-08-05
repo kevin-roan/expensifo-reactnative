@@ -1,40 +1,97 @@
+import { useState } from "react";
 import { ScrollView, View } from "react-native";
 
 import { BottomSheet, Button } from "@/components/ui";
-import { allCategories } from "@/placeholders/categories";
-import { recordsFilterLabels } from "@/placeholders/records";
-import { transactionFilters } from "@/placeholders/transactions";
-import { wallets } from "@/placeholders/wallets";
+import { useSeedOnOpen } from "@/hooks/useSeededState";
 import { useThemedStyles } from "@/theme";
+
+import { emptyFilters, type RecordFilterState } from "../hooks/useRecordsFilters";
+import type { CategoryFilterOption } from "../types";
 import { FilterChipRow } from "./FilterChipRow";
 import { createStyles } from "./FilterSheet.styles";
+import { LogicSwitchRow } from "./LogicSwitchRow";
 
 type FilterSheetProps = {
   visible: boolean;
+  /** The categories present in the loaded records, as the reference lists them. */
+  categories: CategoryFilterOption[];
+  tags: string[];
+  value: RecordFilterState;
+  onApply: (next: RecordFilterState) => void;
   onClose: () => void;
 };
 
-/** Filter modal of the records page — chips are static. */
-export function FilterSheet({ visible, onClose }: FilterSheetProps) {
+const toggle = <T,>(list: T[], item: T, same: (a: T, b: T) => boolean): T[] =>
+  list.some((candidate) => same(candidate, item))
+    ? list.filter((candidate) => !same(candidate, item))
+    : [...list, item];
+
+/** Filters the record list by category and by tag, and how the two combine. */
+export function FilterSheet({
+  visible,
+  categories,
+  tags,
+  value,
+  onApply,
+  onClose,
+}: FilterSheetProps) {
   const styles = useThemedStyles(createStyles);
+  const [draft, setDraft] = useState<RecordFilterState>(value);
+
+  // The sheet edits a draft so a cancelled edit leaves the list untouched.
+  useSeedOnOpen(visible, () => setDraft(value));
+
+  const optionsOf = (kind: CategoryFilterOption["kind"]) =>
+    categories
+      .filter((category) => category.kind === kind)
+      .map((category) => ({ key: category.key, label: category.label }));
+
+  const selectedCategoryKeys = draft.categories.map(
+    (category) => `${category.kind}:${category.name}`,
+  );
+
+  const toggleCategory = (key: string) => {
+    const option = categories.find((candidate) => candidate.key === key);
+    if (!option) return;
+    setDraft((current) => ({
+      ...current,
+      categories: toggle(
+        current.categories,
+        { name: option.name, kind: option.kind },
+        (a, b) => a.name === b.name && a.kind === b.kind,
+      ),
+    }));
+  };
+
+  const toggleTag = (tag: string) =>
+    setDraft((current) => ({
+      ...current,
+      tags: toggle(current.tags, tag, (a, b) => a === b),
+    }));
 
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={recordsFilterLabels.title}
+      title="Filters"
       footer={
         <View style={styles.footer}>
           <Button
-            label={recordsFilterLabels.reset}
+            label="Clear all"
             variant="ghost"
-            onPress={onClose}
+            onPress={() => {
+              onApply(emptyFilters);
+              onClose();
+            }}
             style={styles.footerButton}
           />
           <Button
-            label={recordsFilterLabels.apply}
+            label="Apply"
             variant="primary"
-            onPress={onClose}
+            onPress={() => {
+              onApply(draft);
+              onClose();
+            }}
             style={styles.footerButton}
           />
         </View>
@@ -46,35 +103,45 @@ export function FilterSheet({ visible, onClose }: FilterSheetProps) {
         style={styles.scroll}
       >
         <FilterChipRow
-          title={recordsFilterLabels.type}
-          options={transactionFilters.types}
-          selectedKeys={["all"]}
-          wrap
+          title="Expense categories"
+          options={optionsOf("expense")}
+          selectedKeys={selectedCategoryKeys}
+          onToggle={toggleCategory}
         />
         <FilterChipRow
-          title={recordsFilterLabels.range}
-          options={transactionFilters.ranges}
-          selectedKeys={["month"]}
-          wrap
+          title="Income categories"
+          options={optionsOf("income")}
+          selectedKeys={selectedCategoryKeys}
+          onToggle={toggleCategory}
         />
         <FilterChipRow
-          title={recordsFilterLabels.sort}
-          options={transactionFilters.sorts}
-          selectedKeys={["date-desc"]}
-          wrap
+          title="Tags"
+          options={tags.map((tag) => ({ key: tag, label: tag }))}
+          selectedKeys={draft.tags}
+          onToggle={toggleTag}
         />
-        <FilterChipRow
-          title={recordsFilterLabels.wallets}
-          options={wallets.map((wallet) => ({ key: wallet.id, label: wallet.name }))}
-          selectedKeys={[]}
+
+        <LogicSwitchRow
+          title="Tags"
+          value={draft.tagOrLogic}
+          onChange={(next) => setDraft((current) => ({ ...current, tagOrLogic: next }))}
+          explanation={
+            draft.tagOrLogic
+              ? "Show records that have any of the selected tags"
+              : "Show records that have all selected tags"
+          }
         />
-        <FilterChipRow
-          title={recordsFilterLabels.categories}
-          options={allCategories.map((category) => ({
-            key: category.id,
-            label: category.name,
-          }))}
-          selectedKeys={[]}
+        <LogicSwitchRow
+          title="Categories vs tags"
+          value={draft.categoryTagOrLogic}
+          onChange={(next) =>
+            setDraft((current) => ({ ...current, categoryTagOrLogic: next }))
+          }
+          explanation={
+            draft.categoryTagOrLogic
+              ? "Records matching categories or tags"
+              : "Records must match categories and tags"
+          }
         />
       </ScrollView>
     </BottomSheet>

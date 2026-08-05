@@ -1,34 +1,46 @@
 import { Fragment } from "react";
-import { View } from "react-native";
 
-import { Card, Divider, SectionHeader } from "@/components/ui";
-import type { Transaction } from "@/models";
+import { AmountText, Card, Divider, EmptyState, IconTile, ListRow } from "@/components/ui";
 import { useThemedStyles } from "@/theme";
-import { RecordRow } from "./RecordRow";
+
+import type { RecordRowView } from "../types";
 import { createStyles } from "./RecordsList.styles";
 
 type RecordsListProps = {
-  title: string;
-  records: Transaction[];
-  onSelectRecord: (id: string) => void;
+  records: RecordRowView[];
+  emptyTitle: string;
+  onSelectRecord: (id: number) => void;
 };
 
-/** Records belonging to the drilled-down category or tag. */
-export function RecordsList({ title, records, onSelectRecord }: RecordsListProps) {
+/** The record list shown under the "Records" grouping. */
+export function RecordsList({ records, emptyTitle, onSelectRecord }: RecordsListProps) {
   const styles = useThemedStyles(createStyles);
 
-  return (
-    <View style={styles.block}>
-      <SectionHeader title={title} variant="title" />
+  if (records.length === 0) {
+    return <EmptyState icon="note" title={emptyTitle} />;
+  }
 
-      <Card variant="surface" radiusKey="lg" padded={false} style={styles.card}>
-        {records.map((record, index) => (
-          <Fragment key={record.id}>
-            {index > 0 ? <Divider /> : null}
-            <RecordRow record={record} onSelect={onSelectRecord} />
-          </Fragment>
-        ))}
-      </Card>
-    </View>
+  return (
+    <Card variant="surface" radiusKey="lg" style={styles.card}>
+      {records.map((record, index) => (
+        <Fragment key={record.id}>
+          {index > 0 ? <Divider /> : null}
+          <ListRow
+            title={record.title}
+            subtitle={record.subtitleLabel}
+            left={<IconTile name={record.icon} size="sm" shape="squircle" />}
+            right={
+              <AmountText
+                value={record.amountLabel}
+                direction={record.direction}
+                variant="amountSmall"
+                showArrow
+              />
+            }
+            onPress={() => onSelectRecord(record.id)}
+          />
+        </Fragment>
+      ))}
+    </Card>
   );
 }

@@ -1,32 +1,22 @@
-import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 
-import {
-  Button,
-  Divider,
-  Screen,
-  ScreenHeader,
-  SettingGroup,
-  SettingNavRow,
-  SettingToggleRow,
-} from "@/components/ui";
-import { csvDelimiterOptions, csvImportCopy, csvSelectedFile } from "@/placeholders/csv";
-import { wallets } from "@/placeholders/wallets";
+import { AppText, Button, Screen, ScreenHeader, TextField } from "@/components/ui";
 import { useThemedStyles } from "@/theme";
 
-import { OptionSheet } from "../components/OptionSheet";
-import { SelectedFileCard } from "../components/SelectedFileCard";
+import { NoticeBanner } from "../components/NoticeBanner";
 import { StepIndicator } from "../components/StepIndicator";
-import { WalletSheet } from "../components/WalletSheet";
 import { WizardFooter } from "../components/WizardFooter";
+import { useCsvSource } from "../hooks/useCsvSource";
 import { createStyles } from "./CsvImportScreen.styles";
 
-/** Step one — pick the file and set the import options. */
+/**
+ * Step one — the source. The app ships without a file picker or clipboard
+ * access, so the CSV arrives as text the user pastes into the box.
+ */
 export function CsvImportScreen() {
   const styles = useThemedStyles(createStyles);
-  const [walletSheetVisible, setWalletSheetVisible] = useState(false);
-  const [delimiterSheetVisible, setDelimiterSheetVisible] = useState(false);
+  const { text, error, setText, clear, submit } = useCsvSource();
 
   return (
     <Screen
@@ -34,62 +24,40 @@ export function CsvImportScreen() {
       contentContainerStyle={styles.content}
       footer={
         <WizardFooter>
-          <Button
-            label={csvImportCopy.continueLabel}
-            onPress={() => router.push("/settings/csv-import/mapping")}
-            style={styles.action}
-          />
+          {text === "" ? null : (
+            <Button
+              label="Clear"
+              variant="secondary"
+              onPress={clear}
+              style={styles.action}
+            />
+          )}
+          <Button label="Continue" onPress={submit} style={styles.action} />
         </WizardFooter>
       }
     >
       <View>
-        <ScreenHeader title={csvImportCopy.title} onBack={() => router.back()} />
+        <ScreenHeader title="Import from CSV" onBack={() => router.back()} />
         <StepIndicator step={1} />
       </View>
 
-      <SelectedFileCard
-        fileName={csvSelectedFile.name}
-        sizeLabel={csvSelectedFile.sizeLabel}
-      />
-
-      <SettingGroup title={csvImportCopy.optionsGroupTitle}>
-        <SettingNavRow
-          title={csvImportCopy.walletRowTitle}
-          value={wallets[0].name}
-          onPress={() => setWalletSheetVisible(true)}
+      <View style={styles.block}>
+        <AppText variant="body" color="textSecondary">
+          Paste the contents of a CSV file below. The first line is read as the
+          column headers, and the separator is detected automatically.
+        </AppText>
+        <TextField
+          label="CSV text"
+          value={text}
+          onChangeText={setText}
+          placeholder={"date,amount,category\n2026-01-15,-12.40,Groceries"}
+          multiline
+          autoCapitalize="none"
+          autoCorrect={false}
+          style={styles.paste}
         />
-        <Divider />
-        <SettingNavRow
-          title={csvImportCopy.delimiterRowTitle}
-          value={csvDelimiterOptions[0].label}
-          onPress={() => setDelimiterSheetVisible(true)}
-        />
-        <Divider />
-        <SettingToggleRow
-          title={csvImportCopy.headerRowTitle}
-          subtitle={csvImportCopy.headerRowSubtitle}
-          value
-        />
-        <Divider />
-        <SettingToggleRow
-          title={csvImportCopy.skipDuplicatesTitle}
-          subtitle={csvImportCopy.skipDuplicatesSubtitle}
-          value
-        />
-      </SettingGroup>
-
-      <WalletSheet
-        visible={walletSheetVisible}
-        selectedId={wallets[0].id}
-        onClose={() => setWalletSheetVisible(false)}
-      />
-      <OptionSheet
-        visible={delimiterSheetVisible}
-        title={csvImportCopy.delimiterSheetTitle}
-        options={csvDelimiterOptions}
-        selectedKey={csvDelimiterOptions[0].key}
-        onClose={() => setDelimiterSheetVisible(false)}
-      />
+        {error === null ? null : <NoticeBanner tone="alert" messages={error} />}
+      </View>
     </Screen>
   );
 }

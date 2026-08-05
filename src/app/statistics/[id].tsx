@@ -1,9 +1,5 @@
-import { useLocalSearchParams } from "expo-router";
+import { DrillDownScreen, useDrillDownParams } from "@/features/statistics";
 
-import { CategoryStatisticsScreen } from "@/features/statistics";
-
-export default function CategoryStatisticsRoute() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-
-  return <CategoryStatisticsScreen categoryId={id ?? ""} />;
+export default function StatisticsDrillDownRoute() {
+  return <DrillDownScreen {...useDrillDownParams("records")} />;
 }

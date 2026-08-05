@@ -1,89 +1,65 @@
-import { Pressable, View, type ViewStyle } from "react-native";
+import { View } from "react-native";
 import { Backspace } from "phosphor-react-native";
 
 import { AppText } from "@/components/ui";
 import { useTheme, useThemedStyles } from "@/theme";
+
+import type { KeypadAppearance } from "./keypadAppearance";
 import { createStyles } from "./KeypadPreview.styles";
 
 type PreviewKeyProps = {
   value: string;
-  tone: "surface" | "surfaceAlt";
-  shapeStyle: ViewStyle;
+  appearance: KeypadAppearance;
+  wide?: boolean;
 };
 
-/** A single squircle key. Visual only — the press handler is inert. */
-function PreviewKey({ value, tone, shapeStyle }: PreviewKeyProps) {
+/** A single key, drawn in the shades the preferences resolve to. */
+function PreviewKey({ value, appearance, wide = false }: PreviewKeyProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
 
-
   return (
-    <Pressable
-      style={({ pressed }) => [
+    <View
+      style={[
         styles.key,
-        shapeStyle,
-        { backgroundColor: theme.colors[tone] },
-        pressed && { opacity: theme.opacity.pressed },
+        wide ? styles.gridKey : styles.operatorKey,
+        { height: appearance.keyHeight, backgroundColor: appearance.button },
       ]}
     >
       {value === "backspace" ? (
-        <Backspace size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+        <Backspace size={theme.iconSize.md} color={appearance.text} weight="bold" />
       ) : (
-        <AppText
-          variant={tone === "surface" ? "h3" : "title"}
-          color={tone === "surface" ? "text" : "textSecondary"}
-        >
+        <AppText variant="title" tint={appearance.text}>
           {value}
         </AppText>
       )}
-    </Pressable>
+    </View>
   );
 }
 
 type KeypadPreviewProps = {
   keys: readonly string[];
   operators: readonly string[];
-  /** Render the operator column beside the number grid. */
-  showOperators?: boolean;
-  /** Taller keys, mirroring the "big keys" preference. */
-  bigKeys?: boolean;
+  appearance: KeypadAppearance;
 };
 
-/** Non-interactive visual replica of the in-app numeric pad. */
-export function KeypadPreview({
-  keys,
-  operators,
-  showOperators = true,
-  bigKeys = false,
-}: KeypadPreviewProps) {
+/** Non-interactive replica of the in-app numeric pad, at its current settings. */
+export function KeypadPreview({ keys, operators, appearance }: KeypadPreviewProps) {
   const styles = useThemedStyles(createStyles);
-  const keyHeight = bigKeys ? 56 : 44;
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: appearance.background }]}>
       <View style={styles.grid}>
         {keys.map((key) => (
-          <PreviewKey
-            key={key}
-            value={key}
-            tone="surface"
-            shapeStyle={{ ...styles.gridKey, height: keyHeight }}
-          />
+          <PreviewKey key={key} value={key} appearance={appearance} wide />
         ))}
       </View>
 
-      {showOperators ? (
-        <View style={styles.column}>
-          {operators.map((operator) => (
-            <PreviewKey
-              key={operator}
-              value={operator}
-              tone="surfaceAlt"
-              shapeStyle={{ ...styles.operatorKey, minHeight: keyHeight }}
-              />
-          ))}
-        </View>
-      ) : null}
+      <View style={styles.column}>
+        {operators.map((operator) => (
+          <PreviewKey key={operator} value={operator} appearance={appearance} />
+        ))}
+      </View>
     </View>
   );
 }

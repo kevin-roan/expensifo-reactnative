@@ -1,87 +1,67 @@
 import { View } from "react-native";
 import { router } from "expo-router";
+import Constants from "expo-constants";
+import { EnvelopeSimple, Lifebuoy, Star } from "phosphor-react-native";
 
-import {
-  AppText,
-  Button,
-  Divider,
-  Screen,
-  ScreenHeader,
-  SettingGroup,
-  SettingToggleRow,
-  TextField,
-} from "@/components/ui";
-import { feedbackCopy } from "@/placeholders/misc";
-import { feedbackTopics } from "@/placeholders/settings";
+import { AppText, Screen, ScreenHeader } from "@/components/ui";
 import { useThemedStyles } from "@/theme";
-import { LinkRow } from "../components/LinkRow";
-import { TopicChipRow } from "../components/TopicChipRow";
+import { SupportCard } from "../components/SupportCard";
 import { createStyles } from "./FeedbackScreen.styles";
 
-/** Support page: message form plus the other ways to reach the project. */
+const SUPPORT_OPTIONS = [
+  {
+    key: "support",
+    icon: Lifebuoy,
+    title: "Support & Contribute",
+    subtitle: "The support page lists the ways to help the project",
+  },
+  {
+    key: "email",
+    icon: EnvelopeSimple,
+    title: "Send an Email",
+    subtitle: "Write to us directly — every message is read",
+  },
+  {
+    key: "rate",
+    icon: Star,
+    title: "Rate the app",
+    subtitle: "Leave a review on the store you installed from",
+  },
+] as const;
+
+/** Support page: three support options plus the version footer. */
 export function FeedbackScreen() {
   const styles = useThemedStyles(createStyles);
-  const links = feedbackCopy.links;
+  const version = Constants.expoConfig?.version ?? "—";
 
   return (
-    <Screen
-      scroll
-      contentContainerStyle={styles.content}
-      footer={
-        <View style={styles.footer}>
-          <Button
-            label={feedbackCopy.submitLabel}
-            variant="primary"
-            size="lg"
-            fullWidth
-            onPress={() => router.back()}
-          />
-        </View>
-      }
-    >
+    <Screen scroll contentContainerStyle={styles.content}>
       <ScreenHeader title="Support" onBack={() => router.back()} />
 
-      <View style={styles.block}>
-        <AppText variant="body" color="textSecondary">
-          {feedbackCopy.intro}
+      <View style={styles.intro}>
+        <AppText variant="h3" align="center">
+          Support the project
         </AppText>
-        <AppText variant="overline" color="textTertiary">
-          {feedbackCopy.topicsLabel}
+        <AppText variant="body" color="textSecondary" align="center">
+          Choose how you would like to get in touch or support the project.
         </AppText>
-        <TopicChipRow topics={feedbackTopics} selectedKey={feedbackTopics[0].key} />
       </View>
 
-      <View style={styles.form}>
-        <TextField
-          label={feedbackCopy.messageLabel}
-          placeholder={feedbackCopy.messagePlaceholder}
-          multiline
-          numberOfLines={6}
-          style={styles.messageInput}
-        />
-        <TextField
-          label={feedbackCopy.emailLabel}
-          placeholder={feedbackCopy.emailPlaceholder}
-          autoCapitalize="none"
-          keyboardType="email-address"
-        />
+      <View style={styles.cards}>
+        {SUPPORT_OPTIONS.map((option, index) => (
+          <SupportCard
+            key={option.key}
+            icon={option.icon}
+            title={option.title}
+            subtitle={option.subtitle}
+            index={index}
+          />
+        ))}
       </View>
 
-      <SettingGroup>
-        <SettingToggleRow
-          title={feedbackCopy.diagnosticsRow.title}
-          subtitle={feedbackCopy.diagnosticsRow.subtitle}
-          value
-        />
-      </SettingGroup>
-
-      <SettingGroup title={feedbackCopy.linksTitle}>
-        <LinkRow label={links.github.label} value={links.github.value} />
-        <Divider />
-        <LinkRow label={links.rate.label} value={links.rate.value} />
-        <Divider />
-        <LinkRow label={links.community.label} value={links.community.value} />
-      </SettingGroup>
+      <AppText variant="caption" color="textTertiary" align="center">
+        {`Version ${version}`}
+      </AppText>
     </Screen>
   );
 }

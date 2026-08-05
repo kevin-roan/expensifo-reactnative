@@ -7,6 +7,7 @@ export const createStyles = (theme: Theme) =>
     row: {
       flexDirection: "row",
       alignItems: "center",
+      justifyContent: "center",
       gap: theme.spacing.lg,
     },
     item: {
@@ -14,14 +15,13 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       gap: theme.spacing.sm,
     },
-    stroke: {
-      width: 18,
-      height: 0,
-      borderTopWidth: 2,
-      borderTopColor: theme.colors.text,
+    swatch: {
+      width: theme.spacing.md,
+      height: theme.spacing.md,
+      borderRadius: theme.radius.xs,
+      backgroundColor: theme.colors.accent,
     },
-    dashed: {
-      borderStyle: "dashed",
-      borderTopColor: theme.colors.textTertiary,
+    muted: {
+      backgroundColor: theme.colors.textDisabled,
     },
   });

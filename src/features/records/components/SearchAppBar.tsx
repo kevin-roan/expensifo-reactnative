@@ -1,26 +1,69 @@
 import { View } from "react-native";
+import { ArrowLeft, CalendarBlank, ChartPieSlice, FunnelSimple } from "phosphor-react-native";
 
-import { Button, SearchBar } from "@/components/ui";
-import { recordsSearchPlaceholder } from "@/placeholders/records";
-import { useThemedStyles } from "@/theme";
+import { AppText, IconButton, SearchBar } from "@/components/ui";
+import { useTheme, useThemedStyles } from "@/theme";
+
 import { createStyles } from "./SearchAppBar.styles";
 
 type SearchAppBarProps = {
-  onCancel: () => void;
+  title: string;
+  query: string;
+  onQueryChange: (value: string) => void;
+  onBack: () => void;
+  onPeriodPress: () => void;
+  onStatisticsPress: () => void;
+  onFilterPress: () => void;
+  /** Puts the badge on the filter button. */
+  hasActiveFilters: boolean;
 };
 
-/** Search mode of the records app bar — the field replaces the title. */
-export function SearchAppBar({ onCancel }: SearchAppBarProps) {
+/** The app bar while searching: back, period title, the field and the filters. */
+export function SearchAppBar({
+  title,
+  query,
+  onQueryChange,
+  onBack,
+  onPeriodPress,
+  onStatisticsPress,
+  onFilterPress,
+  hasActiveFilters,
+}: SearchAppBarProps) {
+  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
 
   return (
-    <View style={styles.row}>
-      <SearchBar
-        value=""
-        placeholder={recordsSearchPlaceholder}
-        style={styles.field}
-      />
-      <Button label="Cancel" variant="ghost" size="sm" onPress={onCancel} />
+    <View style={styles.bar}>
+      <View style={styles.topRow}>
+        <IconButton variant="plain" onPress={onBack}>
+          <ArrowLeft size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+        </IconButton>
+        <AppText variant="h3" numberOfLines={1} style={styles.title}>
+          {title}
+        </AppText>
+        <IconButton variant="surface" onPress={onPeriodPress}>
+          <CalendarBlank size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+        </IconButton>
+        <IconButton variant="surface" onPress={onStatisticsPress}>
+          <ChartPieSlice size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+        </IconButton>
+      </View>
+
+      <View style={styles.searchRow}>
+        <SearchBar
+          value={query}
+          onChangeText={onQueryChange}
+          onClear={() => onQueryChange("")}
+          placeholder="Search records"
+          style={styles.field}
+        />
+        <View style={styles.filter}>
+          <IconButton variant="surface" onPress={onFilterPress}>
+            <FunnelSimple size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+          </IconButton>
+          {hasActiveFilters ? <View style={styles.dot} /> : null}
+        </View>
+      </View>
     </View>
   );
 }

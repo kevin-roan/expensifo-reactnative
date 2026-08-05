@@ -12,13 +12,7 @@ export const createStyles = (theme: Theme) =>
     segments: {
       marginTop: theme.spacing.xs,
     },
-    content: {
-      paddingHorizontal: theme.layout.screenPadding,
-      paddingBottom: theme.spacing.giant,
-    },
-    grid: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      paddingTop: theme.spacing.sm,
+    empty: {
+      flex: 1,
     },
   });

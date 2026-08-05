@@ -1,97 +1,157 @@
-import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { useRef, useState } from "react";
+import { ScrollView, View } from "react-native";
 import { router } from "expo-router";
-import { ArrowsDownUp, CaretRight } from "phosphor-react-native";
 
 import {
-  AppText,
+  ActionSheet,
+  Button,
   Divider,
+  EmptyState,
   FloatingAddButton,
-  IconButton,
   Screen,
   ScreenHeader,
 } from "@/components/ui";
-import { totalBalanceLabel, wallets, walletSortOptions } from "@/placeholders";
-import { walletsScreenCopy } from "@/placeholders/walletsExtra";
-import { useTheme, useThemedStyles } from "@/theme";
+import { useThemedStyles } from "@/theme";
 
-import { CurrencyBreakdownSheet } from "../components/CurrencyBreakdownSheet";
-import { OptionSheet } from "../components/OptionSheet";
-import { WalletListRow } from "../components/WalletListRow";
+import { ReorderableWalletList } from "../components/ReorderableWalletList";
+import { WalletRow } from "../components/WalletRow";
+import { WalletSortSheet } from "../components/WalletSortSheet";
+import { WalletsBalanceHeader } from "../components/WalletsBalanceHeader";
+import { WalletsHeaderActions } from "../components/WalletsHeaderActions";
+import { useWalletsTab } from "../hooks/useWalletsTab";
+import type { WalletListItem } from "../types";
 import { createStyles } from "./WalletsScreen.styles";
 
-/** Wallets tab: total balance header over the wallet list. */
+/** Wallets tab: total balance, the wallet list, and its three modes. */
 export function WalletsScreen() {
-  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
-  const [breakdownVisible, setBreakdownVisible] = useState(false);
-  const [sortSheetVisible, setSortSheetVisible] = useState(false);
+  const tab = useWalletsTab();
+  const [sortVisible, setSortVisible] = useState(false);
+  const [overflowVisible, setOverflowVisible] = useState(false);
+  const [longPressed, setLongPressed] = useState<WalletListItem | null>(null);
+  const pendingOrder = useRef<number[]>([]);
+
+  const openEditor = (id: number) =>
+    router.push({ pathname: "/wallets/edit", params: { id: String(id) } });
 
   return (
     <Screen padded={false}>
       <ScreenHeader
-        title={walletsScreenCopy.title}
+        title={tab.showArchived ? "Archived wallets" : "Wallets"}
         style={styles.header}
+        onBack={
+          tab.showArchived
+            ? tab.closeArchived
+            : tab.reorderMode
+              ? tab.cancelReorder
+              : undefined
+        }
         right={
-          <IconButton variant="surface" onPress={() => setSortSheetVisible(true)}>
-            <ArrowsDownUp
-              size={theme.iconSize.md}
-              color={theme.colors.icon}
-              weight="bold"
-            />
-          </IconButton>
+          <WalletsHeaderActions
+            reorderMode={tab.reorderMode}
+            showArchived={tab.showArchived}
+            onSort={() => setSortVisible(true)}
+            onOverflow={() => setOverflowVisible(true)}
+            onConfirmOrder={() => tab.confirmOrder(pendingOrder.current)}
+          />
         }
       />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <View style={styles.balanceBlock}>
-          <Pressable
-            onPress={() => router.push("/wallets/select")}
-            style={styles.filterRow}
-          >
-            <AppText variant="caption" color="textSecondary">
-              {walletsScreenCopy.allAccountsLabel}
-            </AppText>
-            <CaretRight
-              size={theme.iconSize.xs}
-              color={theme.colors.iconMuted}
-              weight="bold"
+        {tab.showArchived ? null : (
+          <>
+            <WalletsBalanceHeader
+              totals={tab.totals}
+              expanded={tab.breakdownOpen}
+              onPressLabel={() => router.push("/wallets/select")}
+              onPressTotal={tab.toggleBreakdown}
             />
-          </Pressable>
-          <Pressable onPress={() => setBreakdownVisible(true)}>
-            <AppText variant="amountHero">{totalBalanceLabel}</AppText>
-          </Pressable>
-        </View>
+            <Divider />
+          </>
+        )}
 
-        <Divider />
+        {tab.items.length === 0 && !tab.loading ? (
+          <EmptyState
+            icon="wallet"
+            title={tab.showArchived ? "No archived wallets" : "No wallets yet"}
+            description={
+              tab.showArchived
+                ? "Wallets you archive are kept here with their records."
+                : "Add a wallet to start tracking a balance."
+            }
+          />
+        ) : tab.reorderMode ? (
+          <ReorderableWalletList
+            wallets={tab.items}
+            onOrderChange={(ids) => {
+              pendingOrder.current = ids;
+            }}
+          />
+        ) : (
+          <View>
+            {tab.items.map((wallet, index) => (
+              <View key={wallet.id}>
+                {index > 0 ? <Divider /> : null}
+                <WalletRow
+                  wallet={wallet}
+                  onPress={() => openEditor(wallet.id)}
+                  onLongPress={
+                    tab.showArchived ? undefined : () => setLongPressed(wallet)
+                  }
+                />
+              </View>
+            ))}
+          </View>
+        )}
 
-        <View style={styles.list}>
-          {wallets.map((wallet, index) => (
-            <View key={wallet.id}>
-              {index > 0 ? <Divider /> : null}
-              <WalletListRow
-                wallet={wallet}
-                onPress={() =>
-                  router.push({ pathname: "/wallets/edit", params: { id: wallet.id } })
-                }
-              />
-            </View>
-          ))}
-        </View>
+        {tab.hasFilter && !tab.showArchived ? (
+          <Button
+            label="Show all wallets"
+            variant="ghost"
+            size="sm"
+            onPress={tab.clearFilter}
+          />
+        ) : null}
       </ScrollView>
 
-      <FloatingAddButton onPress={() => router.push("/wallets/edit")} />
+      {tab.showArchived || tab.reorderMode ? null : (
+        <FloatingAddButton onPress={() => router.push("/wallets/edit")} />
+      )}
 
-      <CurrencyBreakdownSheet
-        visible={breakdownVisible}
-        onClose={() => setBreakdownVisible(false)}
+      <WalletSortSheet
+        visible={sortVisible}
+        selected={tab.sortOption}
+        onClose={() => setSortVisible(false)}
+        onApply={tab.applySort}
       />
-      <OptionSheet
-        visible={sortSheetVisible}
-        title={walletsScreenCopy.sortTitle}
-        options={walletSortOptions}
-        selectedKey="custom"
-        onClose={() => setSortSheetVisible(false)}
+      <ActionSheet
+        visible={overflowVisible}
+        onClose={() => setOverflowVisible(false)}
+        actions={[
+          {
+            key: "archived",
+            label: tab.showArchived ? "Show active wallets" : "Show archived wallets",
+            onPress: tab.showArchived ? tab.closeArchived : tab.openArchived,
+          },
+        ]}
+      />
+      <ActionSheet
+        visible={longPressed !== null}
+        title={longPressed?.name}
+        onClose={() => setLongPressed(null)}
+        actions={[
+          {
+            key: "predefined",
+            label: longPressed?.isPredefined
+              ? "Already predefined for new records"
+              : "Set as predefined for new records",
+            description: "This wallet is pre-selected when adding new entries.",
+            disabled: longPressed?.isPredefined,
+            onPress: () => {
+              if (longPressed) void tab.setPredefined(longPressed.id);
+            },
+          },
+        ]}
       />
     </Screen>
   );

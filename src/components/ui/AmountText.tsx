@@ -1,9 +1,10 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 import { ArrowDown, ArrowUp } from "phosphor-react-native";
 
-import { useTheme } from "@/theme";
+import { useTheme, useThemedStyles } from "@/theme";
 import type { TypographyVariant } from "@/theme/typography";
 import { AppText } from "./AppText";
+import { createStyles } from "./AmountText.styles";
 
 type AmountTextProps = {
   /** Pre-formatted string from the placeholder layer, e.g. "$1,240.00". */
@@ -23,6 +24,7 @@ export function AmountText({
   tint,
 }: AmountTextProps) {
   const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   const color =
     tint ??
@@ -45,7 +47,3 @@ export function AmountText({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center", gap: 4 },
-});

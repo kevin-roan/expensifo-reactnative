@@ -1,48 +1,93 @@
 import { Pressable, View } from "react-native";
-import { ArrowsLeftRight } from "phosphor-react-native";
+import { ArrowsLeftRight, Check, Repeat } from "phosphor-react-native";
 
-import { AmountText, AppText, IconTile } from "@/components/ui";
-import type { Transaction } from "@/models";
+import { AmountText, AppText, Badge, IconTile } from "@/components/ui";
 import { useTheme, useThemedStyles } from "@/theme";
+
+import type { RecordRowView } from "../types";
 import { createStyles } from "./RecordListItem.styles";
 
 type RecordListItemProps = {
-  transaction: Transaction;
-  onPress?: () => void;
+  record: RecordRowView;
+  selectMode: boolean;
+  selected: boolean;
+  onPress: () => void;
+  onLongPress: () => void;
 };
 
-/** One record row: category icon, title, wallet and the pre-formatted amount. */
-export function RecordListItem({ transaction, onPress }: RecordListItemProps) {
+/**
+ * One record row: category icon, title, optional note / wallet / tags, and the
+ * pre-formatted amount. In select mode the icon becomes a checkbox; a projected
+ * future occurrence is dimmed and cannot be opened or selected.
+ */
+export function RecordListItem({
+  record,
+  selectMode,
+  selected,
+  onPress,
+  onLongPress,
+}: RecordListItemProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
 
-  const isTransfer = transaction.direction === "transfer";
-  const amountDirection =
-    transaction.direction === "income"
-      ? "income"
-      : transaction.direction === "expense"
-        ? "expense"
-        : "neutral";
+  const leading = selectMode ? (
+    <View style={[styles.check, !selected && styles.checkEmpty]}>
+      {selected ? (
+        <Check size={theme.iconSize.sm} color={theme.colors.onAccent} weight="bold" />
+      ) : null}
+    </View>
+  ) : (
+    <IconTile name={record.icon} size="md" />
+  );
 
   return (
     <Pressable
-      onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && { opacity: theme.opacity.pressed }]}
+      onPress={record.isFuture ? undefined : onPress}
+      onLongPress={record.isFuture ? undefined : onLongPress}
+      disabled={record.isFuture}
+      style={({ pressed }) => [
+        styles.row,
+        selected && styles.rowSelected,
+        record.isFuture && styles.rowFuture,
+        pressed && { opacity: theme.opacity.pressed },
+      ]}
     >
-      <IconTile name={isTransfer ? "transfer" : transaction.icon} size="md" />
+      {leading}
 
       <View style={styles.body}>
-        <AppText variant="bodyStrong" numberOfLines={1}>
-          {transaction.title}
-        </AppText>
-        <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-          {`${transaction.categoryName} · ${transaction.walletName}`}
-        </AppText>
+        <View style={styles.metaRow}>
+          <AppText variant="bodyStrong" numberOfLines={1}>
+            {record.title}
+          </AppText>
+          {record.isRecurring ? (
+            <Repeat size={theme.iconSize.xs} color={theme.colors.iconMuted} weight="bold" />
+          ) : null}
+        </View>
+
+        {record.noteLabel ? (
+          <AppText variant="caption" color="textSecondary" numberOfLines={record.noteLines}>
+            {record.noteLabel}
+          </AppText>
+        ) : null}
+
+        {record.walletLabel ? (
+          <AppText variant="caption" color="textTertiary" numberOfLines={1}>
+            {record.walletLabel}
+          </AppText>
+        ) : null}
+
+        {record.tags.length > 0 ? (
+          <View style={styles.tagRow}>
+            {record.tags.map((tag) => (
+              <Badge key={tag} label={tag} />
+            ))}
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.trailing}>
         <View style={styles.amount}>
-          {isTransfer ? (
+          {record.isTransfer ? (
             <ArrowsLeftRight
               size={theme.iconSize.xs}
               color={theme.colors.iconMuted}
@@ -50,14 +95,14 @@ export function RecordListItem({ transaction, onPress }: RecordListItemProps) {
             />
           ) : null}
           <AmountText
-            value={transaction.amountLabel}
-            direction={amountDirection}
-            showArrow={!isTransfer}
+            value={record.amountLabel}
+            direction={record.direction}
+            showArrow={!record.isTransfer}
             variant="amount"
           />
         </View>
         <AppText variant="caption" color="textTertiary">
-          {transaction.timeLabel}
+          {record.timeLabel}
         </AppText>
       </View>
     </Pressable>

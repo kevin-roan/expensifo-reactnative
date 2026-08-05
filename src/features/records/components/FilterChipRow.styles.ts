@@ -12,10 +12,4 @@ export const createStyles = (theme: Theme) =>
       flexWrap: "wrap",
       gap: theme.spacing.sm,
     },
-    scrollRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing.sm,
-      paddingVertical: theme.spacing.xxs,
-    },
   });

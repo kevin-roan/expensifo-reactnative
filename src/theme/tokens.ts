@@ -40,7 +40,22 @@ export const layout = {
   tabBarHeight: 64,
   fabSize: 60,
   rowMinHeight: 56,
+  /** Default (md) tile edge — kept as an alias of `tile.md`. */
   iconTile: 44,
+  /** Square tile edges: avatars, icon tiles, currency symbols, grid cells. */
+  tile: { sm: 36, md: 44, lg: 56, xl: 64 },
+  /** Icon-button edges. */
+  iconButton: { sm: 34, md: 42, lg: 52 },
+  /** Button heights — pill, per DESIGN.md. */
+  buttonHeight: { sm: 40, md: 50, lg: 58 },
+  /** Text field / search bar height. */
+  fieldHeight: 52,
+  /** Multi-line input minimum height. */
+  noteMinHeight: 72,
+  /** Chart canvas geometry, so no renderer invents its own pixel default. */
+  chart: { donutSize: 180, donutThickness: 22, barHeight: 200, lineHeight: 220 },
+  /** Hairline-ish border used where `StyleSheet.hairlineWidth` reads too thin. */
+  borderWidth: 1,
   hitSlop: { top: 8, bottom: 8, left: 8, right: 8 },
 } as const;
 
@@ -57,12 +72,6 @@ export const iconWeight = {
   bold: "bold",
   fill: "fill",
   duotone: "duotone",
-} as const;
-
-export const durations = {
-  fast: 140,
-  base: 220,
-  slow: 320,
 } as const;
 
 export const opacity = {

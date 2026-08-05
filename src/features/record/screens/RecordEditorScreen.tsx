@@ -1,52 +1,79 @@
-import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ActivityIndicator, ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { Trash } from "phosphor-react-native";
 
-import {
-  Button,
-  IconButton,
-  Screen,
-  ScreenHeader,
-  SegmentedControl,
-} from "@/components/ui";
-import { recordDraft, recordEditorCopy, recordTypeSegments } from "@/placeholders/record";
+import { Button, IconButton, Screen, ScreenHeader } from "@/components/ui";
+import { usePreference } from "@/store/preferences";
 import { useTheme, useThemedStyles } from "@/theme";
 
 import { AmountDisplay } from "../components/AmountDisplay";
-import { DateSheet } from "../components/DateSheet";
+import { AmountField } from "../components/AmountField";
+import { EditorSheetHost } from "../components/EditorSheetHost";
 import { InAppKeypad } from "../components/InAppKeypad";
 import { RecordDetailList } from "../components/RecordDetailList";
-import { RecurrenceSheet } from "../components/RecurrenceSheet";
-import { TagPickerSheet } from "../components/TagPickerSheet";
-import { WalletPickerSheet } from "../components/WalletPickerSheet";
+import { editorCopy } from "../copy";
+import { useEditorSheets } from "../hooks/useEditorSheets";
+import { useEditorView } from "../hooks/useEditorView";
+import { useRecordEditor } from "../hooks/useRecordEditor";
+import type { RecordEditorMode } from "../types";
 import { createStyles } from "./RecordEditorScreen.styles";
 
 type RecordEditorScreenProps = {
-  mode: "create" | "edit";
-  /** Present in edit mode — nothing is fetched with it in the UI phase. */
+  mode: RecordEditorMode;
   recordId?: string;
+  patternId?: string;
+  /** Pre-selected category, passed by the picker when a record is created. */
+  categoryName?: string;
+  categoryKind?: "expense" | "income";
 };
 
-/** Add / edit record page: amount, fields and the in-app keypad. */
-export function RecordEditorScreen({ mode }: RecordEditorScreenProps) {
+const IN_APP_KEYBOARD = 2;
+
+/** Add / edit a record — or, in pattern mode, the recurring template itself. */
+export function RecordEditorScreen({
+  mode,
+  recordId,
+  patternId,
+  categoryName,
+  categoryKind,
+}: RecordEditorScreenProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
-  const [walletSheetVisible, setWalletSheetVisible] = useState(false);
-  const [dateSheetVisible, setDateSheetVisible] = useState(false);
-  const [tagSheetVisible, setTagSheetVisible] = useState(false);
-  const [periodSheetVisible, setPeriodSheetVisible] = useState(false);
+  const keyboardType = usePreference("amountInputKeyboardType");
+  const sheets = useEditorSheets();
+
+  const parsedId = recordId === undefined ? Number.NaN : Number(recordId);
+  const editor = useRecordEditor({
+    mode,
+    recordId: Number.isFinite(parsedId) ? parsedId : null,
+    patternId: patternId ?? null,
+    categoryName,
+    categoryKind,
+  });
+  const view = useEditorView(editor);
+  const useKeypad = keyboardType === IN_APP_KEYBOARD;
+
+  if (editor.loading) {
+    return (
+      <Screen edges={["top", "bottom"]}>
+        <ScreenHeader centered title={view.title} onBack={() => router.back()} />
+        <View style={styles.loading}>
+          <ActivityIndicator color={theme.colors.icon} />
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen edges={["top", "bottom"]} padded={false}>
       <View style={styles.gutter}>
         <ScreenHeader
           centered
-          title={mode === "edit" ? recordEditorCopy.editTitle : recordEditorCopy.createTitle}
+          title={view.title}
           onBack={() => router.back()}
           right={
-            mode === "edit" ? (
-              <IconButton variant="surface">
+            editor.canDelete ? (
+              <IconButton variant="surface" onPress={editor.remove}>
                 <Trash size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
               </IconButton>
             ) : undefined
@@ -58,41 +85,54 @@ export function RecordEditorScreen({ mode }: RecordEditorScreenProps) {
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scrollContent}
       >
-        <SegmentedControl segments={recordTypeSegments} value="expense" />
-        <AmountDisplay
-          currencySymbol={recordDraft.currencySymbol}
-          amountLabel={recordDraft.amountLabel}
-          walletCaption={recordDraft.walletCaption}
-        />
+        {useKeypad ? (
+          <AmountDisplay
+            sign={view.sign}
+            currencySymbol={view.currencySymbol}
+            text={editor.amount.text}
+            placeholder={editorCopy.amountPlaceholder}
+            caption={view.amountCaption}
+          />
+        ) : (
+          <AmountField
+            amount={editor.amount}
+            sign={view.sign}
+            currencySymbol={view.currencySymbol}
+            caption={view.amountCaption}
+            keyboard={keyboardType === 0 ? 0 : 1}
+          />
+        )}
         <RecordDetailList
-          onOpenCategoryPicker={() => router.push("/record/select-category")}
-          onOpenWalletSheet={() => setWalletSheetVisible(true)}
-          onOpenDateSheet={() => setDateSheetVisible(true)}
-          onOpenTagSheet={() => setTagSheetVisible(true)}
-          onOpenPeriodSheet={() => setPeriodSheetVisible(true)}
+          editor={editor}
+          view={view}
+          sheets={sheets}
+          onOpenCategoryPicker={() =>
+            router.push({
+              pathname: "/record/select-category",
+              params: {
+                returnTo: "editor",
+                // So the picker can mark the category the record already carries.
+                selected: editor.draft.category?.name ?? "",
+              },
+            })
+          }
         />
       </ScrollView>
       <View style={styles.footer}>
-        <InAppKeypad />
+        {useKeypad ? (
+          <InAppKeypad amount={editor.amount} onSubmit={editor.amount.submit} />
+        ) : null}
         <Button
-          label={recordEditorCopy.saveLabel}
+          label={editorCopy.save}
           variant="primary"
           size="lg"
           fullWidth
-          onPress={() => router.back()}
+          disabled={!editor.canSave}
+          onPress={editor.save}
         />
       </View>
 
-      <WalletPickerSheet
-        visible={walletSheetVisible}
-        onClose={() => setWalletSheetVisible(false)}
-      />
-      <DateSheet visible={dateSheetVisible} onClose={() => setDateSheetVisible(false)} />
-      <TagPickerSheet visible={tagSheetVisible} onClose={() => setTagSheetVisible(false)} />
-      <RecurrenceSheet
-        visible={periodSheetVisible}
-        onClose={() => setPeriodSheetVisible(false)}
-      />
+      <EditorSheetHost editor={editor} sheets={sheets} />
     </Screen>
   );
 }

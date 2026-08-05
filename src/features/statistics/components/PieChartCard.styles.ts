@@ -4,6 +4,12 @@ import type { Theme } from "@/theme";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    root: {
+      gap: theme.spacing.lg,
+    },
+    chart: {
+      alignItems: "center",
+    },
     legend: {
       flexDirection: "row",
       flexWrap: "wrap",

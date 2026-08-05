@@ -15,12 +15,4 @@ export const createStyles = (theme: Theme) =>
     section: {
       gap: theme.spacing.md,
     },
-    listCard: {
-      padding: 0,
-      overflow: "hidden",
-      paddingHorizontal: theme.spacing.lg,
-    },
-    restoreActions: {
-      gap: theme.spacing.md,
-    },
   });

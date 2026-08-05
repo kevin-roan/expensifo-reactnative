@@ -1,42 +1,62 @@
 import { Fragment } from "react";
 import { ScrollView, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { router } from "expo-router";
 
-import { Divider, Screen, ScreenHeader } from "@/components/ui";
-import { recurringPatterns } from "@/placeholders/settings";
-import { recurringScreenCopy } from "@/placeholders/tagsRecurring";
-import { useThemedStyles } from "@/theme";
+import { Divider, EmptyState, Screen, ScreenHeader } from "@/components/ui";
+import { staggerDelay, useTheme, useThemedStyles } from "@/theme";
 
 import { PeriodGroupHeader } from "../components/PeriodGroupHeader";
 import { RecurringPatternRow } from "../components/RecurringPatternRow";
+import { useRecurringScreen } from "../hooks/useRecurringScreen";
 import { createStyles } from "./RecurringScreen.styles";
 
-/** Recurrent records page: patterns grouped by their period. */
+/** Recurrent records page: patterns grouped by the period they repeat on. */
 export function RecurringScreen() {
+  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
+  const { groups, loading, openPattern, confirmDelete } = useRecurringScreen();
 
   return (
     <Screen padded={false}>
       <View style={styles.header}>
-        <ScreenHeader title={recurringScreenCopy.title} onBack={() => router.back()} />
+        <ScreenHeader title="Recurrent Records" onBack={() => router.back()} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <PeriodGroupHeader
-          periodLabel={recurringScreenCopy.monthlyGroupLabel}
-          totalLabel={recurringScreenCopy.monthlyGroupTotal}
-        />
-        <Divider />
-        {recurringPatterns.map((pattern, index) => (
-          <Fragment key={pattern.id}>
-            {index > 0 ? <Divider inset /> : null}
-            <RecurringPatternRow
-              pattern={pattern}
-              onPress={() => router.push(`/record/${pattern.id}`)}
+      {groups.length === 0 ? (
+        <View style={styles.empty}>
+          {loading ? null : (
+            <EmptyState
+              icon="recurring"
+              title="No recurrent records yet"
+              description="Set a record to repeat and its pattern is listed here."
             />
-          </Fragment>
-        ))}
-      </ScrollView>
+          )}
+        </View>
+      ) : (
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+          {groups.map((group, index) => (
+            <Animated.View
+              key={group.key}
+              style={styles.group}
+              entering={FadeIn.duration(theme.durations.base).delay(staggerDelay(index))}
+            >
+              <PeriodGroupHeader periodLabel={group.periodLabel} totalLabel={group.totalLabel} />
+              <Divider />
+              {group.rows.map((row, rowIndex) => (
+                <Fragment key={row.id}>
+                  {rowIndex > 0 ? <Divider inset /> : null}
+                  <RecurringPatternRow
+                    row={row}
+                    onPress={() => openPattern(row.id)}
+                    onDelete={() => confirmDelete(row)}
+                  />
+                </Fragment>
+              ))}
+            </Animated.View>
+          ))}
+        </ScrollView>
+      )}
     </Screen>
   );
 }

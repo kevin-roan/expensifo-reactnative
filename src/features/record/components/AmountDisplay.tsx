@@ -6,34 +6,51 @@ import { useThemedStyles } from "@/theme";
 import { createStyles } from "./AmountDisplay.styles";
 
 type AmountDisplayProps = {
+  /** Derived from the category kind — never typed by the user. */
+  sign: "-" | "+";
   currencySymbol: string;
-  /** Pre-formatted placeholder string — never computed here. */
-  amountLabel: string;
-  walletCaption: string;
+  /** What the amount field holds right now, already formatted. */
+  text: string;
+  placeholder: string;
+  caption: string;
 };
 
-/** Big centred amount with a static caret bar. No formatting, no animation. */
+/** The big amount the in-app keypad drives. */
 export function AmountDisplay({
+  sign,
   currencySymbol,
-  amountLabel,
-  walletCaption,
+  text,
+  placeholder,
+  caption,
 }: AmountDisplayProps) {
   const styles = useThemedStyles(createStyles);
+  const empty = text.length === 0;
 
   return (
     <View style={styles.container}>
       <View style={styles.amountRow}>
-        <AppText variant="h2" color="textSecondary" style={styles.symbol}>
-          {currencySymbol}
-        </AppText>
-        <AppText variant="amountHero" numberOfLines={1}>
-          {amountLabel}
+        <View style={styles.signBox}>
+          <AppText variant="labelStrong">{sign}</AppText>
+        </View>
+        {currencySymbol ? (
+          <AppText variant="h2" color="textSecondary" style={styles.symbol}>
+            {currencySymbol}
+          </AppText>
+        ) : null}
+        <AppText
+          variant="amountHero"
+          color={empty ? "textTertiary" : "text"}
+          numberOfLines={1}
+        >
+          {empty ? placeholder : text}
         </AppText>
         <View style={styles.caret} />
       </View>
-      <AppText variant="caption" color="textTertiary" align="center">
-        {walletCaption}
-      </AppText>
+      {caption ? (
+        <AppText variant="caption" color="textTertiary" align="center">
+          {caption}
+        </AppText>
+      ) : null}
     </View>
   );
 }

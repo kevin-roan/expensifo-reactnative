@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
+import { Pressable, View, type ViewStyle } from "react-native";
 import { CaretRight } from "phosphor-react-native";
 
-import { useTheme } from "@/theme";
+import { useTheme, useThemedStyles } from "@/theme";
 import { AppText } from "./AppText";
+import { createStyles } from "./ListRow.styles";
 
 type ListRowProps = {
   title: string;
@@ -29,19 +30,8 @@ export function ListRow({
   style,
 }: ListRowProps) {
   const theme = useTheme();
-
-  const containerStyle: ViewStyle = {
-    minHeight: theme.layout.rowMinHeight,
-    gap: theme.spacing.md,
-    paddingVertical: theme.spacing.md,
-    ...(variant === "card"
-      ? {
-          backgroundColor: theme.colors.surface,
-          borderRadius: theme.radius.lg,
-          paddingHorizontal: theme.spacing.lg,
-        }
-      : {}),
-  };
+  const styles = useThemedStyles(createStyles);
+  const base = [styles.row, variant === "card" && styles.card];
 
   const content = (
     <>
@@ -64,25 +54,15 @@ export function ListRow({
   );
 
   if (!onPress) {
-    return <View style={[styles.row, containerStyle, style]}>{content}</View>;
+    return <View style={[...base, style]}>{content}</View>;
   }
 
   return (
     <Pressable
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        containerStyle,
-        pressed && { opacity: theme.opacity.pressed },
-        style,
-      ]}
+      style={({ pressed }) => [...base, pressed && styles.pressed, style]}
     >
       {content}
     </Pressable>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center" },
-  body: { flex: 1, gap: 2 },
-});

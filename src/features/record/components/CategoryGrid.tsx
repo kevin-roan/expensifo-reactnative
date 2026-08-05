@@ -1,7 +1,8 @@
 import { Pressable, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 
 import { AppText, IconTile } from "@/components/ui";
-import type { Category } from "@/models";
+import type { Category } from "@/db/repositories/categories";
 import { useTheme, useThemedStyles } from "@/theme";
 
 import { createStyles } from "./CategoryGrid.styles";
@@ -9,14 +10,15 @@ import { createStyles as createItemStyles } from "./CategoryGridItem.styles";
 
 type CategoryGridProps = {
   categories: Category[];
-  selectedId: string;
-  onSelectCategory: () => void;
+  /** The category the record currently carries, keyed by name. */
+  selectedName?: string | null;
+  onSelectCategory: (category: Category) => void;
 };
 
 /** 4-column category grid of the add-record flow. */
 export function CategoryGrid({
   categories,
-  selectedId,
+  selectedName = null,
   onSelectCategory,
 }: CategoryGridProps) {
   const theme = useTheme();
@@ -25,31 +27,38 @@ export function CategoryGrid({
 
   return (
     <View style={styles.grid}>
-      {categories.map((category) => (
-        <Pressable
-          key={category.id}
-          onPress={onSelectCategory}
-          style={({ pressed }) => [
-            itemStyles.cell,
-            pressed && { opacity: theme.opacity.pressed },
-          ]}
-        >
-          <IconTile
-            name={category.icon}
-            size="lg"
-            shape="squircle"
-            variant={category.id === selectedId ? "inverse" : "surface"}
-          />
-          <AppText
-            variant="caption"
-            color={category.id === selectedId ? "text" : "textSecondary"}
-            align="center"
-            numberOfLines={1}
+      {categories.map((category, index) => {
+        const selected = category.name === selectedName;
+        return (
+          <Animated.View
+            key={`${category.kind}-${category.name}`}
+            entering={FadeIn.duration(theme.durations.base).delay(
+              theme.motion.staggerDelay(index),
+            )}
+            style={itemStyles.cell}
           >
-            {category.name}
-          </AppText>
-        </Pressable>
-      ))}
+            <Pressable
+              onPress={() => onSelectCategory(category)}
+              style={({ pressed }) => [itemStyles.cell, pressed && itemStyles.pressed]}
+            >
+              <IconTile
+                name={category.icon}
+                size="lg"
+                shape="squircle"
+                variant={selected ? "inverse" : "surface"}
+              />
+              <AppText
+                variant="caption"
+                color={selected ? "text" : "textSecondary"}
+                align="center"
+                numberOfLines={1}
+              >
+                {category.name}
+              </AppText>
+            </Pressable>
+          </Animated.View>
+        );
+      })}
     </View>
   );
 }

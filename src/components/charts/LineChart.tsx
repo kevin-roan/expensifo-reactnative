@@ -18,8 +18,9 @@ type LineChartProps = {
 
 const AXIS_LABEL_ROWS = 5;
 
-export function LineChart({ series, height = 220, yAxisLabels, style }: LineChartProps) {
+export function LineChart({ series, height, yAxisLabels, style }: LineChartProps) {
   const theme = useTheme();
+  const canvasHeight = height ?? theme.layout.chart.lineHeight;
   const styles = useThemedStyles(createStyles);
   const [plotWidth, setPlotWidth] = useState(0);
 
@@ -29,14 +30,14 @@ export function LineChart({ series, height = 220, yAxisLabels, style }: LineChar
 
   const populated = series.filter((entry) => entry.points.length > 0);
   if (populated.length === 0) {
-    return <View style={[styles.root, { height }, style]} />;
+    return <View style={[styles.root, { height: canvasHeight }, style]} />;
   }
 
   const scale = valueScale(
     populated.flatMap((entry) => entry.points.map((point) => point.value)),
   );
   const labels = yAxisLabels ?? axisLabels(scale, AXIS_LABEL_ROWS);
-  const plotHeight = Math.max(0, height - theme.spacing.xl);
+  const plotHeight = Math.max(0, canvasHeight - theme.spacing.xl);
   const rows = gridLines(labels.length, plotHeight);
 
   const axisSeries =

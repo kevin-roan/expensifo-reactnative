@@ -1,28 +1,49 @@
 import { Check } from "phosphor-react-native";
 
-import { IconTile, ListRow } from "@/components/ui";
-import type { Wallet } from "@/models";
+import { AppText, ListRow } from "@/components/ui";
 import { useTheme } from "@/theme";
 
+import type { WalletListItem } from "../types";
+import { WalletIcon } from "./WalletIcon";
+
 type WalletSelectRowProps = {
-  wallet: Wallet;
+  wallet: WalletListItem;
   selected: boolean;
-  onPress?: () => void;
+  /** Multi-select shows the balance as the subtitle, single the pinned state. */
+  multiSelect: boolean;
+  onPress: () => void;
 };
 
-/** Wallet row for the picker screen — check glyph marks the current choice. */
-export function WalletSelectRow({ wallet, selected, onPress }: WalletSelectRowProps) {
+/** A wallet as the picker lists it. */
+export function WalletSelectRow({
+  wallet,
+  selected,
+  multiSelect,
+  onPress,
+}: WalletSelectRowProps) {
   const theme = useTheme();
 
   return (
     <ListRow
       title={wallet.name}
-      subtitle={wallet.balanceLabel}
-      left={<IconTile name={wallet.icon} size="sm" variant="surface" />}
+      subtitle={
+        multiSelect
+          ? wallet.balanceLabel
+          : wallet.isPredefined
+            ? "Predefined"
+            : undefined
+      }
+      left={<WalletIcon icon={wallet.icon} iconEmoji={wallet.iconEmoji} />}
       right={
-        selected ? (
-          <Check size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
-        ) : undefined
+        multiSelect ? (
+          selected ? (
+            <Check size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+          ) : undefined
+        ) : (
+          <AppText variant="label" color="textSecondary">
+            {wallet.balanceLabel}
+          </AppText>
+        )
       }
       onPress={onPress}
     />

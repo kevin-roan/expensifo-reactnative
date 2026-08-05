@@ -1,22 +1,15 @@
 import { View } from "react-native";
 import { router } from "expo-router";
 
-import {
-  AmountText,
-  AppText,
-  Button,
-  Screen,
-  ScreenHeader,
-  Surface,
-  TextField,
-} from "@/components/ui";
-import { customCurrencyCopy } from "@/placeholders/currencies";
+import { AppText, Button, Screen, ScreenHeader, TextField } from "@/components/ui";
 import { useThemedStyles } from "@/theme";
+import { useCustomCurrencyScreen } from "../hooks/useCustomCurrencyScreen";
 import { createStyles } from "./CustomCurrencyScreen.styles";
 
-/** Form defining a custom currency. */
+/** Form defining a currency the catalogue does not carry. */
 export function CustomCurrencyScreen() {
   const styles = useThemedStyles(createStyles);
+  const screen = useCustomCurrencyScreen();
 
   return (
     <Screen
@@ -25,63 +18,54 @@ export function CustomCurrencyScreen() {
       footer={
         <View style={styles.footer}>
           <Button
-            label={customCurrencyCopy.submitLabel}
+            label="Save currency"
             variant="primary"
             size="lg"
             fullWidth
-            onPress={() => router.back()}
+            onPress={() => {
+              void screen.submit();
+            }}
           />
         </View>
       }
     >
-      <ScreenHeader centered title={customCurrencyCopy.title} onBack={() => router.back()} />
+      <ScreenHeader centered title="Custom currency" onBack={() => router.back()} />
 
       <AppText variant="body" color="textSecondary">
-        {customCurrencyCopy.intro}
+        Define your own code. It is added to your currencies at a rate of 1, which you can
+        change afterwards.
       </AppText>
 
       <View style={styles.grid}>
         <TextField
           containerStyle={styles.gridItem}
-          label={customCurrencyCopy.codeLabel}
-          placeholder={customCurrencyCopy.codePlaceholder}
-          helperText={customCurrencyCopy.codeHelper}
+          label="Code"
+          placeholder="MYC"
+          value={screen.code}
+          onChangeText={screen.changeCode}
+          helperText={screen.codeError ?? undefined}
           autoCapitalize="characters"
-          maxLength={3}
+          autoCorrect={false}
+          maxLength={8}
         />
         <TextField
           containerStyle={styles.gridItem}
-          label={customCurrencyCopy.symbolLabel}
-          placeholder={customCurrencyCopy.symbolPlaceholder}
+          label="Symbol (optional)"
+          placeholder="M"
+          value={screen.symbol}
+          onChangeText={screen.setSymbol}
+          autoCorrect={false}
           maxLength={4}
         />
       </View>
 
       <TextField
-        label={customCurrencyCopy.nameLabel}
-        placeholder={customCurrencyCopy.namePlaceholder}
+        label="Name"
+        placeholder="My Currency"
+        value={screen.name}
+        onChangeText={screen.changeName}
+        helperText={screen.nameError ?? undefined}
       />
-
-      <TextField
-        label={customCurrencyCopy.rateLabel}
-        placeholder={customCurrencyCopy.ratePlaceholder}
-        helperText={customCurrencyCopy.rateHelper}
-        keyboardType="decimal-pad"
-      />
-
-      <View style={styles.preview}>
-        <AppText variant="overline" color="textTertiary">
-          {customCurrencyCopy.previewTitle}
-        </AppText>
-        <Surface radiusKey="lg">
-          <View style={styles.previewInner}>
-            <AmountText value={customCurrencyCopy.previewAmountLabel} variant="display" />
-            <AppText variant="caption" color="textSecondary">
-              {customCurrencyCopy.previewCaption}
-            </AppText>
-          </View>
-        </Surface>
-      </View>
     </Screen>
   );
 }

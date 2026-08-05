@@ -1,7 +1,8 @@
-import { StyleSheet, View, type ViewStyle } from "react-native";
+import { View, type ViewStyle } from "react-native";
 
-import { useTheme } from "@/theme";
+import { useTheme, useThemedStyles } from "@/theme";
 import { AppText } from "./AppText";
+import { createStyles } from "./Badge.styles";
 
 type BadgeProps = {
   label: string;
@@ -11,29 +12,10 @@ type BadgeProps = {
 
 export function Badge({ label, variant = "soft", style }: BadgeProps) {
   const theme = useTheme();
-
-  const surfaces: Record<NonNullable<BadgeProps["variant"]>, ViewStyle> = {
-    solid: { backgroundColor: theme.colors.accent },
-    soft: { backgroundColor: theme.colors.surfaceAlt },
-    outline: {
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: theme.colors.border,
-    },
-  };
+  const styles = useThemedStyles(createStyles);
 
   return (
-    <View
-      style={[
-        {
-          alignSelf: "flex-start",
-          borderRadius: theme.radius.pill,
-          paddingHorizontal: theme.spacing.sm,
-          paddingVertical: 3,
-        },
-        surfaces[variant],
-        style,
-      ]}
-    >
+    <View style={[styles.badge, styles[variant], style]}>
       <AppText
         variant="caption"
         tint={variant === "solid" ? theme.colors.onAccent : theme.colors.textSecondary}

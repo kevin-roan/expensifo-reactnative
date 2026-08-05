@@ -14,11 +14,26 @@ export const createStyles = (theme: Theme) =>
       borderRadius: theme.radius.md,
     },
     rowSelected: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: theme.colors.surfaceAlt,
+    },
+    /** A projected recurrence: visible, dimmed, and not interactive. */
+    rowFuture: {
+      opacity: theme.opacity.disabled,
     },
     body: {
       flex: 1,
       gap: theme.spacing.xxs,
+    },
+    metaRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: theme.spacing.xs,
+    },
+    tagRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: theme.spacing.xs,
+      paddingTop: theme.spacing.xxs,
     },
     trailing: {
       alignItems: "flex-end",
@@ -28,5 +43,18 @@ export const createStyles = (theme: Theme) =>
       flexDirection: "row",
       alignItems: "center",
       gap: theme.spacing.xs,
+    },
+    check: {
+      width: theme.layout.iconTile,
+      height: theme.layout.iconTile,
+      borderRadius: theme.radius.pill,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: theme.colors.accent,
+    },
+    checkEmpty: {
+      backgroundColor: "transparent",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.borderStrong,
     },
   });

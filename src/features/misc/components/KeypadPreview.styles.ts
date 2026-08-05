@@ -7,6 +7,8 @@ export const createStyles = (theme: Theme) =>
     root: {
       flexDirection: "row",
       gap: theme.spacing.sm,
+      padding: theme.spacing.sm,
+      borderRadius: theme.radius.lg,
     },
     grid: {
       flex: 3,
@@ -26,10 +28,10 @@ export const createStyles = (theme: Theme) =>
       borderColor: theme.colors.border,
     },
     gridKey: {
-      width: "31%",
+      width: "30%",
       flexGrow: 1,
     },
     operatorKey: {
-      flex: 1,
+      alignSelf: "stretch",
     },
   });

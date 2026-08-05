@@ -4,14 +4,8 @@ import type { Theme } from "@/theme";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: {
-      flexDirection: "row",
-      alignItems: "center",
-      minHeight: theme.layout.rowMinHeight,
-      gap: theme.spacing.md,
-      paddingVertical: theme.spacing.md,
-    },
-    body: { flex: 1, gap: theme.spacing.xxs },
-    trailing: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
-    pressed: { opacity: theme.opacity.pressed },
+    row: { gap: theme.spacing.xs, paddingVertical: theme.spacing.md },
+    inputRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing.sm },
+    leading: { flexShrink: 1 },
+    field: { flex: 1 },
   });

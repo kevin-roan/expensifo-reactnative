@@ -8,7 +8,7 @@ export const createStyles = (theme: Theme) =>
       gap: theme.layout.itemGap,
     },
     note: {
-      minHeight: 72,
+      minHeight: theme.layout.noteMinHeight,
       paddingTop: theme.spacing.md,
       paddingBottom: theme.spacing.md,
       textAlignVertical: "top",

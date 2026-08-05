@@ -1,49 +1,80 @@
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
+import { CaretRight } from "phosphor-react-native";
 
-import { AmountText, AppText, Divider, StatTile, Surface } from "@/components/ui";
-import { useThemedStyles } from "@/theme";
+import { AmountText, AppText, Card } from "@/components/ui";
+import { useTheme, useThemedStyles } from "@/theme";
+
+import type { SummaryView } from "../types";
 import { createStyles } from "./DaySummaryCard.styles";
 
 type DaySummaryCardProps = {
-  periodLabel: string;
-  captionLabel: string;
-  incomeLabel: string;
-  expenseLabel: string;
-  balanceLabel: string;
+  summary: SummaryView;
+  /** Opens the wallet filter picker, as the reference's wallet row does. */
+  onWalletPress: () => void;
 };
 
-/** Period totals for the selected month — all values are pre-formatted strings. */
-export function DaySummaryCard({
-  periodLabel,
-  captionLabel,
-  incomeLabel,
-  expenseLabel,
-  balanceLabel,
-}: DaySummaryCardProps) {
+/**
+ * Income / expenses / balance for the visible period, transfers excluded,
+ * under a tappable row showing the selected wallets and their balance.
+ */
+export function DaySummaryCard({ summary, onWalletPress }: DaySummaryCardProps) {
+  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
 
   return (
-    <Surface intensity="light" radiusKey="lg" style={styles.card}>
-      <View style={styles.headerRow}>
-        <AppText variant="labelStrong">{periodLabel}</AppText>
-        <AppText variant="caption" color="textSecondary">
-          {captionLabel}
+    <Card variant="outline" radiusKey="lg" style={styles.card}>
+      <Pressable
+        onPress={onWalletPress}
+        style={({ pressed }) => [
+          styles.walletRow,
+          pressed && { opacity: theme.opacity.pressed },
+        ]}
+      >
+        <AppText variant="bodyMedium" numberOfLines={1} style={styles.walletLabel}>
+          {summary.walletLabel}
         </AppText>
-      </View>
-
-      <View style={styles.tiles}>
-        <StatTile label="Income" value={incomeLabel} icon="salary" direction="income" />
-        <StatTile label="Expense" value={expenseLabel} icon="bills" direction="expense" />
-      </View>
-
-      <Divider />
-
-      <View style={styles.balanceRow}>
-        <AppText variant="label" color="textSecondary">
-          Balance
+        <AppText variant="bodyStrong" numberOfLines={1}>
+          {summary.walletBalanceLabel}
         </AppText>
-        <AmountText value={balanceLabel} variant="amount" />
+        <CaretRight size={theme.iconSize.sm} color={theme.colors.iconMuted} weight="bold" />
+      </Pressable>
+
+      <View style={styles.statsRow}>
+        <View style={styles.stat}>
+          <AppText variant="caption" color="textTertiary">
+            Income
+          </AppText>
+          <AmountText
+            value={summary.incomeLabel}
+            direction={summary.colorize ? "income" : "neutral"}
+            variant="amountSmall"
+            showArrow={summary.colorize}
+          />
+        </View>
+        <View style={styles.separator} />
+        <View style={styles.stat}>
+          <AppText variant="caption" color="textTertiary">
+            Expenses
+          </AppText>
+          <AmountText
+            value={summary.expenseLabel}
+            direction={summary.colorize ? "expense" : "neutral"}
+            variant="amountSmall"
+            showArrow={summary.colorize}
+          />
+        </View>
+        <View style={styles.separator} />
+        <View style={styles.stat}>
+          <AppText variant="caption" color="textTertiary">
+            Balance
+          </AppText>
+          <AmountText
+            value={summary.balanceLabel}
+            direction={summary.balanceDirection}
+            variant="amountSmall"
+          />
+        </View>
       </View>
-    </Surface>
+    </Card>
   );
 }

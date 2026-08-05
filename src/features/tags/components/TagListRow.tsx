@@ -1,28 +1,60 @@
-import { Tag as TagGlyph } from "phosphor-react-native";
+import { Pressable, View } from "react-native";
+import { CheckCircle, CircleIcon, Tag as TagGlyph } from "phosphor-react-native";
 
-import { AppText, ListRow } from "@/components/ui";
-import type { Tag } from "@/models";
-import { useTheme } from "@/theme";
+import { AppText } from "@/components/ui";
+import { useTheme, useThemedStyles } from "@/theme";
+
+import type { TagRowModel } from "../hooks/useTagsScreen";
+import { createStyles } from "./TagListRow.styles";
 
 type TagListRowProps = {
-  tag: Tag;
-  onPress?: () => void;
+  tag: TagRowModel;
+  selectionMode: boolean;
+  selected: boolean;
+  onPress: () => void;
+  onLongPress: () => void;
 };
 
-/** One tag row: label glyph, tag name and its usage count. */
-export function TagListRow({ tag, onPress }: TagListRowProps) {
+/** One tag row: label (or selection) glyph, tag name and its usage count. */
+export function TagListRow({
+  tag,
+  selectionMode,
+  selected,
+  onPress,
+  onLongPress,
+}: TagListRowProps) {
   const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
+
+  const leading = selectionMode ? (
+    selected ? (
+      <CheckCircle size={theme.iconSize.md} color={theme.colors.icon} weight="fill" />
+    ) : (
+      <CircleIcon size={theme.iconSize.md} color={theme.colors.iconMuted} />
+    )
+  ) : (
+    <TagGlyph size={theme.iconSize.md} color={theme.colors.icon} />
+  );
 
   return (
-    <ListRow
-      title={tag.name}
-      left={<TagGlyph size={theme.iconSize.md} color={theme.colors.icon} />}
-      right={
-        <AppText variant="caption" color="textTertiary">
-          {tag.usageLabel}
-        </AppText>
-      }
+    <Pressable
       onPress={onPress}
-    />
+      onLongPress={onLongPress}
+      style={({ pressed }) => [
+        styles.row,
+        selected && styles.rowSelected,
+        pressed && styles.rowPressed,
+      ]}
+    >
+      {leading}
+      <View style={styles.body}>
+        <AppText variant="bodyStrong" numberOfLines={1}>
+          {tag.name}
+        </AppText>
+      </View>
+      <AppText variant="caption" color="textTertiary">
+        {tag.usageLabel}
+      </AppText>
+    </Pressable>
   );
 }

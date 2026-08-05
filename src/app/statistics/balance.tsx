@@ -1,5 +1,5 @@
-import { BalanceComparisonScreen } from "@/features/statistics";
+import { DrillDownScreen, useDrillDownParams } from "@/features/statistics";
 
-export default function BalanceComparisonRoute() {
-  return <BalanceComparisonScreen />;
+export default function StatisticsBalanceRoute() {
+  return <DrillDownScreen {...useDrillDownParams("balance")} />;
 }

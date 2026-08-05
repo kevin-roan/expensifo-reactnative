@@ -10,18 +10,6 @@ export const createStyles = (theme: Theme) =>
     content: {
       paddingHorizontal: theme.layout.screenPadding,
       paddingBottom: theme.spacing.giant,
-      gap: theme.spacing.lg,
-    },
-    balanceBlock: {
-      paddingTop: theme.spacing.md,
-      gap: theme.spacing.xxs,
-    },
-    filterRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing.xxs,
-    },
-    list: {
-      gap: theme.spacing.xxs,
+      gap: theme.spacing.sm,
     },
   });

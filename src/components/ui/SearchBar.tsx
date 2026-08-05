@@ -1,8 +1,9 @@
-import { StyleSheet, TextInput, View, type ViewStyle } from "react-native";
+import { TextInput, View, type ViewStyle } from "react-native";
 import { MagnifyingGlass, X } from "phosphor-react-native";
 
-import { useTheme } from "@/theme";
+import { useTheme, useThemedStyles } from "@/theme";
 import { IconButton } from "./IconButton";
+import { createStyles } from "./SearchBar.styles";
 
 type SearchBarProps = {
   value: string;
@@ -20,31 +21,17 @@ export function SearchBar({
   style,
 }: SearchBarProps) {
   const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   return (
-    <View
-      style={[
-        styles.row,
-        {
-          backgroundColor: theme.colors.background,
-          borderRadius: theme.radius.pill,
-          paddingHorizontal: theme.spacing.lg,
-          gap: theme.spacing.sm,
-          height: 52,
-          borderWidth: StyleSheet.hairlineWidth,
-          borderColor: theme.colors.border,
-        },
-        theme.elevation.low as ViewStyle,
-        style,
-      ]}
-    >
+    <View style={[styles.row, style]}>
       <MagnifyingGlass size={theme.iconSize.md} color={theme.colors.iconMuted} weight="bold" />
       <TextInput
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={theme.colors.textTertiary}
-        style={[styles.input, theme.typography.body, { color: theme.colors.text }]}
+        style={[styles.input, theme.typography.body]}
       />
       {value.length > 0 ? (
         <IconButton variant="plain" size="sm" onPress={onClear}>
@@ -54,8 +41,3 @@ export function SearchBar({
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", alignItems: "center" },
-  input: { flex: 1, paddingVertical: 0 },
-});

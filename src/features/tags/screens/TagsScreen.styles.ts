@@ -8,9 +8,10 @@ export const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.layout.screenPadding,
     },
     content: {
-      paddingHorizontal: theme.layout.screenPadding,
+      flexGrow: 1,
+      paddingHorizontal: theme.spacing.md,
       paddingTop: theme.spacing.sm,
       paddingBottom: theme.spacing.giant,
-      gap: theme.layout.sectionGap,
+      gap: theme.spacing.xxs,
     },
   });

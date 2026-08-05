@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import { Modal, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
+import { Modal, Pressable, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useTheme } from "@/theme";
+import { useTheme, useThemedStyles } from "@/theme";
 import { AppText } from "./AppText";
+import { createStyles } from "./BottomSheet.styles";
 import { Divider } from "./Divider";
 
 type BottomSheetProps = {
@@ -25,29 +26,21 @@ export function BottomSheet({
   style,
 }: BottomSheetProps) {
   const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.fill, { backgroundColor: theme.colors.overlay }]}>
+      <View style={styles.scrim}>
         <Pressable style={styles.fill} onPress={onClose} />
         <View
           style={[
-            {
-              backgroundColor: theme.colors.backgroundElevated,
-              borderTopLeftRadius: theme.radius.xxl,
-              borderTopRightRadius: theme.radius.xxl,
-              paddingHorizontal: theme.layout.screenPadding,
-              paddingTop: theme.spacing.md,
-              paddingBottom: insets.bottom + theme.spacing.xl,
-              gap: theme.spacing.lg,
-            },
+            styles.sheet,
+            { paddingBottom: insets.bottom + theme.spacing.xl },
             style,
           ]}
         >
-          <View
-            style={[styles.grabber, { backgroundColor: theme.colors.borderStrong }]}
-          />
+          <View style={styles.grabber} />
           {title ? (
             <>
               <AppText variant="h3">{title}</AppText>
@@ -61,13 +54,3 @@ export function BottomSheet({
     </Modal>
   );
 }
-
-const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  grabber: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    alignSelf: "center",
-  },
-});

@@ -23,7 +23,7 @@ export function IconButton({
   style,
 }: IconButtonProps) {
   const theme = useTheme();
-  const dimensions = { sm: 34, md: 42, lg: 52 } as const;
+  const dimensions = theme.layout.iconButton;
   const dimension = dimensions[size];
 
   const surfaces: Record<NonNullable<IconButtonProps["variant"]>, ViewStyle> = {

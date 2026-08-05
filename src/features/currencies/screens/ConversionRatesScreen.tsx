@@ -1,79 +1,81 @@
-import { useState } from "react";
 import { View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { router } from "expo-router";
-import { ArrowClockwise } from "phosphor-react-native";
 
 import {
   AppText,
   Divider,
-  IconButton,
   Screen,
   ScreenHeader,
   SettingGroup,
-  SettingToggleRow,
+  SettingNavRow,
 } from "@/components/ui";
-import { currencies } from "@/placeholders";
-import { conversionRatesCopy } from "@/placeholders/currencies";
-import { useTheme, useThemedStyles } from "@/theme";
-import { RateEditSheet } from "../components/RateEditSheet";
+import { staggerDelay, useTheme, useThemedStyles } from "@/theme";
+import { InfoCard } from "../components/InfoCard";
 import { RateRow } from "../components/RateRow";
+import { useConversionRatesScreen } from "../hooks/useConversionRatesScreen";
 import { createStyles } from "./ConversionRatesScreen.styles";
 
-/** Manual conversion-rate list with an edit sheet. */
+/** Rates for every currency the active wallets use, saved as they are typed. */
 export function ConversionRatesScreen() {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
-  const [editorVisible, setEditorVisible] = useState(false);
+  const screen = useConversionRatesScreen();
 
   return (
     <Screen scroll contentContainerStyle={styles.content}>
-      <ScreenHeader
-        title={conversionRatesCopy.title}
-        onBack={() => router.back()}
-        right={
-          <IconButton variant="surface">
-            <ArrowClockwise
-              size={theme.iconSize.md}
-              color={theme.colors.icon}
-              weight="bold"
-            />
-          </IconButton>
-        }
-      />
+      <ScreenHeader title="Conversion rates" onBack={() => router.back()} />
 
-      <View style={styles.metaRow}>
-        <AppText variant="caption" color="textSecondary">
-          {conversionRatesCopy.lastUpdatedLabel}
-        </AppText>
-        <AppText variant="caption" color="textTertiary">
-          {conversionRatesCopy.sourceLabel}
-        </AppText>
-      </View>
-
-      <SettingGroup>
-        <SettingToggleRow
-          icon="refresh"
-          title={conversionRatesCopy.autoUpdateTitle}
-          subtitle={conversionRatesCopy.autoUpdateSubtitle}
-          value
+      <SettingGroup title="Main currency">
+        <SettingNavRow
+          icon="cash"
+          title="Main currency"
+          subtitle={
+            screen.mainCode
+              ? `${screen.mainSymbol}  ${screen.mainCode}`
+              : "Not set"
+          }
+          onPress={screen.openMainCurrency}
         />
       </SettingGroup>
 
-      <SettingGroup title={conversionRatesCopy.sectionTitle}>
-        {currencies.map((currency, index) => (
-          <View key={currency.code}>
-            {index > 0 ? <Divider inset /> : null}
-            <RateRow currency={currency} onPress={() => setEditorVisible(true)} />
-          </View>
-        ))}
-      </SettingGroup>
+      {screen.mainCode === null ? (
+        <InfoCard text="Please set a main currency first. Every rate is expressed against it." />
+      ) : screen.items.length === 0 ? (
+        <InfoCard
+          tone="done"
+          text="No conversion rates needed. All your wallets use the same currency."
+        />
+      ) : (
+        <View style={styles.section}>
+          <AppText variant="overline" color="textTertiary">
+            Conversion rates
+          </AppText>
+          <AppText variant="caption" color="textSecondary">
+            {`These rates combine balances across wallets. Enter how much 1 unit of each currency is worth in ${screen.mainCode}.`}
+          </AppText>
 
-      <RateEditSheet
-        visible={editorVisible}
-        currency={currencies[1]}
-        value={currencies[1].rateLabel ?? ""}
-        onClose={() => setEditorVisible(false)}
-      />
+          <View style={styles.list}>
+            {screen.items.map((item, index) => (
+              <Animated.View
+                key={item.code}
+                entering={FadeIn.duration(theme.durations.fast).delay(staggerDelay(index))}
+              >
+                {index > 0 ? <Divider /> : null}
+                <RateRow
+                  code={item.code}
+                  symbol={item.symbol}
+                  mainCode={screen.mainCode ?? ""}
+                  mainSymbol={screen.mainSymbol}
+                  value={screen.rateText(item.code)}
+                  onChangeText={(next) => screen.changeRate(item.code, next)}
+                  usedByLabel={item.usedByLabel}
+                />
+              </Animated.View>
+            ))}
+          </View>
+        </View>
+      )}
     </Screen>
   );
 }

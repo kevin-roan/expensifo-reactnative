@@ -1,42 +1,50 @@
 import { View } from "react-native";
-import { ArrowSquareOut } from "phosphor-react-native";
+import Animated, { FadeInDown } from "react-native-reanimated";
 
-import { AppText, IconButton, ListRow } from "@/components/ui";
-import { useTheme, useThemedStyles } from "@/theme";
-import type { Contributor } from "@/models";
+import { AppText, ListRow } from "@/components/ui";
+import { motion, useThemedStyles } from "@/theme";
 import { createStyles } from "./ContributorRow.styles";
 
-type ContributorRowProps = {
-  contributor: Contributor;
-  onOpen?: () => void;
+/** A single entry in the contributors list. Placeholder data only. */
+export type ContributorEntry = {
+  id: string;
+  name: string;
+  initials: string;
+  handle: string;
+  role: string;
 };
 
-/** Contributor list row: initials tile, name, role and an external-link button. */
-export function ContributorRow({ contributor, onOpen }: ContributorRowProps) {
-  const theme = useTheme();
+type ContributorRowProps = {
+  contributor: ContributorEntry;
+  /** Position in the list, used for the staggered entrance. */
+  index?: number;
+};
+
+/**
+ * Contributor row: initials avatar, name and "@handle · role" subtitle. No
+ * open-in-new glyph — no external destination is shipped, and the affordance
+ * would promise a tap that cannot happen.
+ */
+export function ContributorRow({ contributor, index = 0 }: ContributorRowProps) {
   const styles = useThemedStyles(createStyles);
 
-
   return (
-    <ListRow
-      title={contributor.name}
-      subtitle={contributor.roleLabel}
-      left={
-        <View style={styles.avatar}>
-          <AppText variant="labelStrong" color="textSecondary">
-            {contributor.initials}
-          </AppText>
-        </View>
-      }
-      right={
-        <IconButton variant="plain" size="sm" round onPress={onOpen}>
-          <ArrowSquareOut
-            size={theme.iconSize.sm}
-            color={theme.colors.iconMuted}
-            weight="bold"
-          />
-        </IconButton>
-      }
-    />
+    <Animated.View
+      entering={FadeInDown.duration(motion.durations.base)
+        .easing(motion.easings.out)
+        .delay(motion.staggerDelay(index))}
+    >
+      <ListRow
+        title={contributor.name}
+        subtitle={`@${contributor.handle} · ${contributor.role}`}
+        left={
+          <View style={styles.avatar}>
+            <AppText variant="labelStrong" color="textSecondary">
+              {contributor.initials}
+            </AppText>
+          </View>
+        }
+      />
+    </Animated.View>
   );
 }

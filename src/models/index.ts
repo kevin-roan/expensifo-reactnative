@@ -1,88 +1,14 @@
 import type { IconName } from "@/components/ui/icons";
 
-/** UI-only view models. No persistence, no business rules — display shapes. */
+/**
+ * Shared view models for the presentational primitives in `src/components`.
+ *
+ * Domain models live beside their queries in `src/db/repositories`, and each
+ * feature owns the pre-formatted shapes its own screens render. What remains
+ * here is only what more than one feature hands to a shared chart or control.
+ */
 
-export type MovementType = "income" | "expense" | "transfer";
-
-export type Category = {
-  id: string;
-  name: string;
-  icon: IconName;
-  type: Exclude<MovementType, "transfer">;
-  /** Pre-formatted for display, e.g. "18 records". */
-  usageLabel?: string;
-};
-
-export type Wallet = {
-  id: string;
-  name: string;
-  icon: IconName;
-  kind: "bank" | "card" | "cash" | "crypto" | "savings";
-  balanceLabel: string;
-  currencyCode: string;
-  maskedNumber?: string;
-  excludedFromTotal?: boolean;
-};
-
-export type Transaction = {
-  id: string;
-  title: string;
-  categoryId: string;
-  categoryName: string;
-  icon: IconName;
-  walletName: string;
-  amountLabel: string;
-  direction: MovementType;
-  dateLabel: string;
-  timeLabel: string;
-  note?: string;
-  tagIds?: string[];
-  recurring?: boolean;
-};
-
-export type TransactionGroup = {
-  key: string;
-  /** "Today", "May 27, 2021" … */
-  dateLabel: string;
-  totalLabel: string;
-  transactions: Transaction[];
-};
-
-export type Tag = {
-  id: string;
-  name: string;
-  usageLabel: string;
-};
-
-export type Currency = {
-  code: string;
-  name: string;
-  symbol: string;
-  rateLabel?: string;
-  isMain?: boolean;
-};
-
-export type Profile = {
-  id: string;
-  name: string;
-  initials: string;
-  subtitle: string;
-  active?: boolean;
-};
-
-export type RecurringPattern = {
-  id: string;
-  title: string;
-  icon: IconName;
-  categoryName: string;
-  amountLabel: string;
-  direction: Exclude<MovementType, "transfer">;
-  periodLabel: string;
-  nextOccurrenceLabel: string;
-  active: boolean;
-};
-
-/** Charts */
+/** A grouped bar chart's datum: two series sharing one label. */
 export type BarDatum = {
   label: string;
   incomeValue: number;
@@ -102,58 +28,20 @@ export type LineSeries = {
   points: LinePoint[];
 };
 
+/** One wedge of a donut chart, with its share already resolved. */
 export type PieSlice = {
   id: string;
   label: string;
   icon: IconName;
-  /** 0 – 1 share of total. */
+  /** 0 – 1 share of the total. */
   share: number;
   amountLabel: string;
   percentLabel: string;
 };
 
-export type SummaryRow = {
-  id: string;
-  label: string;
-  valueLabel: string;
-  captionLabel?: string;
-  direction?: MovementType;
-};
-
-export type PeriodOption = {
-  key: string;
-  label: string;
-};
-
-/** Settings */
+/** A choice in a picker sheet. */
 export type SelectOption = {
   key: string;
   label: string;
   description?: string;
-};
-
-export type CsvColumnMapping = {
-  id: string;
-  sourceColumn: string;
-  targetField: string;
-  sampleValue: string;
-};
-
-export type CsvPreviewRow = {
-  id: string;
-  cells: string[];
-};
-
-export type BackupEntry = {
-  id: string;
-  fileName: string;
-  sizeLabel: string;
-  createdAtLabel: string;
-};
-
-export type Contributor = {
-  id: string;
-  name: string;
-  initials: string;
-  roleLabel: string;
 };

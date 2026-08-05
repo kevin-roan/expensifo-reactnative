@@ -17,9 +17,6 @@ export const createStyles = (theme: Theme) =>
       paddingTop: theme.spacing.md,
       gap: theme.spacing.sm,
     },
-    group: {
-      gap: theme.spacing.md,
-    },
     footer: {
       paddingHorizontal: theme.layout.screenPadding,
       paddingTop: theme.spacing.md,

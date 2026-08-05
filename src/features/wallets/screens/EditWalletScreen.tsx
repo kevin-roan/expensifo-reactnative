@@ -1,27 +1,24 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
-import { Trash } from "phosphor-react-native";
+import { Archive, Trash } from "phosphor-react-native";
 
 import {
+  ActionSheet,
   AppText,
   Button,
-  Divider,
   IconButton,
-  IconTile,
   Screen,
   ScreenHeader,
   SettingGroup,
   SettingNavRow,
-  SettingToggleRow,
   TextField,
 } from "@/components/ui";
-import { walletKindOptions, wallets } from "@/placeholders";
-import { editWalletCopy, walletKindLabelByKey } from "@/placeholders/walletsExtra";
 import { useTheme, useThemedStyles } from "@/theme";
 
 import { IconPickerRow } from "../components/IconPickerRow";
-import { OptionSheet } from "../components/OptionSheet";
+import { WalletIcon } from "../components/WalletIcon";
+import { useWalletEditor } from "../hooks/useWalletEditor";
 import { createStyles } from "./EditWalletScreen.styles";
 
 type EditWalletScreenProps = {
@@ -29,33 +26,19 @@ type EditWalletScreenProps = {
   id?: string;
 };
 
-/** Create / edit wallet form. Values are hardcoded placeholders. */
+/** Create / edit wallet. The Balance field writes back as a correction term. */
 export function EditWalletScreen({ id }: EditWalletScreenProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
-  const [kindSheetVisible, setKindSheetVisible] = useState(false);
+  const editor = useWalletEditor(id);
+  const [deleteVisible, setDeleteVisible] = useState(false);
 
-  const isEditing = Boolean(id);
-  const wallet = wallets[0];
+  const wallet = editor.wallet;
+  const canDelete = wallet !== null && !wallet.isDefault;
 
   const footer = (
     <View style={styles.footer}>
-      <Button
-        label={editWalletCopy.saveLabel}
-        variant="primary"
-        size="lg"
-        fullWidth
-        onPress={() => router.back()}
-      />
-      {isEditing ? (
-        <Button
-          label={editWalletCopy.deleteLabel}
-          variant="destructive"
-          size="md"
-          fullWidth
-          onPress={() => router.back()}
-        />
-      ) : null}
+      <Button label="Save" variant="primary" size="lg" fullWidth onPress={editor.save} />
     </View>
   );
 
@@ -63,61 +46,91 @@ export function EditWalletScreen({ id }: EditWalletScreenProps) {
     <Screen padded={false} scroll contentContainerStyle={styles.content} footer={footer}>
       <ScreenHeader
         centered
-        title={isEditing ? editWalletCopy.editTitle : editWalletCopy.newTitle}
+        title={editor.isEditing ? "Edit wallet" : "New wallet"}
         onBack={() => router.back()}
         right={
-          isEditing ? (
-            <IconButton variant="surface">
-              <Trash size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
-            </IconButton>
+          wallet ? (
+            <View style={styles.actions}>
+              <IconButton variant="surface" onPress={editor.toggleArchive}>
+                <Archive
+                  size={theme.iconSize.md}
+                  color={theme.colors.icon}
+                  weight={wallet.isArchived ? "fill" : "bold"}
+                />
+              </IconButton>
+              {canDelete ? (
+                <IconButton variant="surface" onPress={() => setDeleteVisible(true)}>
+                  <Trash size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+                </IconButton>
+              ) : null}
+            </View>
           ) : undefined
         }
       />
+
       <View style={styles.preview}>
-        <IconTile name={wallet.icon} size="lg" variant="inverse" />
-        <AppText variant="title">
-          {isEditing ? wallet.name : editWalletCopy.previewFallbackName}
-        </AppText>
+        <WalletIcon icon={editor.icon} iconEmoji={wallet?.iconEmoji} size="lg" selected />
+        <AppText variant="title">{editor.name || "New wallet"}</AppText>
       </View>
+
       <View style={styles.fields}>
         <TextField
-          label={editWalletCopy.nameLabel}
-          placeholder={editWalletCopy.namePlaceholder}
-          value={isEditing ? wallet.name : ""}
+          label="Name"
+          placeholder="Wallet name"
+          value={editor.name}
+          onChangeText={editor.setName}
+          helperText={editor.nameError ? "Please enter the wallet name" : undefined}
         />
         <TextField
-          label={editWalletCopy.balanceLabel}
-          placeholder={editWalletCopy.balancePlaceholder}
-          keyboardType="decimal-pad"
-          value={isEditing ? wallet.balanceLabel : ""}
+          label="Balance"
+          placeholder="0"
+          keyboardType="numbers-and-punctuation"
+          value={editor.balanceText}
+          onChangeText={editor.setBalanceText}
         />
       </View>
+
       <SettingGroup>
         <SettingNavRow
-          title={editWalletCopy.kindRowTitle}
-          value={walletKindLabelByKey[wallet.kind]}
-          onPress={() => setKindSheetVisible(true)}
-        />
-        <Divider />
-        <SettingNavRow
-          title={editWalletCopy.currencyRowTitle}
-          value={wallet.currencyCode}
-          onPress={() => router.push("/wallets/currency")}
-        />
-        <Divider />
-        <SettingToggleRow
-          title={editWalletCopy.excludeTitle}
-          subtitle={editWalletCopy.excludeSubtitle}
-          value={false}
+          title="Currency"
+          value={editor.currencyLabel}
+          onPress={() =>
+            router.push({
+              pathname: "/wallets/currency",
+              params: { selected: editor.currency ?? "" },
+            })
+          }
         />
       </SettingGroup>
-      <IconPickerRow selectedIcon={wallet.icon} />
-      <OptionSheet
-        visible={kindSheetVisible}
-        title={editWalletCopy.kindSheetTitle}
-        options={walletKindOptions}
-        selectedKey={wallet.kind}
-        onClose={() => setKindSheetVisible(false)}
+
+      <IconPickerRow selected={editor.icon} onSelect={editor.setIcon} />
+
+      <ActionSheet
+        visible={deleteVisible}
+        title="Delete wallet"
+        message="What should happen to the records in this wallet? Transfers involving it are always deleted."
+        onClose={() => setDeleteVisible(false)}
+        actions={[
+          {
+            key: "all",
+            label: "Delete all records",
+            onPress: () => void editor.deleteAllRecords(),
+          },
+          {
+            key: "move",
+            label: "Move records to another wallet",
+            onPress: () =>
+              router.push({
+                pathname: "/wallets/select",
+                params: { purpose: "move", from: String(wallet?.id ?? "") },
+              }),
+          },
+          {
+            key: "default",
+            label: "Keep records in the default wallet",
+            onPress: () => void editor.deleteKeepingRecords(),
+          },
+        ]}
       />
     </Screen>
   );

@@ -1,113 +1,91 @@
-import { useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { router } from "expo-router";
-import { CalendarBlank } from "phosphor-react-native";
 
-import { IconButton, Screen, ScreenHeader, SegmentedControl } from "@/components/ui";
-import {
-  categoryPieSlices,
-  groupByOptions,
-  tagPieSlices,
-  yearOptions,
-} from "@/placeholders";
-import {
-  aggregatedCategoryItems,
-  aggregatedTagItems,
-  defaultStatisticsYear,
-  statisticsCopy,
-  statisticsTabs,
-} from "@/placeholders/statisticsExtra";
-import { useTheme, useThemedStyles } from "@/theme";
-import { BreakdownSection } from "../components/BreakdownSection";
-import { OverviewSection } from "../components/OverviewSection";
-import { UnifiedBalanceCard } from "../components/UnifiedBalanceCard";
-import { YearPickerSheet } from "../components/YearPickerSheet";
+import { AppText, Screen, ScreenHeader, SegmentedControl } from "@/components/ui";
+import { formatDateRange } from "@/lib/format";
+import { aggregationMethodForRange } from "@/lib/statistics";
+import { useThemedStyles } from "@/theme";
+
+import { BalanceTabBody } from "../components/BalanceTabBody";
+import { StatisticsTabBody } from "../components/StatisticsTabBody";
+import { useStatisticsData } from "../hooks/useStatisticsData";
+import type { StatisticsTab } from "../types";
+import { bucketLabel } from "../viewModel";
 import { createStyles } from "./StatisticsScreen.styles";
 
-/** Statistics page — overview, categories, tags and balance tabs. */
-export function StatisticsScreen() {
-  const theme = useTheme();
-  const styles = useThemedStyles(createStyles);
-  const [activeTabKey, setActiveTabKey] = useState(statisticsTabs[0].key);
-  const [yearSheetVisible, setYearSheetVisible] = useState(false);
-  const [groupBySheetVisible, setGroupBySheetVisible] = useState(false);
+const TABS = [
+  { key: "expenses", label: "EXPENSES" },
+  { key: "income", label: "INCOME" },
+  { key: "balance", label: "BALANCE" },
+];
 
-  const breakdownControls = {
-    groupByOptions,
-    selectedGroupByKey: groupByOptions[0].key,
-    selectedGroupByLabel: groupByOptions[0].label,
-    groupBySheetVisible,
-    onOpenGroupBySheet: () => setGroupBySheetVisible(true),
-    onCloseGroupBySheet: () => setGroupBySheetVisible(false),
-    onSelectItem: (id: string) => router.push(`/statistics/${id}`),
+type StatisticsScreenProps = {
+  from: Date;
+  to: Date;
+  /** Set when this is a nested view scoped to a bucket. */
+  title?: string;
+};
+
+/**
+ * The statistics screen: EXPENSES, INCOME and BALANCE, exactly the reference's
+ * three tabs. Transfers are already gone — {@link useStatisticsData} drops them
+ * at the entry point — and switching tabs clears the bucket selection.
+ */
+export function StatisticsScreen({ from, to, title }: StatisticsScreenProps) {
+  const styles = useThemedStyles(createStyles);
+  const { records, context, loading } = useStatisticsData(from, to);
+  const method = useMemo(() => aggregationMethodForRange(from, to), [from, to]);
+
+  const [tab, setTab] = useState<StatisticsTab>("expenses");
+  const [selectedBucket, setSelectedBucket] = useState<Date | null>(null);
+
+  const { expenses, income } = useMemo(() => {
+    const isIncome = (record: (typeof records)[number]) =>
+      record.category ? record.category.kind === "income" : record.value >= 0;
+    return {
+      expenses: records.filter((record) => !isIncome(record)),
+      income: records.filter(isIncome),
+    };
+  }, [records]);
+
+  const periodLabel = title ?? formatDateRange(from, to, context.settings);
+  const headerTitle = selectedBucket
+    ? bucketLabel(selectedBucket, method, context.settings)
+    : periodLabel;
+
+  const changeTab = (key: string) => {
+    setTab(key as StatisticsTab);
+    setSelectedBucket(null);
   };
 
-  const renderActiveSection = (): ReactNode => {
-    if (activeTabKey === "categories") {
-      return (
-        <BreakdownSection
-          chartTitle="Spend by category"
-          slices={categoryPieSlices}
-          centerLabel={statisticsCopy.categoryDonutCenterLabel}
-          centerCaption={statisticsCopy.categoryDonutCenterCaption}
-          items={aggregatedCategoryItems}
-          {...breakdownControls}
-        />
-      );
-    }
-
-    if (activeTabKey === "tags") {
-      return (
-        <BreakdownSection
-          chartTitle="Spend by tag"
-          slices={tagPieSlices}
-          centerLabel={statisticsCopy.tagDonutCenterLabel}
-          centerCaption={statisticsCopy.tagDonutCenterCaption}
-          items={aggregatedTagItems}
-          {...breakdownControls}
-        />
-      );
-    }
-
-    if (activeTabKey === "balance") {
-      return (
-        <UnifiedBalanceCard
-          onOpenBalanceComparison={() => router.push("/statistics/balance")}
-        />
-      );
-    }
-
-    return <OverviewSection />;
+  const shared = {
+    from,
+    to,
+    method,
+    context,
+    selectedBucket,
+    onSelectBucket: setSelectedBucket,
   };
 
   return (
     <Screen scroll contentContainerStyle={styles.content}>
-      <ScreenHeader
-        title={statisticsCopy.screenTitle}
-        subtitle={defaultStatisticsYear}
-        onBack={() => router.back()}
-        right={
-          <IconButton onPress={() => setYearSheetVisible(true)} variant="surface">
-            <CalendarBlank size={theme.iconSize.md} color={theme.colors.icon} />
-          </IconButton>
-        }
-      />
+      <ScreenHeader title={headerTitle} subtitle="Statistics" onBack={() => router.back()} />
 
-      <SegmentedControl
-        segments={statisticsTabs.map((tab) => ({ key: tab.key, label: tab.label }))}
-        value={activeTabKey}
-        onChange={setActiveTabKey}
-        style={styles.tabs}
-      />
+      <SegmentedControl segments={TABS} value={tab} onChange={changeTab} />
 
-      {renderActiveSection()}
-
-      <YearPickerSheet
-        title={statisticsCopy.yearSheetTitle}
-        years={yearOptions}
-        selectedYear={defaultStatisticsYear}
-        visible={yearSheetVisible}
-        onClose={() => setYearSheetVisible(false)}
-      />
+      {loading ? (
+        <AppText variant="body" color="textSecondary" align="center">
+          Loading…
+        </AppText>
+      ) : tab === "balance" ? (
+        <BalanceTabBody records={records} {...shared} />
+      ) : (
+        <StatisticsTabBody
+          records={tab === "income" ? income : expenses}
+          direction={tab === "income" ? "income" : "expense"}
+          {...shared}
+        />
+      )}
     </Screen>
   );
 }

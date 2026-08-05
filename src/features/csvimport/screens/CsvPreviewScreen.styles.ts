@@ -8,8 +8,8 @@ export const createStyles = (theme: Theme) =>
       paddingBottom: theme.spacing.huge,
       gap: theme.layout.sectionGap,
     },
-    caption: {
-      paddingRight: theme.spacing.xl,
+    block: {
+      gap: theme.spacing.sm,
     },
     action: {
       flex: 1,

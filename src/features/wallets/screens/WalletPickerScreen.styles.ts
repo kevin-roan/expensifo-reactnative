@@ -12,4 +12,15 @@ export const createStyles = (theme: Theme) =>
     list: {
       gap: theme.spacing.xxs,
     },
+    selectAll: {
+      paddingVertical: theme.spacing.md,
+    },
+    footer: {
+      paddingHorizontal: theme.layout.screenPadding,
+      paddingTop: theme.spacing.md,
+      paddingBottom: theme.spacing.xl,
+      backgroundColor: theme.colors.background,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.border,
+    },
   });

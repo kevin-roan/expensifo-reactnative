@@ -1,22 +1,56 @@
-import { Fragment, useState } from "react";
+import { Fragment } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 
-import { AppText, Button, Divider, Screen, ScreenHeader, SettingGroup } from "@/components/ui";
-import { csvMappingCopy } from "@/placeholders/csv";
-import { csvColumns, csvTargetFieldOptions } from "@/placeholders/settings";
-import { useThemedStyles } from "@/theme";
+import {
+  Button,
+  Divider,
+  EmptyState,
+  IconButton,
+  Screen,
+  ScreenHeader,
+  SettingGroup,
+} from "@/components/ui";
+import { useTheme, useThemedStyles } from "@/theme";
+import { FloppyDisk, FolderOpen } from "phosphor-react-native";
 
-import { FieldPickerSheet } from "../components/FieldPickerSheet";
-import { MappingRow } from "../components/MappingRow";
+import { MappingFieldRow } from "../components/MappingFieldRow";
+import { MappingSheets } from "../components/MappingSheets";
+import { NoticeBanner } from "../components/NoticeBanner";
+import { SamplePreview } from "../components/SamplePreview";
 import { StepIndicator } from "../components/StepIndicator";
 import { WizardFooter } from "../components/WizardFooter";
+import { useCsvMappingStep } from "../hooks/useCsvMappingStep";
 import { createStyles } from "./CsvMappingScreen.styles";
 
-/** Step two — map each source column to a record field. */
+const INFO =
+  "Point each record field at the column that holds it. Columns were matched " +
+  "by name where the header made it obvious.";
+
+const MISSING =
+  "Amount, Date/Time and Category are required — nothing can be imported until " +
+  "all three are mapped.";
+
+/** Step three — the field-to-column mapping and its live sample. */
 export function CsvMappingScreen() {
+  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
-  const [fieldSheetVisible, setFieldSheetVisible] = useState(false);
+  const state = useCsvMappingStep();
+
+  if (!state.ready) {
+    return (
+      <Screen>
+        <ScreenHeader title="Map columns" onBack={() => router.back()} />
+        <EmptyState
+          icon="note"
+          title="Nothing to map"
+          description="Go back and paste the contents of a CSV file."
+          actionLabel="Back"
+          onActionPress={() => router.back()}
+        />
+      </Screen>
+    );
+  }
 
   return (
     <Screen
@@ -25,45 +59,70 @@ export function CsvMappingScreen() {
       footer={
         <WizardFooter>
           <Button
-            label={csvMappingCopy.backLabel}
+            label="Next sample"
             variant="secondary"
-            onPress={() => router.back()}
+            disabled={!state.sample.canCycle}
+            onPress={state.sample.nextSample}
             style={styles.action}
           />
           <Button
-            label={csvMappingCopy.previewLabel}
-            onPress={() => router.push("/settings/csv-import/preview")}
+            label="Continue"
+            disabled={!state.canContinue}
+            onPress={state.goToSummary}
             style={styles.action}
           />
         </WizardFooter>
       }
     >
       <View>
-        <ScreenHeader title={csvMappingCopy.title} onBack={() => router.back()} />
-        <StepIndicator step={2} />
-        <AppText variant="caption" color="textSecondary" style={styles.caption}>
-          {csvMappingCopy.caption}
-        </AppText>
+        <ScreenHeader
+          title="Map columns"
+          onBack={() => router.back()}
+          right={
+            <>
+              <IconButton variant="surface" onPress={() => state.openSheet("save")}>
+                <FloppyDisk
+                  size={theme.iconSize.md}
+                  color={theme.colors.icon}
+                  weight="regular"
+                />
+              </IconButton>
+              <IconButton variant="surface" onPress={() => state.openSheet("load")}>
+                <FolderOpen
+                  size={theme.iconSize.md}
+                  color={theme.colors.icon}
+                  weight="regular"
+                />
+              </IconButton>
+            </>
+          }
+        />
+        <StepIndicator step={3} />
       </View>
 
-      <SettingGroup>
-        {csvColumns.map((column, index) => (
-          <Fragment key={column.id}>
-            {index > 0 ? <Divider /> : null}
-            <MappingRow
-              column={column}
-              targetLabel={column.targetField}
-              onPress={() => setFieldSheetVisible(true)}
-            />
-          </Fragment>
-        ))}
-      </SettingGroup>
+      <View style={styles.block}>
+        <NoticeBanner messages={INFO} />
+        <SettingGroup>
+          {state.entries.map((entry, index) => (
+            <Fragment key={entry.field}>
+              {index > 0 ? <Divider /> : null}
+              <MappingFieldRow
+                entry={entry}
+                onPress={() => state.editColumn(entry.field)}
+              />
+            </Fragment>
+          ))}
+        </SettingGroup>
+        {state.canContinue ? null : <NoticeBanner tone="alert" messages={MISSING} />}
+      </View>
 
-      <FieldPickerSheet
-        visible={fieldSheetVisible}
-        selectedKey={csvTargetFieldOptions[0].key}
-        onClose={() => setFieldSheetVisible(false)}
+      <SamplePreview
+        sourcePairs={state.sample.sourcePairs}
+        recordPairs={state.sample.recordPairs}
+        hasSample={state.sample.hasSample}
       />
+
+      <MappingSheets state={state} />
     </Screen>
   );
 }

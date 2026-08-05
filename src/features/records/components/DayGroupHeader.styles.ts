@@ -7,11 +7,16 @@ export const createStyles = (theme: Theme) =>
     row: {
       flexDirection: "row",
       alignItems: "center",
-      justifyContent: "space-between",
       gap: theme.spacing.sm,
       backgroundColor: theme.colors.background,
       paddingTop: theme.spacing.lg,
       paddingBottom: theme.spacing.sm,
       paddingHorizontal: theme.spacing.sm,
+    },
+    day: {
+      minWidth: theme.spacing.xxxl,
+    },
+    labels: {
+      flex: 1,
     },
   });

@@ -2,137 +2,61 @@ import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { router } from "expo-router";
 
-import {
-  Divider,
-  Screen,
-  ScreenHeader,
-  SettingGroup,
-  SettingNavRow,
-  SettingToggleRow,
-} from "@/components/ui";
-import { themeOptions } from "@/placeholders/settings";
-import {
-  customizationCopy,
-  customizationRows,
-  customizationValues,
-} from "@/placeholders/settingsRoot";
+import { ConfirmSheet, ListRow, Screen, ScreenHeader, SettingGroup } from "@/components/ui";
+import { usePreferencesStore } from "@/store/preferences";
 import { useThemedStyles } from "@/theme";
 
-import { FormatPreviewCard } from "../components/FormatPreviewCard";
-import { OptionPickerSheet } from "../components/OptionPickerSheet";
+import { AdditionalSection } from "../components/AdditionalSection";
+import { AppearanceSection } from "../components/AppearanceSection";
+import { HomepageSection } from "../components/HomepageSection";
+import { LocalizationSection } from "../components/LocalizationSection";
+import { NumberFormatSection } from "../components/NumberFormatSection";
+import { StatisticsSection } from "../components/StatisticsSection";
 import { createStyles } from "./CustomizationScreen.styles";
 
-/** Customization page — grouped preference rows over a format preview. */
+/** Customization page — every row reads and writes its stored preference. */
 export function CustomizationScreen() {
   const styles = useThemedStyles(createStyles);
-  const [themeSheetVisible, setThemeSheetVisible] = useState(false);
+  const resetAll = usePreferencesStore((state) => state.resetAll);
+  const [resetVisible, setResetVisible] = useState(false);
 
   return (
     <Screen padded={false}>
       <View style={styles.header}>
-        <ScreenHeader title={customizationCopy.screenTitle} onBack={() => router.back()} />
+        <ScreenHeader title="Customization" onBack={() => router.back()} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <FormatPreviewCard />
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
+        <LocalizationSection />
+        <AppearanceSection />
+        <NumberFormatSection />
+        <HomepageSection />
+        <StatisticsSection />
+        <AdditionalSection />
 
-        <SettingGroup title={customizationCopy.localizationGroupTitle}>
-          <SettingNavRow
-            {...customizationRows.language}
-            value={customizationValues.language}
+        <SettingGroup>
+          <ListRow
+            title="Restore all the default configurations"
+            subtitle="Every setting on this page goes back to its default"
+            onPress={() => setResetVisible(true)}
           />
-          <Divider inset />
-          <SettingNavRow
-            {...customizationRows.firstDay}
-            value={customizationValues.firstDay}
-          />
-          <Divider inset />
-          <SettingNavRow
-            {...customizationRows.dateFormat}
-            value={customizationValues.dateFormat}
-          />
-        </SettingGroup>
-
-        <SettingGroup title={customizationCopy.appearanceGroupTitle}>
-          <SettingNavRow
-            {...customizationRows.themeStyle}
-            value={customizationValues.themeStyle}
-            onPress={() => setThemeSheetVisible(true)}
-          />
-          <Divider inset />
-          <SettingToggleRow {...customizationRows.hideHomepageImage} value={false} />
-        </SettingGroup>
-
-        <SettingGroup title={customizationCopy.numbersGroupTitle}>
-          <SettingNavRow
-            {...customizationRows.decimalDigits}
-            value={customizationValues.decimalDigits}
-          />
-          <Divider inset />
-          <SettingNavRow
-            {...customizationRows.decimalSeparator}
-            value={customizationValues.decimalSeparator}
-          />
-          <Divider inset />
-          <SettingNavRow
-            {...customizationRows.groupSeparator}
-            value={customizationValues.groupSeparator}
-          />
-          <Divider inset />
-          <SettingToggleRow {...customizationRows.autoDecimalInput} value />
-          <Divider inset />
-          <SettingNavRow
-            {...customizationRows.symbolPosition}
-            value={customizationValues.symbolPosition}
-          />
-          <Divider inset />
-          <SettingToggleRow {...customizationRows.showCurrencySymbol} value />
-        </SettingGroup>
-
-        <SettingGroup title={customizationCopy.homepageGroupTitle}>
-          <SettingNavRow
-            {...customizationRows.homepageInterval}
-            value={customizationValues.homepageInterval}
-          />
-          <Divider inset />
-          <SettingNavRow
-            {...customizationRows.overviewInterval}
-            value={customizationValues.overviewInterval}
-          />
-          <Divider inset />
-          <SettingToggleRow {...customizationRows.showNotes} value={false} />
-          <Divider inset />
-          <SettingToggleRow {...customizationRows.showTags} value />
-          <Divider inset />
-          <SettingToggleRow {...customizationRows.showWalletName} value />
-          <Divider inset />
-          <SettingToggleRow {...customizationRows.showFutureRecurrent} value={false} />
-        </SettingGroup>
-
-        <SettingGroup title={customizationCopy.statisticsGroupTitle}>
-          <SettingNavRow
-            {...customizationRows.pieChartSlices}
-            value={customizationValues.pieChartSlices}
-          />
-        </SettingGroup>
-
-        <SettingGroup title={customizationCopy.additionalGroupTitle}>
-          <SettingNavRow
-            {...customizationRows.keyboard}
-            value={customizationValues.keyboard}
-            onPress={() => router.push("/settings/keyboard")}
-          />
-          <Divider inset />
-          <SettingToggleRow {...customizationRows.restoreWalletAmount} value />
         </SettingGroup>
       </ScrollView>
 
-      <OptionPickerSheet
-        visible={themeSheetVisible}
-        title={customizationCopy.themeSheetTitle}
-        options={themeOptions}
-        selectedKey="system"
-        onClose={() => setThemeSheetVisible(false)}
+      <ConfirmSheet
+        visible={resetVisible}
+        title="Restore defaults"
+        body="Every customization setting goes back to its default value. Your records, wallets and categories are not touched."
+        cancelLabel="Cancel"
+        confirmLabel="Restore"
+        onCancel={() => setResetVisible(false)}
+        onConfirm={() => {
+          setResetVisible(false);
+          void resetAll();
+        }}
       />
     </Screen>
   );

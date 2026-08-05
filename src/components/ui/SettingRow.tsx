@@ -1,7 +1,8 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
-import { useTheme } from "@/theme";
+import { useThemedStyles } from "@/theme";
 import { AppText } from "./AppText";
+import { createStyles } from "./SettingRow.styles";
 import { ListRow } from "./ListRow";
 import { IconTile } from "./IconTile";
 import { Toggle } from "./Toggle";
@@ -74,31 +75,16 @@ type SettingGroupProps = {
 
 /** Grouped card container for settings rows. */
 export function SettingGroup({ title, children }: SettingGroupProps) {
-  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   return (
-    <View style={{ gap: theme.spacing.sm }}>
+    <View style={styles.section}>
       {title ? (
         <AppText variant="overline" color="textTertiary">
           {title}
         </AppText>
       ) : null}
-      <View
-        style={[
-          styles.group,
-          {
-            backgroundColor: theme.colors.surface,
-            borderRadius: theme.radius.lg,
-            paddingHorizontal: theme.spacing.lg,
-          },
-        ]}
-      >
-        {children}
-      </View>
+      <View style={styles.group}>{children}</View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  group: { overflow: "hidden" },
-});

@@ -1,70 +1,127 @@
 import { View } from "react-native";
 import { router } from "expo-router";
-import { CheckCircle } from "phosphor-react-native";
 
-import { AppText, Button, Card, Screen } from "@/components/ui";
-import { csvSummaryCopy } from "@/placeholders/csv";
-import { csvImportSummary } from "@/placeholders/settings";
-import { useTheme, useThemedStyles } from "@/theme";
+import { Button, Card, EmptyState, Screen, ScreenHeader } from "@/components/ui";
+import { useThemedStyles } from "@/theme";
 
+import { ImportProgress } from "../components/ImportProgress";
+import { ImportResult } from "../components/ImportResult";
+import { NoticeBanner } from "../components/NoticeBanner";
 import { StepIndicator } from "../components/StepIndicator";
 import { SummaryStatRow } from "../components/SummaryStatRow";
 import { WizardFooter } from "../components/WizardFooter";
+import { useCsvImportRun } from "../hooks/useCsvImportRun";
+import { useCsvWizardStore } from "../hooks/wizardStore";
 import { createStyles } from "./CsvSummaryScreen.styles";
 
-/** Step four — the import result. */
+/** Our importer really does skip duplicates, so the claim is accurate. */
+const DUPLICATE_NOTICE =
+  "Records that already exist — same date and time, amount, title, category and " +
+  "wallet — are skipped automatically.";
+
+/** Step four — the summary, the import itself, and its result. */
 export function CsvSummaryScreen() {
-  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
+  const reset = useCsvWizardStore((state) => state.reset);
+  const run = useCsvImportRun();
+
+  const finish = (destination: "/(tabs)" | "/(tabs)/settings") => {
+    router.replace(destination);
+    reset();
+  };
+
+  // The result outranks the empty guard: the wizard is cleared on the way out.
+  if (run.result !== null) {
+    return (
+      <Screen
+        scroll
+        contentContainerStyle={styles.content}
+        footer={
+          <WizardFooter>
+            <Button
+              label="View records"
+              onPress={() => finish("/(tabs)")}
+              style={styles.action}
+            />
+            <Button
+              label="Done"
+              variant="secondary"
+              onPress={() => finish("/(tabs)/settings")}
+              style={styles.action}
+            />
+          </WizardFooter>
+        }
+      >
+        <StepIndicator step={4} />
+        <ImportResult result={run.result} />
+      </Screen>
+    );
+  }
+
+  if (!run.ready) {
+    return (
+      <Screen>
+        <ScreenHeader title="Import summary" onBack={() => router.back()} />
+        <EmptyState
+          icon="note"
+          title="Nothing to import"
+          description="Go back and paste the contents of a CSV file."
+          actionLabel="Back"
+          onActionPress={() => router.back()}
+        />
+      </Screen>
+    );
+  }
 
   return (
     <Screen
       scroll
       contentContainerStyle={styles.content}
       footer={
-        <WizardFooter stacked>
-          <Button
-            label={csvSummaryCopy.viewRecordsLabel}
-            onPress={() => router.replace("/(tabs)")}
-          />
-          <Button
-            label={csvSummaryCopy.doneLabel}
-            variant="secondary"
-            onPress={() => router.replace("/(tabs)")}
-          />
-        </WizardFooter>
+        run.importing ? undefined : (
+          <WizardFooter>
+            <Button
+              label="Back"
+              variant="secondary"
+              onPress={() => router.back()}
+              style={styles.action}
+            />
+            <Button
+              label="Import"
+              disabled={!run.canImport}
+              onPress={() => {
+                void run.runImport();
+              }}
+              style={styles.action}
+            />
+          </WizardFooter>
+        )
       }
     >
-      <StepIndicator step={4} />
-
-      <View style={styles.success}>
-        <CheckCircle size={theme.iconSize.xl} color={theme.colors.icon} weight="fill" />
-        <AppText variant="h2" align="center">
-          {csvSummaryCopy.headline}
-        </AppText>
-        <AppText variant="body" color="textSecondary" align="center">
-          {csvSummaryCopy.body}
-        </AppText>
+      <View>
+        <ScreenHeader
+          title="Import summary"
+          onBack={run.importing ? undefined : () => router.back()}
+        />
+        <StepIndicator step={4} />
       </View>
 
-      <Card radiusKey="lg">
-        <SummaryStatRow
-          label={csvSummaryCopy.statLabels.imported}
-          valueLabel={csvImportSummary.importedLabel}
-        />
-        <SummaryStatRow
-          label={csvSummaryCopy.statLabels.skipped}
-          valueLabel={csvImportSummary.skippedLabel}
-        />
-        <SummaryStatRow
-          label={csvSummaryCopy.statLabels.duplicates}
-          valueLabel={csvImportSummary.duplicateLabel}
-        />
-        <SummaryStatRow
-          label={csvSummaryCopy.statLabels.wallet}
-          valueLabel={csvImportSummary.walletLabel}
-        />
-      </Card>
+      {run.importing ? (
+        <ImportProgress progress={run.progress} />
+      ) : (
+        <View style={styles.block}>
+          <Card radiusKey="lg">
+            {run.stats.map((stat) => (
+              <SummaryStatRow key={stat.label} label={stat.label} valueLabel={stat.value} />
+            ))}
+          </Card>
+          {run.warnings.length > 0 ? (
+            <NoticeBanner tone="alert" messages={run.warnings} />
+          ) : null}
+          <NoticeBanner messages={DUPLICATE_NOTICE} />
+          {run.error === null ? null : <NoticeBanner tone="alert" messages={run.error} />}
+        </View>
+      )}
     </Screen>
   );
 }

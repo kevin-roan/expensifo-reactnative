@@ -1,22 +1,40 @@
 import { View } from "react-native";
 import { router } from "expo-router";
 
-import {
-  AppText,
-  Button,
-  Card,
-  Divider,
-  Screen,
-  ScreenHeader,
-  SettingGroup,
-} from "@/components/ui";
-import { contributorsCopy } from "@/placeholders/misc";
-import { contributors } from "@/placeholders/settings";
+import { AppText, Divider, Screen, ScreenHeader, SettingGroup } from "@/components/ui";
 import { useThemedStyles } from "@/theme";
-import { ContributorRow } from "../components/ContributorRow";
+import { ContributorRow, type ContributorEntry } from "../components/ContributorRow";
 import { createStyles } from "./ContributorsScreen.styles";
 
-/** Contributors page. */
+/**
+ * Placeholder roster. This build ships no contributor data — the entries below
+ * exist only so the layout can be seen.
+ */
+const SECTIONS: readonly { title: string; entries: readonly ContributorEntry[] }[] = [
+  {
+    title: "Maintainer",
+    entries: [
+      { id: "m1", name: "REDACTED", initials: "—", handle: "redacted", role: "Maintainer" },
+    ],
+  },
+  {
+    title: "Code Contributors",
+    entries: [
+      { id: "c1", name: "REDACTED", initials: "—", handle: "redacted", role: "Contributor" },
+      { id: "c2", name: "REDACTED", initials: "—", handle: "redacted", role: "Contributor" },
+      { id: "c3", name: "REDACTED", initials: "—", handle: "redacted", role: "Contributor" },
+    ],
+  },
+  {
+    title: "Translators",
+    entries: [
+      { id: "t1", name: "REDACTED", initials: "—", handle: "redacted", role: "Translator" },
+      { id: "t2", name: "REDACTED", initials: "—", handle: "redacted", role: "Translator" },
+    ],
+  },
+];
+
+/** Contributors page: maintainer, code contributors and translators. */
 export function ContributorsScreen() {
   const styles = useThemedStyles(createStyles);
 
@@ -24,31 +42,24 @@ export function ContributorsScreen() {
     <Screen scroll contentContainerStyle={styles.content}>
       <ScreenHeader title="Contributors" onBack={() => router.back()} />
 
-      <AppText variant="body" color="textSecondary">
-        {contributorsCopy.intro}
+      <AppText variant="body" color="textSecondary" align="center">
+        This app is built by volunteers. Thank you.
       </AppText>
 
-      <SettingGroup title={contributorsCopy.listTitle}>
-        {contributors.map((contributor, index) => (
-          <View key={contributor.id}>
-            {index > 0 ? <Divider inset /> : null}
-            <ContributorRow contributor={contributor} />
-          </View>
-        ))}
-      </SettingGroup>
+      {SECTIONS.map((section) => (
+        <SettingGroup key={section.title} title={section.title}>
+          {section.entries.map((entry, index) => (
+            <View key={entry.id}>
+              {index > 0 ? <Divider inset /> : null}
+              <ContributorRow contributor={entry} index={index} />
+            </View>
+          ))}
+        </SettingGroup>
+      ))}
 
-      <Card variant="outline" radiusKey="lg" style={styles.footerCard}>
-        <AppText variant="title">{contributorsCopy.footerTitle}</AppText>
-        <AppText variant="caption" color="textSecondary">
-          {contributorsCopy.footerBody}
-        </AppText>
-        <Button
-          label={contributorsCopy.footerActionLabel}
-          variant="outline"
-          size="sm"
-          fullWidth
-        />
-      </Card>
+      <AppText variant="caption" color="textTertiary" align="center">
+        This list is a placeholder — no contributor details are stored in this build.
+      </AppText>
     </Screen>
   );
 }

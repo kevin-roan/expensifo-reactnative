@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { router } from "expo-router";
-import { Trash } from "phosphor-react-native";
+import { Archive, BoxArrowUp, Trash } from "phosphor-react-native";
 
 import {
   AppText,
@@ -10,28 +10,29 @@ import {
   Screen,
   ScreenHeader,
   SectionHeader,
-  SegmentedControl,
   TextField,
 } from "@/components/ui";
-import { categoryIconOptions, expenseCategories } from "@/placeholders";
-import { categoryTypeSegments, editCategoryCopy } from "@/placeholders/categoriesExtra";
+import type { CategoryKind } from "@/db/enums";
 import { useTheme, useThemedStyles } from "@/theme";
 
 import { IconPickerGrid } from "../components/IconPickerGrid";
+import { useCategoryEditor } from "../hooks/useCategoryEditor";
 import { createStyles } from "./EditCategoryScreen.styles";
 
 type EditCategoryScreenProps = {
-  /** Forwarded from the route search param; nothing is fetched with it. */
-  categoryId?: string;
+  /** Name of the category being edited; absent when creating a new one. */
+  categoryName?: string;
+  /** Half of the category key, and the kind a newly created category gets. */
+  kind: CategoryKind;
 };
 
-/** Create / edit category form. */
-export function EditCategoryScreen({ categoryId }: EditCategoryScreenProps) {
+/** Create / edit a category: name, icon, archive and delete. */
+export function EditCategoryScreen({ categoryName, kind }: EditCategoryScreenProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
+  const editor = useCategoryEditor(categoryName, kind);
 
-  const isEditing = Boolean(categoryId);
-  const category = expenseCategories[0];
+  const ArchiveIcon = editor.category?.isArchived ? BoxArrowUp : Archive;
 
   return (
     <Screen
@@ -40,56 +41,71 @@ export function EditCategoryScreen({ categoryId }: EditCategoryScreenProps) {
       footer={
         <View style={styles.footer}>
           <Button
-            label={editCategoryCopy.saveLabel}
+            label="Save"
             variant="primary"
             size="lg"
             fullWidth
-            onPress={() => router.back()}
+            loading={editor.saving}
+            onPress={() => {
+              void editor.save();
+            }}
           />
-          {isEditing ? (
-            <Button
-              label={editCategoryCopy.deleteLabel}
-              variant="destructive"
-              size="md"
-              fullWidth
-              onPress={() => router.back()}
-            />
-          ) : null}
         </View>
       }
     >
       <ScreenHeader
         centered
-        title={isEditing ? editCategoryCopy.editTitle : editCategoryCopy.createTitle}
+        title={editor.isEditing ? "Edit category" : "New category"}
         onBack={() => router.back()}
         right={
-          isEditing ? (
-            <IconButton variant="surface">
-              <Trash size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
-            </IconButton>
+          editor.isEditing ? (
+            <>
+              <IconButton
+                variant="surface"
+                onPress={() => {
+                  void editor.toggleArchived();
+                }}
+              >
+                <ArchiveIcon
+                  size={theme.iconSize.md}
+                  color={theme.colors.icon}
+                  weight="bold"
+                />
+              </IconButton>
+              <IconButton
+                variant="surface"
+                onPress={() => {
+                  void editor.remove();
+                }}
+              >
+                <Trash size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+              </IconButton>
+            </>
           ) : undefined
         }
       />
 
       <View style={styles.preview}>
-        <IconTile name={category.icon} size="lg" variant="inverse" />
+        <IconTile name={editor.icon} size="lg" variant="inverse" />
         <AppText variant="h3" align="center" numberOfLines={1}>
-          {isEditing ? category.name : editCategoryCopy.previewFallbackName}
+          {editor.name.trim() || "New category"}
         </AppText>
       </View>
 
       <View style={styles.form}>
         <TextField
-          label={editCategoryCopy.nameLabel}
-          placeholder={editCategoryCopy.namePlaceholder}
-          value={isEditing ? category.name : ""}
+          label="Name"
+          placeholder="Category name"
+          value={editor.name}
+          onChangeText={editor.changeName}
+          helperText={editor.error ?? undefined}
+          autoCapitalize="sentences"
         />
-        <SegmentedControl segments={categoryTypeSegments} value="expense" />
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title={editCategoryCopy.iconSectionTitle} variant="title" />
-        <IconPickerGrid options={categoryIconOptions} selected={category.icon} />
+        <SectionHeader title="Icon" variant="title" />
+        <IconPickerGrid selected={editor.icon} onSelect={editor.setIcon} />
       </View>
     </Screen>
   );

@@ -1,11 +1,8 @@
-import { Fragment, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { router } from "expo-router";
 
 import {
-  AppText,
   Button,
-  Card,
   Divider,
   Screen,
   ScreenHeader,
@@ -14,23 +11,25 @@ import {
   SettingNavRow,
   SettingToggleRow,
 } from "@/components/ui";
-import { backupCopy, backupFrequencyOptions } from "@/placeholders/backup";
-import { backupEntries, backupRetentionOptions } from "@/placeholders/settings";
 import { useThemedStyles } from "@/theme";
 import { BackupActionCard } from "../components/BackupActionCard";
-import { BackupEntryMenuSheet } from "../components/BackupEntryMenuSheet";
-import { BackupEntryRow } from "../components/BackupEntryRow";
-import { BackupOptionSheet } from "../components/BackupOptionSheet";
-import { RestoreConfirmSheet } from "../components/RestoreConfirmSheet";
+import { BackupList } from "../components/BackupList";
+import { BackupSheets } from "../components/BackupSheets";
+import { backupCopy } from "../copy";
+import { useBackupActions } from "../hooks/useBackupActions";
+import { useBackupList } from "../hooks/useBackupList";
+import { useBackupSettings } from "../hooks/useBackupSettings";
 import { createStyles } from "./BackupScreen.styles";
 
-/** Backup page: create a backup, schedule settings, stored files and restore. */
+/**
+ * Backup page. A backup is a row in the app's own database, so the screen
+ * creates, lists, restores and deletes rows — there is nothing to export.
+ */
 export function BackupScreen() {
   const styles = useThemedStyles(createStyles);
-  const [frequencySheetVisible, setFrequencySheetVisible] = useState(false);
-  const [retentionSheetVisible, setRetentionSheetVisible] = useState(false);
-  const [entryMenuVisible, setEntryMenuVisible] = useState(false);
-  const [restoreConfirmVisible, setRestoreConfirmVisible] = useState(false);
+  const { entries, loading, lastBackupLabel } = useBackupList();
+  const settings = useBackupSettings();
+  const actions = useBackupActions();
 
   return (
     <Screen padded={false}>
@@ -40,10 +39,9 @@ export function BackupScreen() {
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <BackupActionCard
-          title={backupCopy.heroTitle}
-          caption={backupCopy.heroCaption}
-          actionLabel={backupCopy.heroActionLabel}
-          lastBackupLabel={backupCopy.lastBackupLabel}
+          lastBackupLabel={lastBackupLabel}
+          busy={actions.busy}
+          onCreate={actions.create}
         />
 
         <SettingGroup title={backupCopy.automaticGroupTitle}>
@@ -51,88 +49,39 @@ export function BackupScreen() {
             icon="refresh"
             title={backupCopy.automaticToggleTitle}
             subtitle={backupCopy.automaticToggleSubtitle}
-            value
+            value={settings.automaticEnabled}
+            onValueChange={(next) => void settings.setAutomaticEnabled(next)}
           />
-          <Divider inset />
-          <SettingNavRow
-            icon="recurring"
-            title={backupCopy.frequencyRowTitle}
-            subtitle={backupCopy.frequencyRowSubtitle}
-            value={backupFrequencyOptions[1].label}
-            onPress={() => setFrequencySheetVisible(true)}
-          />
-          <Divider inset />
-          <SettingNavRow
-            icon="savings"
-            title={backupCopy.retentionRowTitle}
-            subtitle={backupCopy.retentionRowSubtitle}
-            value={backupRetentionOptions[0].label}
-            onPress={() => setRetentionSheetVisible(true)}
-          />
+          {settings.automaticEnabled ? (
+            <>
+              <Divider inset />
+              <SettingNavRow
+                icon="recurring"
+                title={backupCopy.retentionRowTitle}
+                subtitle={backupCopy.retentionRowSubtitle}
+                value={settings.retentionLabel}
+                onPress={() => actions.open("retention")}
+              />
+            </>
+          ) : null}
         </SettingGroup>
 
         <View style={styles.section}>
           <SectionHeader title={backupCopy.entriesSectionTitle} variant="overline" />
-          <Card padded={false} radiusKey="lg" style={styles.listCard}>
-            {backupEntries.map((entry, index) => (
-              <Fragment key={entry.id}>
-                {index > 0 ? <Divider /> : null}
-                <BackupEntryRow entry={entry} onPress={() => setEntryMenuVisible(true)} />
-              </Fragment>
-            ))}
-          </Card>
-        </View>
-
-        <View style={styles.section}>
-          <SectionHeader title={backupCopy.restoreSectionTitle} variant="overline" />
-          <AppText variant="body" color="textSecondary">
-            {backupCopy.restoreCaption}
-          </AppText>
-          <View style={styles.restoreActions}>
-            <Button label={backupCopy.restoreFromFileLabel} variant="outline" size="md" fullWidth />
+          <BackupList entries={entries} loading={loading} onSelect={actions.openMenu} />
+          {entries.length > 0 ? (
             <Button
-              label={backupCopy.restoreReplaceLabel}
+              label={backupCopy.deleteAllLabel}
               variant="destructive"
               size="md"
               fullWidth
-              onPress={() => setRestoreConfirmVisible(true)}
+              onPress={() => actions.open("deleteAll")}
             />
-          </View>
+          ) : null}
         </View>
       </ScrollView>
 
-      <BackupOptionSheet
-        visible={frequencySheetVisible}
-        title={backupCopy.frequencySheetTitle}
-        options={backupFrequencyOptions}
-        selectedKey={backupFrequencyOptions[1].key}
-        onClose={() => setFrequencySheetVisible(false)}
-      />
-
-      <BackupOptionSheet
-        visible={retentionSheetVisible}
-        title={backupCopy.retentionSheetTitle}
-        options={backupRetentionOptions}
-        selectedKey={backupRetentionOptions[0].key}
-        onClose={() => setRetentionSheetVisible(false)}
-      />
-
-      <BackupEntryMenuSheet
-        visible={entryMenuVisible}
-        title={backupCopy.entryMenuTitle}
-        fileName={backupEntries[0].fileName}
-        onClose={() => setEntryMenuVisible(false)}
-      />
-
-      <RestoreConfirmSheet
-        visible={restoreConfirmVisible}
-        title={backupCopy.restoreConfirmTitle}
-        body={backupCopy.restoreConfirmBody}
-        cancelLabel={backupCopy.restoreConfirmCancelLabel}
-        confirmLabel={backupCopy.restoreConfirmConfirmLabel}
-        onCancel={() => setRestoreConfirmVisible(false)}
-        onConfirm={() => setRestoreConfirmVisible(false)}
-      />
+      <BackupSheets actions={actions} settings={settings} />
     </Screen>
   );
 }

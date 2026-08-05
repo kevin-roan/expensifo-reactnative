@@ -8,10 +8,11 @@ export const createStyles = (theme: Theme) =>
       gap: theme.layout.sectionGap,
       paddingBottom: theme.spacing.giant,
     },
-    metaRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: theme.spacing.sm,
+    section: { gap: theme.spacing.sm },
+    list: {
+      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radius.lg,
+      paddingHorizontal: theme.spacing.lg,
+      marginTop: theme.spacing.sm,
     },
   });

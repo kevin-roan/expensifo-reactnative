@@ -1,42 +1,77 @@
-import { Fragment, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { FlatList, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { router } from "expo-router";
 
-import { Divider, Screen, ScreenHeader, SettingGroup } from "@/components/ui";
-import { tags } from "@/placeholders/settings";
-import { tagsScreenCopy } from "@/placeholders/tagsRecurring";
-import { useThemedStyles } from "@/theme";
+import { EmptyState, Screen, ScreenHeader } from "@/components/ui";
+import { staggerDelay, useTheme, useThemedStyles } from "@/theme";
 
 import { EditTagSheet } from "../components/EditTagSheet";
 import { TagListRow } from "../components/TagListRow";
+import { TagSelectionBar } from "../components/TagSelectionBar";
+import { useTagsScreen, type TagRowModel } from "../hooks/useTagsScreen";
 import { createStyles } from "./TagsScreen.styles";
 
-/** Tags page: the list of existing tags with a rename sheet. */
+/** Tags page: every tag in use, with multi-select rename and delete. */
 export function TagsScreen() {
+  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
-  const [editVisible, setEditVisible] = useState(false);
+  const screen = useTagsScreen();
+
+  const renderTag = ({ item, index }: { item: TagRowModel; index: number }) => (
+    <Animated.View
+      entering={FadeIn.duration(theme.durations.base).delay(staggerDelay(index))}
+    >
+      <TagListRow
+        tag={item}
+        selectionMode={screen.selectionMode}
+        selected={screen.isSelected(item.name)}
+        onPress={() => screen.pressTag(item.name)}
+        onLongPress={() => screen.toggle(item.name)}
+      />
+    </Animated.View>
+  );
 
   return (
     <Screen padded={false}>
       <View style={styles.header}>
-        <ScreenHeader title={tagsScreenCopy.title} onBack={() => router.back()} />
+        {screen.selectionMode ? (
+          <TagSelectionBar
+            count={screen.selected.length}
+            onClose={screen.clearSelection}
+            onRename={screen.openRename}
+            onDelete={screen.confirmDelete}
+          />
+        ) : (
+          <ScreenHeader title="Tags" onBack={() => router.back()} />
+        )}
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        <SettingGroup title={tagsScreenCopy.listGroupTitle}>
-          {tags.map((tag, index) => (
-            <Fragment key={tag.id}>
-              {index > 0 ? <Divider inset /> : null}
-              <TagListRow tag={tag} onPress={() => setEditVisible(true)} />
-            </Fragment>
-          ))}
-        </SettingGroup>
-      </ScrollView>
+      <FlatList
+        data={screen.tags}
+        keyExtractor={(item) => item.name}
+        renderItem={renderTag}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+        ListEmptyComponent={
+          screen.loading ? null : (
+            <EmptyState
+              icon="tag"
+              title="No tags yet"
+              description="Tags appear here once you add them to a record."
+            />
+          )
+        }
+      />
 
       <EditTagSheet
-        visible={editVisible}
-        tagName={tags[0].name}
-        onClose={() => setEditVisible(false)}
+        visible={screen.renameVisible}
+        value={screen.renameValue}
+        error={screen.renameError}
+        onChange={screen.changeRenameValue}
+        onSubmit={() => {
+          void screen.submitRename();
+        }}
+        onClose={screen.closeRename}
       />
     </Screen>
   );
