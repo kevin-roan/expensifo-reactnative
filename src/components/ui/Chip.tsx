@@ -1,0 +1,50 @@
+import type { ReactNode } from "react";
+import { Pressable, StyleSheet, type ViewStyle } from "react-native";
+
+import { useTheme } from "@/theme";
+import { AppText } from "./AppText";
+
+type ChipProps = {
+  label: string;
+  selected?: boolean;
+  onPress?: () => void;
+  icon?: ReactNode;
+  size?: "sm" | "md";
+  style?: ViewStyle;
+};
+
+export function Chip({ label, selected = false, onPress, icon, size = "md", style }: ChipProps) {
+  const theme = useTheme();
+
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.base,
+        {
+          borderRadius: theme.radius.pill,
+          gap: theme.spacing.xs,
+          paddingHorizontal: size === "sm" ? theme.spacing.md : theme.spacing.lg,
+          paddingVertical: size === "sm" ? theme.spacing.xs : theme.spacing.sm,
+          backgroundColor: selected ? theme.colors.accent : theme.colors.surface,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: selected ? theme.colors.accent : theme.colors.border,
+        },
+        pressed && { opacity: theme.opacity.pressed },
+        style,
+      ]}
+    >
+      {icon}
+      <AppText
+        variant={size === "sm" ? "caption" : "label"}
+        tint={selected ? theme.colors.onAccent : theme.colors.textSecondary}
+      >
+        {label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  base: { flexDirection: "row", alignItems: "center" },
+});

@@ -1,0 +1,42 @@
+import { View } from "react-native";
+import { Check } from "phosphor-react-native";
+
+import { AppText, ListRow } from "@/components/ui";
+import type { Currency } from "@/models";
+import { useTheme, useThemedStyles } from "@/theme";
+
+import { createStyles } from "./CurrencySelectRow.styles";
+
+type CurrencySelectRowProps = {
+  currency: Currency;
+  selected: boolean;
+  onPress?: () => void;
+};
+
+/** Currency row: symbol tile, code as title, full name as caption. */
+export function CurrencySelectRow({
+  currency,
+  selected,
+  onPress,
+}: CurrencySelectRowProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
+
+  return (
+    <ListRow
+      title={currency.code}
+      subtitle={currency.name}
+      left={
+        <View style={styles.symbolTile}>
+          <AppText variant="labelStrong">{currency.symbol}</AppText>
+        </View>
+      }
+      right={
+        selected ? (
+          <Check size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+        ) : undefined
+      }
+      onPress={onPress}
+    />
+  );
+}

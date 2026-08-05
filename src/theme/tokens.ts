@@ -1,0 +1,114 @@
+import { Platform } from "react-native";
+
+/** 4pt base scale. Never hardcode a pixel gap in a screen — pick a step. */
+export const spacing = {
+  none: 0,
+  xxs: 2,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  xxxl: 32,
+  huge: 40,
+  giant: 56,
+} as const;
+
+export type SpacingKey = keyof typeof spacing;
+
+export const radius = {
+  none: 0,
+  xs: 6,
+  sm: 10,
+  md: 14,
+  lg: 18,
+  xl: 24,
+  xxl: 32,
+  pill: 999,
+} as const;
+
+export const layout = {
+  /** Horizontal gutter for every screen. */
+  screenPadding: spacing.xl,
+  /** Vertical rhythm between major sections. */
+  sectionGap: spacing.xxl,
+  /** Gap between sibling rows/cards inside a list. */
+  itemGap: spacing.md,
+  cardPadding: spacing.lg,
+  headerHeight: 56,
+  tabBarHeight: 64,
+  fabSize: 60,
+  rowMinHeight: 56,
+  iconTile: 44,
+  hitSlop: { top: 8, bottom: 8, left: 8, right: 8 },
+} as const;
+
+export const iconSize = {
+  xs: 14,
+  sm: 18,
+  md: 22,
+  lg: 26,
+  xl: 32,
+} as const;
+
+export const iconWeight = {
+  regular: "regular",
+  bold: "bold",
+  fill: "fill",
+  duotone: "duotone",
+} as const;
+
+export const durations = {
+  fast: 140,
+  base: 220,
+  slow: 320,
+} as const;
+
+export const opacity = {
+  pressed: 0.6,
+  disabled: 0.4,
+  muted: 0.7,
+} as const;
+
+/** iOS gets real blur; Android gets flat, stable surfaces. */
+export const blur = {
+  enabled: Platform.OS === "ios",
+  light: 24,
+  medium: 40,
+  heavy: 70,
+} as const;
+
+export const elevation = {
+  none: Platform.select({
+    ios: { shadowColor: "transparent" },
+    default: { elevation: 0 },
+  }),
+  low: Platform.select({
+    ios: {
+      shadowColor: "#000",
+      shadowOpacity: 0.06,
+      shadowRadius: 10,
+      shadowOffset: { width: 0, height: 4 },
+    },
+    default: { elevation: 2 },
+  }),
+  medium: Platform.select({
+    ios: {
+      shadowColor: "#000",
+      shadowOpacity: 0.1,
+      shadowRadius: 18,
+      shadowOffset: { width: 0, height: 8 },
+    },
+    default: { elevation: 4 },
+  }),
+  high: Platform.select({
+    ios: {
+      shadowColor: "#000",
+      shadowOpacity: 0.16,
+      shadowRadius: 28,
+      shadowOffset: { width: 0, height: 14 },
+    },
+    default: { elevation: 8 },
+  }),
+} as const;

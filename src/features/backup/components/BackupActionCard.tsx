@@ -1,0 +1,58 @@
+import { View } from "react-native";
+import { ClockCounterClockwise, CloudArrowUp } from "phosphor-react-native";
+
+import { AppText, Button, Card, GradientView } from "@/components/ui";
+import { useTheme, useThemedStyles } from "@/theme";
+import { createStyles } from "./BackupActionCard.styles";
+
+type BackupActionCardProps = {
+  title: string;
+  caption: string;
+  actionLabel: string;
+  lastBackupLabel: string;
+};
+
+/** Hero card driving the primary "create a backup" action. */
+export function BackupActionCard({
+  title,
+  caption,
+  actionLabel,
+  lastBackupLabel,
+}: BackupActionCardProps) {
+  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
+
+  return (
+    <View>
+      <Card padded={false} radiusKey="lg" elevated="low" style={styles.card}>
+        <GradientView preset="card" direction="diagonal" style={styles.gradient}>
+          <View style={styles.tile}>
+            <CloudArrowUp size={theme.iconSize.lg} color={theme.colors.icon} weight="regular" />
+          </View>
+          <AppText variant="h3">{title}</AppText>
+          <AppText variant="body" color="textSecondary">
+            {caption}
+          </AppText>
+          <Button
+            label={actionLabel}
+            variant="primary"
+            size="md"
+            fullWidth
+            style={styles.action}
+          />
+        </GradientView>
+      </Card>
+
+      <View style={styles.footer}>
+        <ClockCounterClockwise
+          size={theme.iconSize.xs}
+          color={theme.colors.iconMuted}
+          weight="regular"
+        />
+        <AppText variant="caption" color="textTertiary">
+          {lastBackupLabel}
+        </AppText>
+      </View>
+    </View>
+  );
+}
