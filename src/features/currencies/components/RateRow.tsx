@@ -1,7 +1,8 @@
 import { View } from "react-native";
 
 import { AppText, TextField } from "@/components/ui";
-import { useThemedStyles } from "@/theme";
+import { useTheme, useThemedStyles } from "@/theme";
+import { CurrencySymbolTile } from "./CurrencySymbolTile";
 import { createStyles } from "./RateRow.styles";
 
 type RateRowProps = {
@@ -18,8 +19,10 @@ type RateRowProps = {
 };
 
 /**
- * "1 $ (USD) = [ 0.92 ] € (EUR)" — the rate saves on every keystroke, so the
- * row carries no save button of its own.
+ * "[$] USD  [ 0.92 ] € (EUR)" — the symbol tile is the same fixed column as the
+ * currency lists, and the field's digits are tabular and right-aligned so every
+ * rate on the page shares one decimal column. The rate saves on every
+ * keystroke, so the row carries no save button of its own.
  */
 export function RateRow({
   code,
@@ -30,27 +33,35 @@ export function RateRow({
   onChangeText,
   usedByLabel,
 }: RateRowProps) {
+  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
 
   return (
     <View style={styles.row}>
       <View style={styles.inputRow}>
-        <AppText variant="body" style={styles.leading} numberOfLines={1}>
-          {`1 ${symbol} (${code}) =`}
+        <CurrencySymbolTile symbol={symbol} size="sm" />
+        <AppText variant="bodyStrong" style={styles.leading} numberOfLines={1}>
+          {code}
         </AppText>
         <TextField
           containerStyle={styles.field}
+          style={[theme.typography.amount, styles.input]}
           value={value}
           onChangeText={onChangeText}
           keyboardType="decimal-pad"
           placeholder="0"
         />
-        <AppText variant="body" color="textSecondary" numberOfLines={1}>
+        <AppText variant="label" color="textSecondary" numberOfLines={1}>
           {`${mainSymbol} (${mainCode})`}
         </AppText>
       </View>
       {usedByLabel ? (
-        <AppText variant="caption" color="textTertiary" numberOfLines={2}>
+        <AppText
+          variant="caption"
+          color="textTertiary"
+          style={styles.usedBy}
+          numberOfLines={2}
+        >
           {usedByLabel}
         </AppText>
       ) : null}

@@ -14,8 +14,9 @@ export const createStyles = (theme: Theme) =>
     card: {
       backgroundColor: theme.colors.surface,
       borderRadius: theme.radius.lg,
-      paddingHorizontal: theme.spacing.lg,
+      paddingHorizontal: theme.layout.cardPadding,
     },
-    body: { flex: 1, gap: theme.spacing.xxs },
+    /** Title and its caption are one unit: the `sm` step, never a nudge. */
+    body: { flex: 1, gap: theme.spacing.sm },
     pressed: { opacity: theme.opacity.pressed },
   });

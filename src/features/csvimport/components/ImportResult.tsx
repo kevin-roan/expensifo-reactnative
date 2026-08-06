@@ -34,14 +34,16 @@ export function ImportResult({ result }: ImportResultProps) {
             weight="regular"
           />
         </View>
-        <AppText variant="h2" align="center">
-          {success ? "Import complete" : "Nothing imported"}
-        </AppText>
-        <AppText variant="body" color="textSecondary" align="center">
-          {success
-            ? "The records are in your history."
-            : "Every row was either a duplicate or could not be read."}
-        </AppText>
+        <View style={styles.text}>
+          <AppText variant="h2" align="center">
+            {success ? "Import complete" : "Nothing imported"}
+          </AppText>
+          <AppText variant="body" color="textSecondary" align="center">
+            {success
+              ? "The records are in your history."
+              : "Every row was either a duplicate or could not be read."}
+          </AppText>
+        </View>
       </View>
 
       <Card radiusKey="lg">

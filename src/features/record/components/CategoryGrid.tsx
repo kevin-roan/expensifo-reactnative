@@ -39,7 +39,10 @@ export function CategoryGrid({
           >
             <Pressable
               onPress={() => onSelectCategory(category)}
-              style={({ pressed }) => [itemStyles.cell, pressed && itemStyles.pressed]}
+              style={({ pressed }) => [
+                itemStyles.cellContent,
+                pressed && itemStyles.pressed,
+              ]}
             >
               <IconTile
                 name={category.icon}
@@ -51,7 +54,9 @@ export function CategoryGrid({
                 variant="caption"
                 color={selected ? "text" : "textSecondary"}
                 align="center"
-                numberOfLines={1}
+                numberOfLines={2}
+                ellipsizeMode="tail"
+                style={itemStyles.label}
               >
                 {category.name}
               </AppText>

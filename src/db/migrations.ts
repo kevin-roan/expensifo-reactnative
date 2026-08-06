@@ -6,6 +6,12 @@ import { SCHEMA_STATEMENTS, SCHEMA_VERSION } from "./schema";
  * Forward-only migrations keyed by the schema version they produce.
  * Version 1 is the initial schema; later versions add an entry here and bump
  * SCHEMA_VERSION. A migration must be safe to re-run.
+ *
+ * A new PREFERENCE never needs one: `preferences` is a key/value table and the
+ * catalogue in `repositories/preferences.ts` resolves a missing row to the
+ * declared default, so an existing database picks the new key up on read. That
+ * is how `onboardingCompleted` arrives — absent means "not onboarded yet",
+ * which is the right answer for a database that predates the flow.
  */
 const migrations: Record<number, (db: SQLiteDatabase) => Promise<void>> = {
   1: async (db) => {

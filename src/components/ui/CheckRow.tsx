@@ -27,7 +27,7 @@ export function CheckRow({ label, checked, onToggle }: CheckRowProps) {
           <Check size={theme.iconSize.xs} color={theme.colors.onAccent} weight="bold" />
         ) : null}
       </View>
-      <AppText variant="label">{label}</AppText>
+      <AppText variant="body">{label}</AppText>
     </Pressable>
   );
 }

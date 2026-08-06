@@ -48,12 +48,14 @@ export function ConversionRatesScreen() {
         />
       ) : (
         <View style={styles.section}>
-          <AppText variant="overline" color="textTertiary">
-            Conversion rates
-          </AppText>
-          <AppText variant="caption" color="textSecondary">
-            {`These rates combine balances across wallets. Enter how much 1 unit of each currency is worth in ${screen.mainCode}.`}
-          </AppText>
+          <View style={styles.sectionHeader}>
+            <AppText variant="overline" color="textTertiary">
+              Conversion rates
+            </AppText>
+            <AppText variant="caption" color="textSecondary">
+              {`These rates combine balances across wallets. Enter how much 1 unit of each currency is worth in ${screen.mainCode}.`}
+            </AppText>
+          </View>
 
           <View style={styles.list}>
             {screen.items.map((item, index) => (

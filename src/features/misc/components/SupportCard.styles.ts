@@ -4,10 +4,12 @@ import type { Theme } from "@/theme";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    /** `md` is the icon-to-label gap every row in the app uses — match it. */
     card: {
       flexDirection: "row",
       alignItems: "center",
-      gap: theme.spacing.lg,
+      gap: theme.spacing.md,
+      minHeight: theme.layout.rowMinHeight,
     },
     tile: {
       width: theme.layout.iconTile,

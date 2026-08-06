@@ -30,14 +30,16 @@ export function BreakdownRowItem({ row, onPress }: BreakdownRowItemProps) {
           <AppText variant="bodyStrong" numberOfLines={1} style={styles.label}>
             {row.label}
           </AppText>
-          <AmountText value={row.amountLabel} variant="amountSmall" />
+
+          <View style={styles.figures}>
+            <AmountText value={row.amountLabel} variant="amountSmall" />
+            <AppText variant="amountSmall" color="textTertiary" style={styles.percent}>
+              {row.percentLabel}
+            </AppText>
+          </View>
         </View>
 
         <ProgressBar progress={row.share} height={theme.spacing.xs} />
-
-        <AppText variant="caption" color="textTertiary">
-          {row.percentLabel}
-        </AppText>
       </View>
 
       <CaretRight size={theme.iconSize.sm} color={theme.colors.iconMuted} weight="bold" />

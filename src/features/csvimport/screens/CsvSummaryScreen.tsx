@@ -1,15 +1,15 @@
 import { View } from "react-native";
 import { router } from "expo-router";
 
-import { Button, Card, EmptyState, Screen, ScreenHeader } from "@/components/ui";
+import { Button, Card, EmptyState, Screen } from "@/components/ui";
 import { useThemedStyles } from "@/theme";
 
 import { ImportProgress } from "../components/ImportProgress";
 import { ImportResult } from "../components/ImportResult";
 import { NoticeBanner } from "../components/NoticeBanner";
-import { StepIndicator } from "../components/StepIndicator";
 import { SummaryStatRow } from "../components/SummaryStatRow";
 import { WizardFooter } from "../components/WizardFooter";
+import { WizardStepHeader } from "../components/WizardStepHeader";
 import { useCsvImportRun } from "../hooks/useCsvImportRun";
 import { useCsvWizardStore } from "../hooks/wizardStore";
 import { createStyles } from "./CsvSummaryScreen.styles";
@@ -52,7 +52,8 @@ export function CsvSummaryScreen() {
           </WizardFooter>
         }
       >
-        <StepIndicator step={4} />
+        {/* Same header block as every other step — only the content changes. */}
+        <WizardStepHeader title="Import summary" step={4} />
         <ImportResult result={run.result} />
       </Screen>
     );
@@ -60,8 +61,8 @@ export function CsvSummaryScreen() {
 
   if (!run.ready) {
     return (
-      <Screen>
-        <ScreenHeader title="Import summary" onBack={() => router.back()} />
+      <Screen scroll contentContainerStyle={styles.content}>
+        <WizardStepHeader title="Import summary" step={4} onBack={() => router.back()} />
         <EmptyState
           icon="note"
           title="Nothing to import"
@@ -98,13 +99,11 @@ export function CsvSummaryScreen() {
         )
       }
     >
-      <View>
-        <ScreenHeader
-          title="Import summary"
-          onBack={run.importing ? undefined : () => router.back()}
-        />
-        <StepIndicator step={4} />
-      </View>
+      <WizardStepHeader
+        title="Import summary"
+        step={4}
+        onBack={run.importing ? undefined : () => router.back()}
+      />
 
       {run.importing ? (
         <ImportProgress progress={run.progress} />

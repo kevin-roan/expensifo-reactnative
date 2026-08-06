@@ -1,8 +1,9 @@
-import { StyleSheet, View, type ViewStyle } from "react-native";
+import { View, type ViewStyle } from "react-native";
 
-import { useTheme } from "@/theme";
+import { useThemedStyles } from "@/theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
+import { createStyles } from "./EmptyState.styles";
 import { IconTile } from "./IconTile";
 import type { IconName } from "./icons";
 
@@ -23,26 +24,24 @@ export function EmptyState({
   onActionPress,
   style,
 }: EmptyStateProps) {
-  const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
 
   return (
-    <View style={[styles.wrapper, { gap: theme.spacing.md, padding: theme.spacing.xxl }, style]}>
+    <View style={[styles.wrapper, style]}>
       <IconTile name={icon} size="lg" variant="outline" shape="circle" />
-      <AppText variant="h3" align="center">
-        {title}
-      </AppText>
-      {description ? (
-        <AppText variant="body" color="textSecondary" align="center">
-          {description}
+      <View style={styles.text}>
+        <AppText variant="h3" align="center">
+          {title}
         </AppText>
-      ) : null}
+        {description ? (
+          <AppText variant="body" color="textSecondary" align="center">
+            {description}
+          </AppText>
+        ) : null}
+      </View>
       {actionLabel ? (
         <Button label={actionLabel} onPress={onActionPress} variant="outline" size="sm" />
       ) : null}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrapper: { alignItems: "center", justifyContent: "center" },
-});

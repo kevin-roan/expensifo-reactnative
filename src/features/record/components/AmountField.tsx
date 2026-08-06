@@ -1,7 +1,7 @@
 import { View } from "react-native";
 
 import { AppText, TextField } from "@/components/ui";
-import { useThemedStyles } from "@/theme";
+import { useTheme, useThemedStyles } from "@/theme";
 
 import { editorCopy } from "../copy";
 import type { AmountInput } from "../hooks/useAmountInput";
@@ -28,31 +28,33 @@ export function AmountField({
   caption,
   keyboard,
 }: AmountFieldProps) {
+  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
 
   return (
-    <View style={styles.fieldContainer}>
-      <TextField
-        label={editorCopy.amountLabel}
-        placeholder={editorCopy.amountPlaceholder}
-        value={amount.text}
-        onChangeText={amount.setText}
-        onBlur={amount.submit}
-        keyboardType={keyboard === 0 ? "phone-pad" : "numeric"}
-        left={
-          <View style={styles.signBox}>
-            <AppText variant="labelStrong">{sign}</AppText>
-          </View>
-        }
-        right={
-          currencySymbol ? (
-            <AppText variant="label" color="textSecondary">
-              {currencySymbol}
-            </AppText>
-          ) : undefined
-        }
-        helperText={caption}
-      />
-    </View>
+    <TextField
+      // What the field holds is money, so it is typed in the mono face —
+      // the same one the keypad's display uses.
+      style={theme.typography.amount}
+      label={editorCopy.amountLabel}
+      placeholder={editorCopy.amountPlaceholder}
+      value={amount.text}
+      onChangeText={amount.setText}
+      onBlur={amount.submit}
+      keyboardType={keyboard === 0 ? "phone-pad" : "numeric"}
+      left={
+        <View style={styles.signBox}>
+          <AppText variant="labelStrong">{sign}</AppText>
+        </View>
+      }
+      right={
+        currencySymbol ? (
+          <AppText variant="label" color="textSecondary">
+            {currencySymbol}
+          </AppText>
+        ) : undefined
+      }
+      helperText={caption}
+    />
   );
 }

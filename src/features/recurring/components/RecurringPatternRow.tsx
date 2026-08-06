@@ -29,7 +29,7 @@ export function RecurringPatternRow({ row, onPress, onDelete }: RecurringPattern
       >
         <IconTile name={row.icon} size="sm" variant="surface" />
         <View style={styles.body}>
-          <AppText variant="bodyStrong" numberOfLines={2}>
+          <AppText variant="bodyStrong" numberOfLines={1}>
             {row.title}
           </AppText>
           {row.subtitle ? (
@@ -38,7 +38,9 @@ export function RecurringPatternRow({ row, onPress, onDelete }: RecurringPattern
             </AppText>
           ) : null}
         </View>
-        <AmountText value={row.amountLabel} direction={row.direction} variant="amount" />
+        <View style={styles.amount}>
+          <AmountText value={row.amountLabel} direction={row.direction} variant="amount" />
+        </View>
       </Pressable>
       <IconButton onPress={onDelete} variant="plain" size="sm">
         <Trash size={theme.iconSize.sm} color={theme.colors.iconMuted} weight="bold" />

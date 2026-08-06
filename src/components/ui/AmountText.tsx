@@ -36,12 +36,35 @@ export function AmountText({
 
   const Arrow = direction === "income" ? ArrowUp : ArrowDown;
 
+  // The glyph scales off the type scale instead of being pinned to one size, so
+  // the arrow beside a hero amount is not the same 14pt mark as the one beside
+  // a list row.
+  const face = theme.typography[variant];
+  const fontSize = face.fontSize ?? theme.typography.amount.fontSize ?? 0;
+  const glyph =
+    fontSize >= (theme.typography.display.fontSize ?? 0)
+      ? theme.iconSize.xl
+      : fontSize >= (theme.typography.h2.fontSize ?? 0)
+        ? theme.iconSize.md
+        : theme.iconSize.xs;
+
+  // The arrow sits in a slot exactly one line box tall and one glyph wide.
+  // Centring in that box puts it on the figure's baseline with no magic offset,
+  // and the slot keeps its width when the direction is neutral — so stacked
+  // amounts start at the same x and, with tabular mono digits, agree on the
+  // decimal point.
+  const slot = { width: glyph, height: face.lineHeight ?? glyph };
+
   return (
     <View style={styles.row}>
-      {showArrow && direction !== "neutral" ? (
-        <Arrow size={theme.iconSize.xs} color={color} weight="bold" />
+      {showArrow ? (
+        <View style={[styles.slot, slot]}>
+          {direction === "neutral" ? null : (
+            <Arrow size={glyph} color={color} weight="bold" />
+          )}
+        </View>
       ) : null}
-      <AppText variant={variant} tint={color}>
+      <AppText variant={variant} tint={color} style={styles.figure}>
         {value}
       </AppText>
     </View>

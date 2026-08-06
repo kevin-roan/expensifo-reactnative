@@ -4,17 +4,17 @@ import type { Theme } from "@/theme";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    /** A hero card, so `xl` padding — and `sm` between the parts of one unit. */
     card: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing.lg,
-    },
-    body: {
-      flex: 1,
-      gap: theme.spacing.xxs,
+      padding: theme.spacing.xl,
+      gap: theme.spacing.sm,
     },
     actions: {
       flexDirection: "row",
+      justifyContent: "flex-end",
       gap: theme.spacing.sm,
+    },
+    figures: {
+      gap: theme.spacing.xxs,
     },
   });

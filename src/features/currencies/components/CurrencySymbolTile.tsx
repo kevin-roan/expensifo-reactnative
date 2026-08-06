@@ -24,7 +24,16 @@ export function CurrencySymbolTile({
 
   return (
     <View style={[styles.tile, styles[size], styles[variant]]}>
-      <AppText variant={textVariant} tint={tint} numberOfLines={1}>
+      <AppText
+        variant={textVariant}
+        tint={tint}
+        style={styles.glyph}
+        numberOfLines={1}
+        // "CHF" is three times the width of "$": shrink the glyph to fit rather
+        // than let it stretch the tile or truncate.
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+      >
         {symbol}
       </AppText>
     </View>

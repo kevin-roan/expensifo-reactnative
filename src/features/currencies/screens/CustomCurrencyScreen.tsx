@@ -36,36 +36,38 @@ export function CustomCurrencyScreen() {
         change afterwards.
       </AppText>
 
-      <View style={styles.grid}>
+      <View style={styles.fields}>
+        <View style={styles.grid}>
+          <TextField
+            containerStyle={styles.gridItem}
+            label="Code"
+            placeholder="MYC"
+            value={screen.code}
+            onChangeText={screen.changeCode}
+            helperText={screen.codeError ?? undefined}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={8}
+          />
+          <TextField
+            containerStyle={styles.gridItem}
+            label="Symbol (optional)"
+            placeholder="M"
+            value={screen.symbol}
+            onChangeText={screen.setSymbol}
+            autoCorrect={false}
+            maxLength={4}
+          />
+        </View>
+
         <TextField
-          containerStyle={styles.gridItem}
-          label="Code"
-          placeholder="MYC"
-          value={screen.code}
-          onChangeText={screen.changeCode}
-          helperText={screen.codeError ?? undefined}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          maxLength={8}
-        />
-        <TextField
-          containerStyle={styles.gridItem}
-          label="Symbol (optional)"
-          placeholder="M"
-          value={screen.symbol}
-          onChangeText={screen.setSymbol}
-          autoCorrect={false}
-          maxLength={4}
+          label="Name"
+          placeholder="My Currency"
+          value={screen.name}
+          onChangeText={screen.changeName}
+          helperText={screen.nameError ?? undefined}
         />
       </View>
-
-      <TextField
-        label="Name"
-        placeholder="My Currency"
-        value={screen.name}
-        onChangeText={screen.changeName}
-        helperText={screen.nameError ?? undefined}
-      />
     </Screen>
   );
 }

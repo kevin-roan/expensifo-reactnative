@@ -40,17 +40,12 @@ export function ConfirmSheet({
   const Glyph = cancelLabel ? Warning : CheckCircle;
 
   return (
-    <BottomSheet visible={visible} onClose={onCancel}>
-      <View style={styles.content}>
-        <View style={styles.tile}>
-          <Glyph size={theme.iconSize.lg} color={theme.colors.icon} weight="bold" />
-        </View>
-        <AppText variant="h3" align="center">
-          {title}
-        </AppText>
-        <AppText variant="body" color="textSecondary" align="center">
-          {body}
-        </AppText>
+    <BottomSheet
+      visible={visible}
+      onClose={onCancel}
+      // The buttons go in the sheet's own footer slot, so the space above them
+      // is the sheet's section gap rather than a margin invented here.
+      footer={
         <View style={styles.actions}>
           {cancelLabel ? (
             <Button
@@ -68,6 +63,20 @@ export function ConfirmSheet({
             onPress={onConfirm}
             style={styles.action}
           />
+        </View>
+      }
+    >
+      <View style={styles.content}>
+        <View style={styles.tile}>
+          <Glyph size={theme.iconSize.lg} color={theme.colors.icon} weight="bold" />
+        </View>
+        <View style={styles.text}>
+          <AppText variant="h3" align="center">
+            {title}
+          </AppText>
+          <AppText variant="body" color="textSecondary" align="center">
+            {body}
+          </AppText>
         </View>
       </View>
     </BottomSheet>

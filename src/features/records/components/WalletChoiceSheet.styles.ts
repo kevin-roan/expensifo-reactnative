@@ -10,6 +10,17 @@ export const createStyles = (theme: Theme) =>
     content: {
       paddingBottom: theme.spacing.sm,
     },
+    /**
+     * Tick and balance share the trailing slot, as the wallet picker's rows do,
+     * so every balance ends on the same edge whichever mode the sheet is in.
+     */
+    trailing: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "flex-end",
+      flexShrink: 0,
+      gap: theme.spacing.sm,
+    },
     check: {
       width: theme.iconSize.lg,
       height: theme.iconSize.lg,

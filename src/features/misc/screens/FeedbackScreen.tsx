@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import Constants from "expo-constants";
 import { EnvelopeSimple, Lifebuoy, Star } from "phosphor-react-native";
@@ -35,33 +35,40 @@ export function FeedbackScreen() {
   const version = Constants.expoConfig?.version ?? "—";
 
   return (
-    <Screen scroll contentContainerStyle={styles.content}>
-      <ScreenHeader title="Support" onBack={() => router.back()} />
-
-      <View style={styles.intro}>
-        <AppText variant="h3" align="center">
-          Support the project
-        </AppText>
-        <AppText variant="body" color="textSecondary" align="center">
-          Choose how you would like to get in touch or support the project.
-        </AppText>
+    <Screen padded={false}>
+      <View style={styles.header}>
+        <ScreenHeader title="Support" onBack={() => router.back()} />
       </View>
 
-      <View style={styles.cards}>
-        {SUPPORT_OPTIONS.map((option, index) => (
-          <SupportCard
-            key={option.key}
-            icon={option.icon}
-            title={option.title}
-            subtitle={option.subtitle}
-            index={index}
-          />
-        ))}
-      </View>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
+        <View style={styles.intro}>
+          <AppText variant="h3" align="center">
+            Support the project
+          </AppText>
+          <AppText variant="body" color="textSecondary" align="center">
+            Choose how you would like to get in touch or support the project.
+          </AppText>
+        </View>
 
-      <AppText variant="caption" color="textTertiary" align="center">
-        {`Version ${version}`}
-      </AppText>
+        <View style={styles.cards}>
+          {SUPPORT_OPTIONS.map((option, index) => (
+            <SupportCard
+              key={option.key}
+              icon={option.icon}
+              title={option.title}
+              subtitle={option.subtitle}
+              index={index}
+            />
+          ))}
+        </View>
+
+        <AppText variant="caption" color="textTertiary" align="center">
+          {`Version ${version}`}
+        </AppText>
+      </ScrollView>
     </Screen>
   );
 }

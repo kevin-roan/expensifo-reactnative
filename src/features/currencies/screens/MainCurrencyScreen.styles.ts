@@ -4,5 +4,6 @@ import type { Theme } from "@/theme";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    content: { gap: theme.spacing.lg, paddingBottom: theme.spacing.lg },
+    /** Header · intro · picker are three blocks, so all on `sectionGap`. */
+    content: { gap: theme.layout.sectionGap, paddingBottom: theme.spacing.xl },
   });

@@ -9,7 +9,7 @@ export const createStyles = (theme: Theme) =>
       flexDirection: "row",
       alignItems: "center",
       gap: theme.spacing.md,
-      padding: theme.spacing.md,
+      padding: theme.layout.cardPadding,
       borderRadius: theme.radius.md,
       borderColor: theme.colors.border,
     },
@@ -19,5 +19,6 @@ export const createStyles = (theme: Theme) =>
       borderWidth: StyleSheet.hairlineWidth,
     },
     onInverse: { backgroundColor: theme.colors.inverseSurfaceAlt },
-    text: { gap: theme.spacing.xxs },
+    /** Label and its figure are one unit: the `sm` step. */
+    text: { flexShrink: 1, gap: theme.spacing.sm, alignItems: "flex-start" },
   });

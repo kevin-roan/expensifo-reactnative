@@ -41,36 +41,40 @@ export function ActionSheet({
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title={title}>
-      <View style={styles.list}>
+      <View style={styles.content}>
         {message ? (
           <AppText variant="body" color="textSecondary">
             {message}
           </AppText>
         ) : null}
-        {actions.map((action) => {
-          const Icon = action.icon;
-          return (
-            <View key={action.key} style={action.disabled ? styles.disabled : undefined}>
-              <ListRow
-                title={action.label}
-                subtitle={action.description}
-                left={
-                  Icon ? (
-                    <Icon size={theme.iconSize.md} color={theme.colors.icon} weight="regular" />
-                  ) : undefined
-                }
-                onPress={
-                  action.disabled
-                    ? undefined
-                    : () => {
-                        onClose();
-                        action.onPress?.();
-                      }
-                }
-              />
-            </View>
-          );
-        })}
+        <View style={styles.list}>
+          {actions.map((action) => {
+            const Icon = action.icon;
+            return (
+              <View key={action.key} style={action.disabled ? styles.disabled : undefined}>
+                <ListRow
+                  title={action.label}
+                  subtitle={action.description}
+                  left={
+                    Icon ? (
+                      <View style={styles.glyph}>
+                        <Icon size={theme.iconSize.md} color={theme.colors.icon} weight="regular" />
+                      </View>
+                    ) : undefined
+                  }
+                  onPress={
+                    action.disabled
+                      ? undefined
+                      : () => {
+                          onClose();
+                          action.onPress?.();
+                        }
+                  }
+                />
+              </View>
+            );
+          })}
+        </View>
       </View>
     </BottomSheet>
   );

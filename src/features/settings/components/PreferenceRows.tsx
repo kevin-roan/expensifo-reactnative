@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { View } from "react-native";
 
-import { OptionSheet, SettingNavRow, SettingToggleRow } from "@/components/ui";
+import { ListRow, OptionSheet, SettingNavRow, Toggle } from "@/components/ui";
 import {
   PREFERENCES,
   type PreferenceDefinition,
@@ -10,6 +11,9 @@ import {
   type Preferences,
 } from "@/db/repositories/preferences";
 import { usePreference, usePreferencesStore } from "@/store/preferences";
+import { useThemedStyles } from "@/theme";
+
+import { createStyles } from "./PreferenceRows.styles";
 
 /** The catalogue keys whose stored value is a switch. */
 export type BooleanPreferenceKey = {
@@ -71,23 +75,35 @@ type ToggleRowProps = {
   subtitle: string;
 };
 
-/** A switch row bound to one boolean preference. */
+/**
+ * A switch row bound to one boolean preference. It is built on `ListRow`
+ * rather than `SettingToggleRow` so the switch can sit in a height-capped
+ * slot — see `PreferenceRows.styles.ts` — and the row lands on the same
+ * height as the choice rows it is stacked with.
+ */
 export function PreferenceToggleRow({
   preference,
   title,
   subtitle,
 }: ToggleRowProps) {
+  const styles = useThemedStyles(createStyles);
   const value = usePreference(preference) as boolean;
   const setPreference = usePreferencesStore((state) => state.set);
 
   return (
-    <SettingToggleRow
+    <ListRow
       title={title}
       subtitle={subtitle}
-      value={value}
-      onValueChange={(next) => {
-        void setPreference(preference, next as Preferences[BooleanPreferenceKey]);
-      }}
+      right={
+        <View style={styles.control}>
+          <Toggle
+            value={value}
+            onValueChange={(next) => {
+              void setPreference(preference, next as Preferences[BooleanPreferenceKey]);
+            }}
+          />
+        </View>
+      }
     />
   );
 }

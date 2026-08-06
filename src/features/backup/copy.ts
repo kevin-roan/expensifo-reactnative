@@ -11,7 +11,7 @@ export const backupCopy = {
 
   heroTitle: "Create a backup",
   heroCaption:
-    "Backups are stored inside the app, alongside your data. There is no file to export and nothing leaves this device.",
+    "A backup holds everything: records, wallets, categories, tags, recurring patterns, currencies, profiles and every setting. It is stored inside the app, alongside your data, and nothing leaves this device.",
   heroActionLabel: "Create backup",
   heroBusyLabel: "Creating…",
   lastBackupPrefix: "Last backup: ",

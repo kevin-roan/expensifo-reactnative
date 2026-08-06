@@ -18,8 +18,10 @@ export type CurrencyListItem = {
   code: string;
   name: string;
   symbol: string;
-  /** "Euro · 1 EUR = 1.0900 USD" or the no-rate note. */
+  /** "Euro", or "Euro · no rate set" when the currency is unpriced. */
   detail: string;
+  /** "1.0900 USD" — pre-formatted for the row's tabular mono column. */
+  rateLabel: string;
 };
 
 function removalMessage(cause: unknown, code: string): string {
@@ -69,15 +71,20 @@ export function useCurrenciesScreen() {
     const currencies = query.data?.currencies ?? [];
     return currencies
       .filter((currency) => !currency.isMain)
-      .map((currency) => ({
-        code: currency.code,
-        name: currency.name,
-        symbol: currency.symbol,
-        detail:
-          currency.rate === null || main === null
-            ? `${currency.name} · no rate set`
-            : `${currency.name} · 1 ${currency.code} = ${formatRateLabel(currency.rate, settings)} ${main}`,
-      }));
+      .map((currency) => {
+        const base = { code: currency.code, name: currency.name, symbol: currency.symbol };
+        // The rate leaves the name line so it can right-align into its own
+        // column; an unpriced currency still fills that column, so the list
+        // never loses the alignment on one bad row.
+        if (currency.rate === null || main === null) {
+          return { ...base, detail: `${currency.name} · no rate set`, rateLabel: "—" };
+        }
+        return {
+          ...base,
+          detail: currency.name,
+          rateLabel: `${formatRateLabel(currency.rate, settings)} ${main}`,
+        };
+      });
   }, [main, query.data, settings]);
 
   const openMainCurrency = useCallback(() => router.push("/settings/main-currency"), []);

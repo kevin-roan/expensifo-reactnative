@@ -4,8 +4,9 @@ import type { Theme } from "@/theme";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    /** Two units — the wallet row and the stats — one `itemGap` apart. */
     card: {
-      gap: theme.spacing.sm,
+      gap: theme.layout.itemGap,
     },
     walletRow: {
       flexDirection: "row",
@@ -16,10 +17,10 @@ export const createStyles = (theme: Theme) =>
     walletLabel: {
       flex: 1,
     },
+    /** The card's `gap` owns the space above; the row adds none of its own. */
     statsRow: {
       flexDirection: "row",
       alignItems: "stretch",
-      paddingTop: theme.spacing.xs,
     },
     stat: {
       flex: 1,

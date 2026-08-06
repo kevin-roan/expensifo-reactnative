@@ -42,10 +42,10 @@ export function BottomSheet({
         >
           <View style={styles.grabber} />
           {title ? (
-            <>
+            <View style={styles.header}>
               <AppText variant="h3">{title}</AppText>
               <Divider />
-            </>
+            </View>
           ) : null}
           {children}
           {footer}

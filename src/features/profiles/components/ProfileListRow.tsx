@@ -40,12 +40,12 @@ export function ProfileListRow({
     >
       <InitialsTile
         initials={profile.initials}
-        size="md"
+        size="sm"
         variant={profile.isActive ? "inverse" : "surface"}
       />
 
       <View style={styles.body}>
-        <AppText variant="title" numberOfLines={1}>
+        <AppText variant="bodyStrong" numberOfLines={1}>
           {profile.name}
         </AppText>
         {profile.isDefault ? (

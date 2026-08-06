@@ -4,10 +4,13 @@ import type { Theme } from "@/theme";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    /** Same padding, gap and min-height as `ListRow` — it is one. */
     row: {
       flexDirection: "row",
       alignItems: "center",
-      gap: theme.spacing.sm,
+      minHeight: theme.layout.rowMinHeight,
+      gap: theme.spacing.md,
+      paddingVertical: theme.spacing.md,
     },
     pressed: { opacity: theme.opacity.pressed },
     box: {

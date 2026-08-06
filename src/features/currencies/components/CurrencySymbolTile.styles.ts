@@ -8,6 +8,18 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       justifyContent: "center",
       borderRadius: theme.radius.md,
+      // The tile is a fixed column. A wide glyph ("CHF", "zł") must never widen
+      // it, or the codes and names beside it stop lining up down the list.
+      flexGrow: 0,
+      flexShrink: 0,
+      overflow: "hidden",
+      paddingHorizontal: theme.spacing.xxs,
+    },
+    /** Optically centred: ink centred in the square, no Android font padding. */
+    glyph: {
+      textAlign: "center",
+      textAlignVertical: "center",
+      includeFontPadding: false,
     },
     sm: { width: theme.layout.tile.sm, height: theme.layout.tile.sm },
     md: { width: theme.layout.tile.md, height: theme.layout.tile.md },

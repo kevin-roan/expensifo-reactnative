@@ -8,10 +8,15 @@ import { createStyles } from "./CurrencyRow.styles";
 
 type CurrencyRowProps = {
   code: string;
-  /** Name, plus whatever rate detail the list wants under the code. */
+  /** Name, plus whatever note the list wants under the code. */
   detail: string;
   symbol: string;
-  /** Draws the check glyph on the trailing edge. */
+  /** Pre-formatted rate, right-aligned into the tabular mono column. */
+  rateLabel?: string;
+  /**
+   * Undefined in a list that cannot be selected. Passing a boolean reserves the
+   * check slot on every row, so ticking one never shifts the row's content.
+   */
   selected?: boolean;
   badgeLabel?: string;
   onPress?: () => void;
@@ -23,7 +28,8 @@ export function CurrencyRow({
   code,
   detail,
   symbol,
-  selected = false,
+  rateLabel,
+  selected,
   badgeLabel,
   onPress,
   onLongPress,
@@ -45,9 +51,24 @@ export function CurrencyRow({
           {detail}
         </AppText>
       </View>
-      {selected ? (
-        <Check size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+      {rateLabel ? (
+        <AppText
+          variant="amountSmall"
+          color="textSecondary"
+          align="right"
+          style={styles.rate}
+          numberOfLines={1}
+        >
+          {rateLabel}
+        </AppText>
       ) : null}
+      {selected === undefined ? null : (
+        <View style={styles.check}>
+          {selected ? (
+            <Check size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+          ) : null}
+        </View>
+      )}
     </>
   );
 

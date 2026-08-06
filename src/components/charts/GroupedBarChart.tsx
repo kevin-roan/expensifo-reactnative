@@ -12,18 +12,12 @@ import { createStyles } from "./GroupedBarChart.styles";
 type GroupedBarChartProps = {
   data: BarDatum[];
   height?: number;
-  yAxisLabels?: string[];
   style?: ViewStyle;
 };
 
 const AXIS_LABEL_ROWS = 5;
 
-export function GroupedBarChart({
-  data,
-  height,
-  yAxisLabels,
-  style,
-}: GroupedBarChartProps) {
+export function GroupedBarChart({ data, height, style }: GroupedBarChartProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
   const canvasHeight = height ?? theme.layout.chart.barHeight;
@@ -38,9 +32,17 @@ export function GroupedBarChart({
   }
 
   const scale = valueScale(data.flatMap((datum) => [datum.incomeValue, datum.expenseValue]));
-  const labels = yAxisLabels ?? axisLabels(scale, AXIS_LABEL_ROWS);
+  const ticks = axisLabels(scale, AXIS_LABEL_ROWS);
   const plotHeight = Math.max(0, canvasHeight - theme.spacing.xl);
-  const rows = gridLines(labels.length, plotHeight);
+  const rows = gridLines(ticks.length, plotHeight);
+  /** Bars grow from zero, which is only the plot floor when nothing is negative. */
+  const zeroY = toPixelY(0, scale, plotHeight);
+  const minBar = theme.spacing.xxs / 2;
+
+  // A tick reads as belonging to its grid line only when its line box is
+  // centred on it. Stretching the axis by one line box and lifting it by half
+  // of one does that — both derived from the tick's own type, not guessed.
+  const tickLine = theme.typography.amountSmall.lineHeight ?? 0;
 
   const band = plotWidth > 0 ? plotWidth / data.length : 0;
   const barWidth = Math.max(theme.spacing.xs, band * 0.26);
@@ -50,10 +52,17 @@ export function GroupedBarChart({
   return (
     <View style={[styles.root, style]}>
       <View style={styles.row}>
-        <View style={[styles.yAxis, { height: plotHeight }]}>
-          {labels.map((label) => (
-            <AppText key={label} variant="caption" color="textTertiary">
-              {label}
+        <View
+          style={[styles.yAxis, { height: plotHeight + tickLine, top: -tickLine / 2 }]}
+        >
+          {ticks.map((tick) => (
+            <AppText
+              key={tick.value}
+              variant="amountSmall"
+              color="textTertiary"
+              numberOfLines={1}
+            >
+              {tick.label}
             </AppText>
           ))}
         </View>
@@ -73,11 +82,37 @@ export function GroupedBarChart({
                 />
               ))}
 
+              {/* The baseline, drawn only where zero is not the plot floor —
+                  without it a chart holding negatives has nothing to read the
+                  sign against. */}
+              {scale.min < 0 ? (
+                <Line
+                  x1={0}
+                  y1={zeroY}
+                  x2={plotWidth}
+                  y2={zeroY}
+                  stroke={theme.colors.textTertiary}
+                  strokeWidth={theme.spacing.xxs / 2}
+                />
+              ) : null}
+
               {data.map((datum, index) => {
                 const center = bandCenter(index, data.length, plotWidth);
                 const left = center - groupWidth / 2;
-                const incomeY = toPixelY(datum.incomeValue, scale, plotHeight);
-                const expenseY = toPixelY(datum.expenseValue, scale, plotHeight);
+
+                /**
+                 * A bar spans from zero to its value, in whichever direction
+                 * that is — anchoring it to the bottom of the plot instead
+                 * would draw a negative bar upside down and every positive one
+                 * too tall the moment the scale dips below zero.
+                 */
+                const bar = (value: number) => {
+                  const y = toPixelY(value, scale, plotHeight);
+                  return { y: Math.min(y, zeroY), height: Math.max(minBar, Math.abs(y - zeroY)) };
+                };
+
+                const income = bar(datum.incomeValue);
+                const expense = bar(datum.expenseValue);
 
                 return (
                   <G key={datum.label}>
@@ -86,9 +121,9 @@ export function GroupedBarChart({
                     {datum.incomeValue === 0 ? null : (
                       <Rect
                         x={left}
-                        y={incomeY}
+                        y={income.y}
                         width={barWidth}
-                        height={Math.max(theme.spacing.xxs / 2, plotHeight - incomeY)}
+                        height={income.height}
                         rx={theme.radius.xs}
                         fill={theme.colors.accent}
                       />
@@ -96,9 +131,9 @@ export function GroupedBarChart({
                     {datum.expenseValue === 0 ? null : (
                       <Rect
                         x={left + barWidth + pairGap}
-                        y={expenseY}
+                        y={expense.y}
                         width={barWidth}
-                        height={Math.max(theme.spacing.xxs / 2, plotHeight - expenseY)}
+                        height={expense.height}
                         rx={theme.radius.xs}
                         fill={theme.colors.textDisabled}
                       />
@@ -112,7 +147,12 @@ export function GroupedBarChart({
           <View style={styles.xAxis}>
             {data.map((datum) => (
               <View key={datum.label} style={styles.xAxisCell}>
-                <AppText variant="caption" color="textTertiary" align="center">
+                <AppText
+                  variant="caption"
+                  color="textTertiary"
+                  align="center"
+                  numberOfLines={1}
+                >
                   {datum.label}
                 </AppText>
               </View>

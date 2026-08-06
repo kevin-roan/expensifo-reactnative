@@ -10,13 +10,13 @@ export function AdditionalSection() {
         preference="amountInputKeyboardType"
         title="Amount input keyboard type"
       />
-      <Divider inset />
+      <Divider />
       <PreferenceToggleRow
         preference="restoreAmountOnDelete"
         title="Restore wallet amount on record deletion"
         subtitle="Deleting a record adds its amount back to the wallet balance"
       />
-      <Divider inset />
+      <Divider />
       <PreferenceToggleRow
         preference="recordNameSuggestions"
         title="Enable record's name suggestions"

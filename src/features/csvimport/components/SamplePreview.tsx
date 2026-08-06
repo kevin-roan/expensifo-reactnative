@@ -33,7 +33,12 @@ function PairTable({ title, pairs, strong = false }: PairTableProps) {
             >
               {pair.label}
             </AppText>
-            <AppText variant="label" numberOfLines={2} style={styles.value}>
+            {/* Only the amount line is money, so only it is set in mono. */}
+            <AppText
+              variant={pair.money ? "amountSmall" : "label"}
+              numberOfLines={2}
+              style={styles.value}
+            >
               {pair.value === "" ? "—" : pair.value}
             </AppText>
           </View>

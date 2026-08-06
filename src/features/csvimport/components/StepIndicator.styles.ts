@@ -4,9 +4,9 @@ import type { Theme } from "@/theme";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    /** No trailing padding: the gap below belongs to the screen, not to this. */
     container: {
       gap: theme.spacing.sm,
-      paddingBottom: theme.spacing.md,
     },
     track: {
       flexDirection: "row",

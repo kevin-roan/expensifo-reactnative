@@ -3,7 +3,7 @@ import { Pressable } from "react-native";
 
 import { AppText } from "@/components/ui";
 import type { KeypadAppearance } from "@/features/misc";
-import { useThemedStyles } from "@/theme";
+import { useTheme, useThemedStyles } from "@/theme";
 
 import { createStyles } from "./InAppKeypad.styles";
 
@@ -28,8 +28,11 @@ export function KeypadButton({
   onPress,
   onLongPress,
 }: KeypadButtonProps) {
+  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
   const submit = variant === "submit";
+  /** The scale preference may shrink a key, but never past the 44pt minimum. */
+  const keyHeight = Math.max(appearance.keyHeight, theme.layout.iconTile);
 
   return (
     <Pressable
@@ -38,7 +41,7 @@ export function KeypadButton({
       onLongPress={onLongPress}
       style={({ pressed }) => [
         styles.key,
-        { minHeight: appearance.keyHeight },
+        { minHeight: keyHeight },
         variant === "secondary" && styles.keySecondary,
         !submit && { backgroundColor: appearance.button },
         submit && styles.keySubmit,

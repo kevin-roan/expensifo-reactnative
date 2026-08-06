@@ -1,17 +1,4 @@
-import { StyleSheet } from "react-native";
-
 import type { Theme } from "@/theme";
+import { createWizardStyles } from "./wizardRhythm";
 
-export const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    content: {
-      paddingBottom: theme.spacing.huge,
-      gap: theme.layout.sectionGap,
-    },
-    block: {
-      gap: theme.spacing.sm,
-    },
-    action: {
-      flex: 1,
-    },
-  });
+export const createStyles = (theme: Theme) => createWizardStyles(theme);

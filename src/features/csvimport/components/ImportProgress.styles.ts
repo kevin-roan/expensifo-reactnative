@@ -5,7 +5,7 @@ import type { Theme } from "@/theme";
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     wrapper: {
-      gap: theme.spacing.md,
-      paddingVertical: theme.spacing.xxxl,
+      gap: theme.layout.itemGap,
+      paddingVertical: theme.spacing.xxl,
     },
   });

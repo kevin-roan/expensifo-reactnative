@@ -25,6 +25,7 @@ export function DaySummaryCard({ summary, onWalletPress }: DaySummaryCardProps) 
     <Card variant="outline" radiusKey="lg" style={styles.card}>
       <Pressable
         onPress={onWalletPress}
+        hitSlop={theme.layout.hitSlop}
         style={({ pressed }) => [
           styles.walletRow,
           pressed && { opacity: theme.opacity.pressed },
@@ -33,7 +34,7 @@ export function DaySummaryCard({ summary, onWalletPress }: DaySummaryCardProps) 
         <AppText variant="bodyMedium" numberOfLines={1} style={styles.walletLabel}>
           {summary.walletLabel}
         </AppText>
-        <AppText variant="bodyStrong" numberOfLines={1}>
+        <AppText variant="amount" numberOfLines={1}>
           {summary.walletBalanceLabel}
         </AppText>
         <CaretRight size={theme.iconSize.sm} color={theme.colors.iconMuted} weight="bold" />
@@ -41,7 +42,7 @@ export function DaySummaryCard({ summary, onWalletPress }: DaySummaryCardProps) 
 
       <View style={styles.statsRow}>
         <View style={styles.stat}>
-          <AppText variant="caption" color="textTertiary">
+          <AppText variant="overline" color="textTertiary">
             Income
           </AppText>
           <AmountText
@@ -53,7 +54,7 @@ export function DaySummaryCard({ summary, onWalletPress }: DaySummaryCardProps) 
         </View>
         <View style={styles.separator} />
         <View style={styles.stat}>
-          <AppText variant="caption" color="textTertiary">
+          <AppText variant="overline" color="textTertiary">
             Expenses
           </AppText>
           <AmountText
@@ -65,7 +66,7 @@ export function DaySummaryCard({ summary, onWalletPress }: DaySummaryCardProps) 
         </View>
         <View style={styles.separator} />
         <View style={styles.stat}>
-          <AppText variant="caption" color="textTertiary">
+          <AppText variant="overline" color="textTertiary">
             Balance
           </AppText>
           <AmountText

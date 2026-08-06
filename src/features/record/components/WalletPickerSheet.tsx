@@ -1,13 +1,21 @@
 import { View } from "react-native";
 import { Check } from "phosphor-react-native";
 
-import { BottomSheet, Divider, EmptyState, IconTile, ListRow } from "@/components/ui";
+import {
+  AmountText,
+  BottomSheet,
+  Divider,
+  EmptyState,
+  IconTile,
+  ListRow,
+} from "@/components/ui";
 import type { Wallet } from "@/db/repositories/wallets";
 import { formatCurrency } from "@/lib/format";
 import { useFormatSettings } from "@/store/preferences";
-import { useTheme } from "@/theme";
+import { useTheme, useThemedStyles } from "@/theme";
 
 import { editorCopy } from "../copy";
+import { createStyles } from "./WalletPickerSheet.styles";
 
 type WalletPickerSheetProps = {
   visible: boolean;
@@ -34,6 +42,7 @@ export function WalletPickerSheet({
   onClose,
 }: WalletPickerSheetProps) {
   const theme = useTheme();
+  const styles = useThemedStyles(createStyles);
   const settings = useFormatSettings();
   const options = wallets.filter((wallet) => wallet.id !== excludeId);
 
@@ -59,7 +68,6 @@ export function WalletPickerSheet({
               {index > 0 || allowNone ? <Divider /> : null}
               <ListRow
                 title={wallet.name}
-                subtitle={formatCurrency(wallet.balance, wallet.currency, settings)}
                 left={
                   <IconTile
                     name={wallet.icon}
@@ -67,7 +75,19 @@ export function WalletPickerSheet({
                     variant={selected ? "inverse" : "surface"}
                   />
                 }
-                right={tick(selected)}
+                right={
+                  // The balance is money, so it is mono and sits in the
+                  // trailing column beside the tick — never in the Inter
+                  // subtitle slot.
+                  <View style={styles.trailing}>
+                    {tick(selected)}
+                    <AmountText
+                      value={formatCurrency(wallet.balance, wallet.currency, settings)}
+                      variant="amountSmall"
+                      tint={theme.colors.textSecondary}
+                    />
+                  </View>
+                }
                 onPress={() => onSelect(wallet.id)}
               />
             </View>

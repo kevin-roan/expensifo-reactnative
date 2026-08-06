@@ -12,19 +12,21 @@ export const createStyles = (theme: Theme) =>
       alignItems: "flex-start",
     },
     yAxis: {
-      width: theme.spacing.xxxl,
+      width: theme.layout.chart.axisGutter,
       justifyContent: "space-between",
       alignItems: "flex-end",
       paddingRight: theme.spacing.sm,
     },
     plotColumn: {
       flex: 1,
+      gap: theme.spacing.sm,
     },
     xAxis: {
       flexDirection: "row",
-      marginTop: theme.spacing.sm,
     },
+    /** The nudge keeps neighbouring month labels from touching. */
     xAxisCell: {
       flex: 1,
+      paddingHorizontal: theme.spacing.xxs,
     },
   });

@@ -25,6 +25,7 @@ import {
 import { buildOverview, convertedTotal, totalLabel, type StatsContext } from "../viewModel";
 import { BreakdownCard } from "./BreakdownCard";
 import { BucketBarChart } from "./BucketBarChart";
+import { ChartBlock } from "./ChartBlock";
 import { GroupByTokens } from "./GroupByTokens";
 import { OverviewCard } from "./OverviewCard";
 import { PieChartCard } from "./PieChartCard";
@@ -123,52 +124,56 @@ export function StatisticsTabBody({
           emptyTitle="No entries to show"
         />
       ) : (
-        <BucketBarChart
-          buckets={buckets}
-          selected={selectedBucket}
-          onSelect={onSelectBucket}
-        />
+        <ChartBlock>
+          <BucketBarChart
+            buckets={buckets}
+            selected={selectedBucket}
+            onSelect={onSelectBucket}
+          />
+        </ChartBlock>
       )}
 
-      <GroupByTokens
-        value={controls.groupBy}
-        onChange={controls.setGroupBy}
-        tagCount={tagCount}
-        hideCategories={hideCategories}
-        hideTags={hideTags}
-      />
+      <View style={styles.group}>
+        <GroupByTokens
+          value={controls.groupBy}
+          onChange={controls.setGroupBy}
+          tagCount={tagCount}
+          hideCategories={hideCategories}
+          hideTags={hideTags}
+        />
 
-      {controls.groupBy === "records" ? (
-        <RecordsList
-          records={buildRecordRows(visible, context)}
-          emptyTitle="No entries found"
-          onSelectRecord={openRecord}
-        />
-      ) : (
-        <BreakdownCard
-          rows={rows}
-          emptyTitle={isTagGroup ? "No tags found" : "No entries found"}
-          onSelectRow={(row) =>
-            openDrillRecords({
-              name: row.name,
-              kind: isTagGroup ? "tag" : "category",
-              categoryKind: row.categoryKind,
-              from: periodFrom,
-              to: periodTo,
-              title: `${rangeLabel}: ${row.label}`,
-            })
-          }
-          viewAll={
-            selectedBucket
-              ? {
-                  label: isTagGroup ? "All tags" : "All categories",
-                  amountLabel: totalLabel(visible, context, true),
-                  onPress: () => openNestedStatistics(periodFrom, periodTo, rangeLabel),
-                }
-              : undefined
-          }
-        />
-      )}
+        {controls.groupBy === "records" ? (
+          <RecordsList
+            records={buildRecordRows(visible, context)}
+            emptyTitle="No entries found"
+            onSelectRecord={openRecord}
+          />
+        ) : (
+          <BreakdownCard
+            rows={rows}
+            emptyTitle={isTagGroup ? "No tags found" : "No entries found"}
+            onSelectRow={(row) =>
+              openDrillRecords({
+                name: row.name,
+                kind: isTagGroup ? "tag" : "category",
+                categoryKind: row.categoryKind,
+                from: periodFrom,
+                to: periodTo,
+                title: `${rangeLabel}: ${row.label}`,
+              })
+            }
+            viewAll={
+              selectedBucket
+                ? {
+                    label: isTagGroup ? "All tags" : "All categories",
+                    amountLabel: totalLabel(visible, context, true),
+                    onPress: () => openNestedStatistics(periodFrom, periodTo, rangeLabel),
+                  }
+                : undefined
+            }
+          />
+        )}
+      </View>
     </View>
   );
 }

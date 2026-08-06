@@ -4,7 +4,7 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { router } from "expo-router";
 
 import { FloatingAddButton, Screen } from "@/components/ui";
-import { useTheme, useThemedStyles } from "@/theme";
+import { useThemedStyles } from "@/theme";
 
 import { DaySummaryCard } from "../components/DaySummaryCard";
 import { RecordsAppBar } from "../components/RecordsAppBar";
@@ -27,7 +27,6 @@ const SWIPE_VELOCITY = 500;
  * over the default bar — mirroring how the reference swaps its own.
  */
 export function RecordsScreen() {
-  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
   const model = useRecordsScreen();
   const sheets = useRecordsSheets();
@@ -120,9 +119,7 @@ export function RecordsScreen() {
             onRecordPress={handlePress}
             onRecordLongPress={handleLongPress}
             header={header}
-            contentContainerStyle={{
-              paddingBottom: theme.layout.tabBarHeight + theme.spacing.giant,
-            }}
+            contentContainerStyle={styles.listContent}
           />
         </View>
       </GestureDetector>

@@ -1,7 +1,7 @@
 import { View } from "react-native";
 import { ClockCounterClockwise, FloppyDisk } from "phosphor-react-native";
 
-import { AppText, Button, Card, GradientView } from "@/components/ui";
+import { AppText, Button, Card } from "@/components/ui";
 import { useTheme, useThemedStyles } from "@/theme";
 import { backupCopy } from "../copy";
 import { createStyles } from "./BackupActionCard.styles";
@@ -19,16 +19,18 @@ export function BackupActionCard({ lastBackupLabel, busy, onCreate }: BackupActi
   const styles = useThemedStyles(createStyles);
 
   return (
-    <View>
-      <Card padded={false} radiusKey="lg" elevated="low" style={styles.card}>
-        <GradientView preset="card" direction="diagonal" style={styles.gradient}>
+    <View style={styles.wrapper}>
+      <Card padded={false} radiusKey="lg" elevated="none" style={styles.card}>
+        <View style={styles.body}>
           <View style={styles.tile}>
             <FloppyDisk size={theme.iconSize.lg} color={theme.colors.icon} weight="regular" />
           </View>
-          <AppText variant="h3">{backupCopy.heroTitle}</AppText>
-          <AppText variant="body" color="textSecondary">
-            {backupCopy.heroCaption}
-          </AppText>
+          <View style={styles.text}>
+            <AppText variant="h3">{backupCopy.heroTitle}</AppText>
+            <AppText variant="body" color="textSecondary">
+              {backupCopy.heroCaption}
+            </AppText>
+          </View>
           <Button
             label={busy ? backupCopy.heroBusyLabel : backupCopy.heroActionLabel}
             variant="primary"
@@ -36,9 +38,8 @@ export function BackupActionCard({ lastBackupLabel, busy, onCreate }: BackupActi
             fullWidth
             loading={busy}
             onPress={onCreate}
-            style={styles.action}
           />
-        </GradientView>
+        </View>
       </Card>
 
       <View style={styles.footer}>

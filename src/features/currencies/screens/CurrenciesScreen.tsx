@@ -59,6 +59,7 @@ export function CurrenciesScreen() {
                 code={item.code}
                 detail={item.detail}
                 symbol={item.symbol}
+                rateLabel={item.rateLabel}
                 onPress={() => screen.openEdit(item.code)}
                 onLongPress={() => screen.confirmRemove(item.code)}
               />

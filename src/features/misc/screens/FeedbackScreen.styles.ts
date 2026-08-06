@@ -4,13 +4,18 @@ import type { Theme } from "@/theme";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    content: {
-      gap: theme.layout.sectionGap,
-      paddingBottom: theme.spacing.giant,
+    header: {
+      paddingHorizontal: theme.layout.screenPadding,
     },
+    content: {
+      paddingHorizontal: theme.layout.screenPadding,
+      paddingTop: theme.spacing.xxl,
+      paddingBottom: theme.spacing.giant,
+      gap: theme.layout.sectionGap,
+    },
+    /** A heading and its caption are one unit, so they close up to `sm`. */
     intro: {
       gap: theme.spacing.sm,
-      paddingHorizontal: theme.spacing.md,
     },
     cards: {
       gap: theme.layout.itemGap,

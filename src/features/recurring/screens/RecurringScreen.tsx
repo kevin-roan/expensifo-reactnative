@@ -23,19 +23,19 @@ export function RecurringScreen() {
         <ScreenHeader title="Recurrent Records" onBack={() => router.back()} />
       </View>
 
-      {groups.length === 0 ? (
-        <View style={styles.empty}>
-          {loading ? null : (
+      {/* Empty and populated share one scroll container, so the empty state
+          sits on the same gutter and the same first-block gap. */}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        {groups.length === 0 ? (
+          loading ? null : (
             <EmptyState
               icon="recurring"
               title="No recurrent records yet"
               description="Set a record to repeat and its pattern is listed here."
             />
-          )}
-        </View>
-      ) : (
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-          {groups.map((group, index) => (
+          )
+        ) : (
+          groups.map((group, index) => (
             <Animated.View
               key={group.key}
               style={styles.group}
@@ -43,20 +43,22 @@ export function RecurringScreen() {
             >
               <PeriodGroupHeader periodLabel={group.periodLabel} totalLabel={group.totalLabel} />
               <Divider />
-              {group.rows.map((row, rowIndex) => (
-                <Fragment key={row.id}>
-                  {rowIndex > 0 ? <Divider inset /> : null}
-                  <RecurringPatternRow
-                    row={row}
-                    onPress={() => openPattern(row.id)}
-                    onDelete={() => confirmDelete(row)}
-                  />
-                </Fragment>
-              ))}
+              <View>
+                {group.rows.map((row, rowIndex) => (
+                  <Fragment key={row.id}>
+                    {rowIndex > 0 ? <Divider inset /> : null}
+                    <RecurringPatternRow
+                      row={row}
+                      onPress={() => openPattern(row.id)}
+                      onDelete={() => confirmDelete(row)}
+                    />
+                  </Fragment>
+                ))}
+              </View>
             </Animated.View>
-          ))}
-        </ScrollView>
-      )}
+          ))
+        )}
+      </ScrollView>
     </Screen>
   );
 }

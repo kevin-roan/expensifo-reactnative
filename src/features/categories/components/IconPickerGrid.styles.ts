@@ -2,16 +2,16 @@ import { StyleSheet } from "react-native";
 
 import type { Theme } from "@/theme";
 
-export const createStyles = (theme: Theme) =>
+export const createStyles = (_theme: Theme) =>
   StyleSheet.create({
+    /** The gap comes from the grid metrics, so both axes carry the same one. */
     grid: {
       flexDirection: "row",
       flexWrap: "wrap",
-      alignItems: "center",
     },
+    /** Fixed box; the glyph is centred on its ink inside it. */
     cell: {
-      width: "16.666%",
       alignItems: "center",
-      paddingVertical: theme.spacing.sm,
+      justifyContent: "center",
     },
   });

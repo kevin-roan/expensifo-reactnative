@@ -9,10 +9,13 @@ export const createStyles = (theme: Theme) =>
     },
     content: {
       paddingHorizontal: theme.layout.screenPadding,
+      /** Breathe at the top under the header, run out in a `giant` tail. */
+      paddingTop: theme.spacing.xxl,
       paddingBottom: theme.spacing.giant,
       gap: theme.layout.sectionGap,
     },
+    /** Header, list and action are one unit; `SectionHeader` adds no margin. */
     section: {
-      gap: theme.spacing.md,
+      gap: theme.layout.itemGap,
     },
   });

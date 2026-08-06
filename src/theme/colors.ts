@@ -101,19 +101,3 @@ export const darkColors: ColorTokens = {
   accent: palette.white,
   onAccent: palette.ink900,
 };
-
-/** Monochrome gradients, used for hero panels and cards. */
-export const gradients = {
-  light: {
-    hero: [palette.white, palette.grey100, palette.grey200] as const,
-    card: [palette.grey50, palette.grey100] as const,
-    fade: ["rgba(255,255,255,0)", palette.white] as const,
-    sheen: ["rgba(255,255,255,0.9)", "rgba(255,255,255,0.2)"] as const,
-  },
-  dark: {
-    hero: [palette.ink700, palette.ink900, palette.black] as const,
-    card: [palette.ink700, palette.ink800] as const,
-    fade: ["rgba(0,0,0,0)", palette.black] as const,
-    sheen: ["rgba(255,255,255,0.10)", "rgba(255,255,255,0.02)"] as const,
-  },
-} as const;

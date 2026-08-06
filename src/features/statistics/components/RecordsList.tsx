@@ -21,7 +21,7 @@ export function RecordsList({ records, emptyTitle, onSelectRecord }: RecordsList
   }
 
   return (
-    <Card variant="surface" radiusKey="lg" style={styles.card}>
+    <Card variant="surface" radiusKey="lg" padded={false} style={styles.card}>
       {records.map((record, index) => (
         <Fragment key={record.id}>
           {index > 0 ? <Divider /> : null}
@@ -38,6 +38,7 @@ export function RecordsList({ records, emptyTitle, onSelectRecord }: RecordsList
               />
             }
             onPress={() => onSelectRecord(record.id)}
+            style={styles.row}
           />
         </Fragment>
       ))}

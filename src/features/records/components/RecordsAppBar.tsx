@@ -1,7 +1,7 @@
 import { Pressable, View } from "react-native";
 import { CalendarBlank, ChartPieSlice, MagnifyingGlass, User } from "phosphor-react-native";
 
-import { AppText, GradientView, IconButton } from "@/components/ui";
+import { AppText, IconButton } from "@/components/ui";
 import { useTheme, useThemedStyles } from "@/theme";
 import { PeriodTitleRow } from "./PeriodTitleRow";
 import { createStyles } from "./RecordsAppBar.styles";
@@ -10,7 +10,7 @@ type RecordsAppBarProps = {
   profileName: string;
   periodLabel: string;
   canShift: boolean;
-  /** `simplifyHomeAppBar`: a plain bar instead of the gradient header. */
+  /** `simplifyHomeAppBar`: a plain bar instead of the raised header panel. */
   simplified: boolean;
   onProfilePress: () => void;
   onShiftBack: () => void;
@@ -44,6 +44,7 @@ export function RecordsAppBar({
       <View style={styles.topRow}>
         <Pressable
           onPress={onProfilePress}
+          hitSlop={theme.layout.hitSlop}
           style={({ pressed }) => [
             styles.profile,
             pressed && { opacity: theme.opacity.pressed },
@@ -56,21 +57,21 @@ export function RecordsAppBar({
         </Pressable>
 
         <View style={styles.actions}>
-          <IconButton variant="surface" onPress={onPeriodPress}>
+          <IconButton variant="plain" onPress={onPeriodPress}>
             <CalendarBlank
               size={theme.iconSize.md}
               color={theme.colors.icon}
               weight="bold"
             />
           </IconButton>
-          <IconButton variant="surface" onPress={onStatisticsPress}>
+          <IconButton variant="plain" onPress={onStatisticsPress}>
             <ChartPieSlice
               size={theme.iconSize.md}
               color={theme.colors.icon}
               weight="bold"
             />
           </IconButton>
-          <IconButton variant="surface" onPress={onSearchPress}>
+          <IconButton variant="plain" onPress={onSearchPress}>
             <MagnifyingGlass
               size={theme.iconSize.md}
               color={theme.colors.icon}
@@ -92,9 +93,5 @@ export function RecordsAppBar({
 
   if (simplified) return <View style={styles.plain}>{content}</View>;
 
-  return (
-    <GradientView preset="hero" direction="vertical" style={styles.hero}>
-      {content}
-    </GradientView>
-  );
+  return <View style={styles.hero}>{content}</View>;
 }

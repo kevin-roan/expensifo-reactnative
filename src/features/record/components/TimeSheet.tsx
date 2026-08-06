@@ -52,7 +52,7 @@ export function TimeSheet({ visible, value, onSelect, onClose }: TimeSheetProps)
       }
     >
       <View style={styles.container}>
-        <AppText variant="amount" align="center">
+        <AppText variant="title" align="center">
           {`${pad(hour)}:${pad(minute)}`}
         </AppText>
 

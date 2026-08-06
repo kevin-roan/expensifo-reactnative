@@ -62,6 +62,8 @@ export function Button({
     <Pressable
       onPress={onPress}
       disabled={disabled || loading}
+      // The `sm` height is 40pt; the slop carries every size past 44.
+      hitSlop={theme.layout.hitSlop}
       style={({ pressed }) => [
         styles.base,
         {

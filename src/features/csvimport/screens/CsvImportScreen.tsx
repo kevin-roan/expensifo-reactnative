@@ -1,12 +1,12 @@
 import { View } from "react-native";
 import { router } from "expo-router";
 
-import { AppText, Button, Screen, ScreenHeader, TextField } from "@/components/ui";
+import { AppText, Button, Screen, TextField } from "@/components/ui";
 import { useThemedStyles } from "@/theme";
 
 import { NoticeBanner } from "../components/NoticeBanner";
-import { StepIndicator } from "../components/StepIndicator";
 import { WizardFooter } from "../components/WizardFooter";
+import { WizardStepHeader } from "../components/WizardStepHeader";
 import { useCsvSource } from "../hooks/useCsvSource";
 import { createStyles } from "./CsvImportScreen.styles";
 
@@ -36,10 +36,7 @@ export function CsvImportScreen() {
         </WizardFooter>
       }
     >
-      <View>
-        <ScreenHeader title="Import from CSV" onBack={() => router.back()} />
-        <StepIndicator step={1} />
-      </View>
+      <WizardStepHeader title="Import from CSV" step={1} onBack={() => router.back()} />
 
       <View style={styles.block}>
         <AppText variant="body" color="textSecondary">

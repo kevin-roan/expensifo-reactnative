@@ -37,6 +37,7 @@ export function WalletsScreen() {
   return (
     <Screen padded={false}>
       <ScreenHeader
+        drawn
         title={tab.showArchived ? "Archived wallets" : "Wallets"}
         style={styles.header}
         onBack={
@@ -57,17 +58,18 @@ export function WalletsScreen() {
         }
       />
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.content, tab.showArchived && styles.contentTop]}
+      >
+        {/* The hero panel is its own tonal step, so it needs no rule under it. */}
         {tab.showArchived ? null : (
-          <>
-            <WalletsBalanceHeader
-              totals={tab.totals}
-              expanded={tab.breakdownOpen}
-              onPressLabel={() => router.push("/wallets/select")}
-              onPressTotal={tab.toggleBreakdown}
-            />
-            <Divider />
-          </>
+          <WalletsBalanceHeader
+            totals={tab.totals}
+            expanded={tab.breakdownOpen}
+            onPressLabel={() => router.push("/wallets/select")}
+            onPressTotal={tab.toggleBreakdown}
+          />
         )}
 
         {tab.items.length === 0 && !tab.loading ? (

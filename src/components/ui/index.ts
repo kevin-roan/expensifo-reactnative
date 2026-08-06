@@ -11,7 +11,6 @@ export { ConfirmSheet } from "./ConfirmSheet";
 export { Divider } from "./Divider";
 export { EmptyState } from "./EmptyState";
 export { FloatingAddButton } from "./FloatingAddButton";
-export { GradientView } from "./GradientView";
 export { IconButton } from "./IconButton";
 export { IconTile } from "./IconTile";
 export { ListRow } from "./ListRow";

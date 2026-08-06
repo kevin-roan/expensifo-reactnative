@@ -2,7 +2,7 @@ import { Pressable, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { CaretRight } from "phosphor-react-native";
 
-import { AppText, Divider } from "@/components/ui";
+import { AmountText, AppText, Divider } from "@/components/ui";
 import { durations } from "@/theme/animations";
 import { useTheme, useThemedStyles } from "@/theme";
 
@@ -28,15 +28,22 @@ export function WalletsBalanceHeader({
   const showBreakdown = expanded && totals.canShowBreakdown;
 
   return (
-    <View style={styles.block}>
-      <Pressable onPress={onPressLabel} style={styles.labelRow}>
+    <View style={styles.hero}>
+      <Pressable
+        onPress={onPressLabel}
+        hitSlop={theme.layout.hitSlop}
+        style={styles.labelRow}
+      >
         <AppText variant="caption" color="textSecondary">
           {totals.label}
         </AppText>
         <CaretRight size={theme.iconSize.xs} color={theme.colors.iconMuted} weight="bold" />
       </Pressable>
 
-      <Pressable onPress={totals.canShowBreakdown ? onPressTotal : undefined}>
+      <Pressable
+        onPress={totals.canShowBreakdown ? onPressTotal : undefined}
+        style={styles.total}
+      >
         {showBreakdown ? (
           <Animated.View entering={FadeIn.duration(durations.base)} style={styles.breakdown}>
             {totals.rows.map((row) => (
@@ -44,7 +51,7 @@ export function WalletsBalanceHeader({
                 <AppText variant="caption" color="textSecondary">
                   {row.label}
                 </AppText>
-                <AppText variant="h2">{row.amountLabel}</AppText>
+                <AmountText value={row.amountLabel} variant="amount" />
               </View>
             ))}
             {totals.convertedLabel ? (
@@ -53,7 +60,7 @@ export function WalletsBalanceHeader({
                 <AppText variant="caption" color="textSecondary">
                   {totals.convertedCaption}
                 </AppText>
-                <AppText variant="h2">{totals.convertedLabel}</AppText>
+                <AmountText value={totals.convertedLabel} variant="amount" />
               </View>
             ) : null}
           </Animated.View>

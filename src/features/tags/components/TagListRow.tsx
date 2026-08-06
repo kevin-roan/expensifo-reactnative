@@ -52,9 +52,11 @@ export function TagListRow({
           {tag.name}
         </AppText>
       </View>
-      <AppText variant="caption" color="textTertiary">
-        {tag.usageLabel}
-      </AppText>
+      <View style={styles.usage}>
+        <AppText variant="caption" color="textTertiary">
+          {tag.usageLabel}
+        </AppText>
+      </View>
     </Pressable>
   );
 }

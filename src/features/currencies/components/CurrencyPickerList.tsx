@@ -66,7 +66,9 @@ export function CurrencyPickerList({
               code={item.code}
               detail={item.note ? `${item.name} · ${item.note}` : item.name}
               symbol={item.symbol}
-              selected={item.code === selectedCode}
+              // Undefined in a picker with nothing ticked, so those rows do not
+              // carry an empty check gutter.
+              selected={selectedCode === undefined ? undefined : item.code === selectedCode}
               onPress={() => onSelect(item.code)}
             />
           </Animated.View>

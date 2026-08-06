@@ -4,8 +4,8 @@ import type { Theme } from "@/theme";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    content: {
-      gap: theme.layout.itemGap,
-      paddingBottom: theme.spacing.giant,
+    /** Title and its progress meter are one unit. */
+    header: {
+      gap: theme.spacing.sm,
     },
   });

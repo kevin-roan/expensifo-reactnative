@@ -1,11 +1,10 @@
 import { useMemo, type ReactElement } from "react";
 import { FlashList } from "@shopify/flash-list";
 
-import { EmptyState } from "@/components/ui";
-
 import type { DayGroupView, RecordRowView } from "../types";
 import { DayGroupHeader } from "./DayGroupHeader";
 import { RecordListItem } from "./RecordListItem";
+import { RecordsPlaceholder } from "./RecordsPlaceholder";
 
 /** The flattened list: a header per day, then that day's records. */
 type ListItem =
@@ -53,15 +52,7 @@ export function RecordsList({
       keyExtractor={(item) => item.key}
       getItemType={(item) => item.kind}
       ListHeaderComponent={header}
-      ListEmptyComponent={
-        loading ? null : (
-          <EmptyState
-            icon="note"
-            title="No entries yet"
-            description="Records you add in this period show up here."
-          />
-        )
-      }
+      ListEmptyComponent={<RecordsPlaceholder loading={loading} />}
       contentContainerStyle={contentContainerStyle}
       showsVerticalScrollIndicator={false}
       renderItem={({ item }) =>

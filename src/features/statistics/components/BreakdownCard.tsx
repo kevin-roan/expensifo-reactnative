@@ -1,5 +1,4 @@
 import { Fragment } from "react";
-import { View } from "react-native";
 
 import { AmountText, Card, Divider, EmptyState, IconTile, ListRow } from "@/components/ui";
 import { useThemedStyles } from "@/theme";
@@ -33,15 +32,14 @@ export function BreakdownCard({
     <Card variant="surface" radiusKey="lg" padded={false} style={styles.card}>
       {viewAll ? (
         <>
-          <View style={styles.viewAll}>
-            <ListRow
-              title={viewAll.label}
-              left={<IconTile name="star" size="sm" shape="squircle" />}
-              right={<AmountText value={viewAll.amountLabel} variant="amountSmall" />}
-              showChevron
-              onPress={viewAll.onPress}
-            />
-          </View>
+          <ListRow
+            title={viewAll.label}
+            left={<IconTile name="star" size="sm" shape="squircle" />}
+            right={<AmountText value={viewAll.amountLabel} variant="amountSmall" />}
+            showChevron
+            onPress={viewAll.onPress}
+            style={styles.row}
+          />
           <Divider />
         </>
       ) : null}

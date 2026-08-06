@@ -7,13 +7,13 @@ export function AppearanceSection() {
   return (
     <SettingGroup title="Appearance">
       <PreferenceOptionRow preference="themeMode" title="Theme style" />
-      <Divider inset />
+      <Divider />
       <PreferenceToggleRow
         preference="colorizeAmounts"
         title="Colorize income and expenses"
         subtitle="Set income and expense amounts apart in lists"
       />
-      <Divider inset />
+      <Divider />
       <PreferenceToggleRow
         preference="simplifyHomeAppBar"
         title="Remove the homepage image"

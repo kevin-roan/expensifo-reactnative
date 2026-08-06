@@ -32,18 +32,24 @@ export function AmountDisplay({
         <View style={styles.signBox}>
           <AppText variant="labelStrong">{sign}</AppText>
         </View>
-        {currencySymbol ? (
-          <AppText variant="h2" color="textSecondary" style={styles.symbol}>
-            {currencySymbol}
+        <View style={styles.figures}>
+          {currencySymbol ? (
+            <AppText variant="h2" color="textSecondary">
+              {currencySymbol}
+            </AppText>
+          ) : null}
+          <AppText
+            variant="amountHero"
+            color={empty ? "textTertiary" : "text"}
+            numberOfLines={1}
+            // A long amount in mono shrinks rather than clipping or wrapping.
+            adjustsFontSizeToFit
+            minimumFontScale={0.5}
+            style={styles.figure}
+          >
+            {empty ? placeholder : text}
           </AppText>
-        ) : null}
-        <AppText
-          variant="amountHero"
-          color={empty ? "textTertiary" : "text"}
-          numberOfLines={1}
-        >
-          {empty ? placeholder : text}
-        </AppText>
+        </View>
         <View style={styles.caret} />
       </View>
       {caption ? (

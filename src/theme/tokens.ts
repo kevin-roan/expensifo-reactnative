@@ -37,6 +37,13 @@ export const layout = {
   itemGap: spacing.md,
   cardPadding: spacing.lg,
   headerHeight: 56,
+  /**
+   * The iOS native stack header's own bar, below the status bar. UIKit fixes it
+   * at 44 for an inline title; `ScreenHeader` reserves exactly this much when it
+   * hands the header over to the native stack, which floats transparently over
+   * the screen and so takes no space of its own.
+   */
+  nativeHeaderHeight: 44,
   tabBarHeight: 64,
   fabSize: 60,
   rowMinHeight: 56,
@@ -46,6 +53,14 @@ export const layout = {
   tile: { sm: 36, md: 44, lg: 56, xl: 64 },
   /** Icon-button edges. */
   iconButton: { sm: 34, md: 42, lg: 52 },
+  /**
+   * Where an inset divider starts: the leading tile's edge plus the row's gap,
+   * so the rule begins exactly where the label does. Pick the step that matches
+   * the row's leading element — `sm` for a 36pt `IconTile`, `md` for a 44pt one.
+   */
+  dividerInset: { sm: 36 + spacing.md, md: 44 + spacing.md },
+  /** Progress track thickness — off the 4pt scale, so it gets its own token. */
+  progressTrackHeight: 6,
   /** Button heights — pill, per DESIGN.md. */
   buttonHeight: { sm: 40, md: 50, lg: 58 },
   /** Text field / search bar height. */
@@ -53,7 +68,20 @@ export const layout = {
   /** Multi-line input minimum height. */
   noteMinHeight: 72,
   /** Chart canvas geometry, so no renderer invents its own pixel default. */
-  chart: { donutSize: 180, donutThickness: 22, barHeight: 200, lineHeight: 220 },
+  chart: {
+    donutSize: 180,
+    donutThickness: 22,
+    barHeight: 200,
+    lineHeight: 220,
+    /**
+     * The y-axis gutter, on the LEFT of every chart. Wide enough for the
+     * longest compact tick with a sign — `-12.5k` — set in the fixed-pitch
+     * mono face. Anything that overlays a plot offsets by exactly this, so it
+     * lives here rather than being read off a tile size that means something
+     * else.
+     */
+    axisGutter: 56,
+  },
   /** Hairline-ish border used where `StyleSheet.hairlineWidth` reads too thin. */
   borderWidth: 1,
   hitSlop: { top: 8, bottom: 8, left: 8, right: 8 },

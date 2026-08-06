@@ -21,7 +21,9 @@ export function SectionHeader({
   const theme = useTheme();
 
   return (
-    <View style={[styles.row, { marginBottom: theme.spacing.md }, style]}>
+    // No trailing margin: the space below a section header belongs to the
+    // parent's `gap`, so hiding the header never leaves a hole behind it.
+    <View style={[styles.row, style]}>
       <AppText variant={variant} color={variant === "overline" ? "textTertiary" : "text"}>
         {title}
       </AppText>

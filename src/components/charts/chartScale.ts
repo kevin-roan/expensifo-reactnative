@@ -9,7 +9,7 @@ export type ValueScale = { min: number; max: number };
 
 const NICE_STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
 
-/** Rounds a raw maximum up to a readable axis maximum. */
+/** Rounds a raw magnitude up to a readable axis bound. */
 export function niceMax(value: number): number {
   if (!Number.isFinite(value) || value <= 0) return 1;
   const magnitude = 10 ** Math.floor(Math.log10(value));
@@ -18,12 +18,24 @@ export function niceMax(value: number): number {
   return step * magnitude;
 }
 
-/** Zero-based scale covering every value, rounded to a nice maximum. */
+/**
+ * The scale covering every value, with zero always inside it.
+ *
+ * Both ends are rounded out independently, so a series that dips below zero —
+ * a cumulative balance, a net month — keeps a truthful baseline instead of
+ * being flattened onto the bottom of the plot. Zero is never squeezed out:
+ * an all-negative series still gets `max: 0`, an all-positive one `min: 0`.
+ */
 export function valueScale(values: number[]): ValueScale {
-  if (values.length === 0) return { min: 0, max: 1 };
-  const max = Math.max(...values);
-  const min = Math.min(...values);
-  return { min: Math.min(0, min), max: niceMax(Math.max(max, 0)) };
+  const finite = values.filter((value) => Number.isFinite(value));
+  if (finite.length === 0) return { min: 0, max: 1 };
+
+  const rawMax = Math.max(...finite);
+  const rawMin = Math.min(...finite);
+  const max = rawMax > 0 ? niceMax(rawMax) : 0;
+  const min = rawMin < 0 ? -niceMax(-rawMin) : 0;
+  // Every value was zero: a flat scale would divide by nothing downstream.
+  return min === 0 && max === 0 ? { min: 0, max: 1 } : { min, max };
 }
 
 /** Maps a value to a y pixel inside a plot of `plotHeight` (0 = top). */
@@ -94,16 +106,29 @@ export function smoothPath(points: ChartPoint[]): string {
   return path;
 }
 
-/** Descending axis labels from the scale maximum down to its minimum. */
-export function axisLabels(scale: ValueScale, count = 5): string[] {
+export type AxisTick = { value: number; label: string };
+
+/**
+ * Descending ticks from the scale maximum down to its minimum.
+ *
+ * The value travels with the label because the label alone is not an identity:
+ * a narrow scale rounds several distinct ticks to the same text, and keying a
+ * list on that text collapses rows that must stay separate.
+ */
+export function axisLabels(scale: ValueScale, count = 5): AxisTick[] {
   const steps = Math.max(2, count);
   const span = scale.max - scale.min;
-  return Array.from({ length: steps }, (_, index) =>
-    formatCompact(scale.max - (span / (steps - 1)) * index),
-  );
+  return Array.from({ length: steps }, (_, index) => {
+    const value = scale.max - (span / (steps - 1)) * index;
+    return { value, label: formatCompact(value) };
+  });
 }
 
-/** Compact numeric label — `1.2k`, `860`. */
+/**
+ * Compact numeric label — `1.2k`, `860`, `-40`. Values under ten keep one
+ * decimal: rounding them to whole numbers is what turns a tick column into a
+ * run of repeated zeroes.
+ */
 export function formatCompact(value: number): string {
   const abs = Math.abs(value);
   if (abs >= 1000) {
@@ -111,7 +136,13 @@ export function formatCompact(value: number): string {
     const text = Number.isInteger(thousands) ? `${thousands}` : thousands.toFixed(1);
     return `${text}k`;
   }
+  if (abs > 0 && abs < 10) return trimZero(value.toFixed(1));
   return `${Math.round(value)}`;
+}
+
+/** `1.0` reads as noise on an axis; `1.5` does not. */
+function trimZero(text: string): string {
+  return text.endsWith(".0") ? text.slice(0, -2) : text;
 }
 
 /**

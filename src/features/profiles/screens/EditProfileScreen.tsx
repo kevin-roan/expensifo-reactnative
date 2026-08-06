@@ -70,21 +70,24 @@ export function EditProfileScreen({ profileId }: EditProfileScreenProps) {
       >
         <View style={styles.preview}>
           <InitialsTile initials={initialsOf(screen.name)} size="xl" variant="inverse" />
+          <AppText variant="title">{screen.name || "New profile"}</AppText>
         </View>
 
-        <TextField
-          label="Name"
-          placeholder="Profile name"
-          value={screen.name}
-          onChangeText={screen.changeName}
-          autoFocus={!screen.isEditing}
-        />
+        <View style={styles.fields}>
+          <TextField
+            label="Name"
+            placeholder="Profile name"
+            value={screen.name}
+            onChangeText={screen.changeName}
+            autoFocus={!screen.isEditing}
+          />
 
-        {screen.error ? (
-          <AppText variant="caption" color="textSecondary">
-            {screen.error}
-          </AppText>
-        ) : null}
+          {screen.error ? (
+            <AppText variant="caption" color="textSecondary">
+              {screen.error}
+            </AppText>
+          ) : null}
+        </View>
       </ScrollView>
     </Screen>
   );

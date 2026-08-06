@@ -10,19 +10,30 @@ export const createStyles = (theme: Theme) =>
       borderRadius: theme.radius.lg,
       overflow: "hidden",
     },
+    /** Header and body rows differ only in fill — never in column geometry. */
     headerRow: {
       flexDirection: "row",
+      height: theme.layout.tile.sm,
       backgroundColor: theme.colors.surfaceAlt,
     },
     bodyRow: {
       flexDirection: "row",
+      height: theme.layout.tile.md,
       backgroundColor: theme.colors.background,
     },
+    /**
+     * One fixed column width for every cell in the table, header included, so
+     * the columns stay in register. Wider content scrolls; it never squashes.
+     */
     cell: {
-      /** Fixed width keeps the columns aligned like a monospace table. */
       width: theme.spacing.giant * 2,
       paddingHorizontal: theme.spacing.md,
-      paddingVertical: theme.spacing.md,
       justifyContent: "center",
+      borderRightWidth: StyleSheet.hairlineWidth,
+      borderRightColor: theme.colors.border,
+    },
+    /** The frame already draws the outer edge. */
+    lastCell: {
+      borderRightWidth: 0,
     },
   });

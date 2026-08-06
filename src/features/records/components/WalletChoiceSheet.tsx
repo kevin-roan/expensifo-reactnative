@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { Check } from "phosphor-react-native";
 
-import { AppText, BottomSheet, Button, EmptyState, ListRow } from "@/components/ui";
+import { AmountText, BottomSheet, Button, EmptyState, ListRow } from "@/components/ui";
 import { useSeedOnOpen } from "@/hooks/useSeededState";
 import { useTheme, useThemedStyles } from "@/theme";
 
@@ -88,24 +88,28 @@ export function WalletChoiceSheet({
               <ListRow
                 key={wallet.id}
                 title={wallet.name}
-                subtitle={multiSelect ? wallet.balanceLabel : undefined}
                 onPress={() => press(wallet.id)}
                 right={
-                  multiSelect ? (
-                    <View style={[styles.check, !selected && styles.checkEmpty]}>
-                      {selected ? (
-                        <Check
-                          size={theme.iconSize.xs}
-                          color={theme.colors.onAccent}
-                          weight="bold"
-                        />
-                      ) : null}
-                    </View>
-                  ) : (
-                    <AppText variant="labelStrong" color="textSecondary">
-                      {wallet.balanceLabel}
-                    </AppText>
-                  )
+                  // Balances are money: mono, and in the same trailing column
+                  // in both modes so the digits stack.
+                  <View style={styles.trailing}>
+                    {multiSelect ? (
+                      <View style={[styles.check, !selected && styles.checkEmpty]}>
+                        {selected ? (
+                          <Check
+                            size={theme.iconSize.xs}
+                            color={theme.colors.onAccent}
+                            weight="bold"
+                          />
+                        ) : null}
+                      </View>
+                    ) : null}
+                    <AmountText
+                      value={wallet.balanceLabel}
+                      variant="amountSmall"
+                      tint={theme.colors.textSecondary}
+                    />
+                  </View>
                 }
               />
             );

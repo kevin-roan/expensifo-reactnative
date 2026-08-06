@@ -6,13 +6,18 @@ export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     fill: { flex: 1 },
     scrim: { flex: 1, backgroundColor: theme.colors.overlay },
+    /**
+     * The one sheet padding: the screen gutter on both edges, and `xxl` between
+     * the grabber and the first control. Every sheet in the app composes this
+     * one, so no sheet adds padding of its own.
+     */
     sheet: {
       backgroundColor: theme.colors.backgroundElevated,
       borderTopLeftRadius: theme.radius.xxl,
       borderTopRightRadius: theme.radius.xxl,
       paddingHorizontal: theme.layout.screenPadding,
-      paddingTop: theme.spacing.md,
-      gap: theme.spacing.lg,
+      paddingTop: theme.spacing.sm,
+      gap: theme.layout.sectionGap,
     },
     grabber: {
       width: theme.spacing.huge,
@@ -21,4 +26,6 @@ export const createStyles = (theme: Theme) =>
       alignSelf: "center",
       backgroundColor: theme.colors.borderStrong,
     },
+    /** Title and its rule are one unit. */
+    header: { gap: theme.spacing.sm },
   });

@@ -33,12 +33,14 @@ export function TagSelectionBar({
         {`${count} selected`}
       </AppText>
 
-      <IconButton variant="surface" disabled={count !== 1} onPress={onRename}>
-        <PencilSimple size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
-      </IconButton>
-      <IconButton variant="surface" onPress={onDelete}>
-        <Trash size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
-      </IconButton>
+      <View style={styles.actions}>
+        <IconButton variant="surface" disabled={count !== 1} onPress={onRename}>
+          <PencilSimple size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+        </IconButton>
+        <IconButton variant="surface" onPress={onDelete}>
+          <Trash size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+        </IconButton>
+      </View>
     </View>
   );
 }

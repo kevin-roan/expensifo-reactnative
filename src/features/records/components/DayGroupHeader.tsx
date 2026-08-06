@@ -20,10 +20,10 @@ export function DayGroupHeader({ group }: DayGroupHeaderProps) {
         {group.dayLabel}
       </AppText>
       <View style={styles.labels}>
-        <AppText variant="labelStrong" color="textSecondary" numberOfLines={1}>
+        <AppText variant="label" color="textSecondary" numberOfLines={1}>
           {group.weekdayLabel}
         </AppText>
-        <AppText variant="caption" color="textTertiary" numberOfLines={1}>
+        <AppText variant="overline" color="textTertiary" numberOfLines={1}>
           {group.monthYearLabel}
         </AppText>
       </View>

@@ -8,7 +8,6 @@ import {
   EmptyState,
   IconButton,
   Screen,
-  ScreenHeader,
   SettingGroup,
 } from "@/components/ui";
 import { useTheme, useThemedStyles } from "@/theme";
@@ -18,8 +17,8 @@ import { MappingFieldRow } from "../components/MappingFieldRow";
 import { MappingSheets } from "../components/MappingSheets";
 import { NoticeBanner } from "../components/NoticeBanner";
 import { SamplePreview } from "../components/SamplePreview";
-import { StepIndicator } from "../components/StepIndicator";
 import { WizardFooter } from "../components/WizardFooter";
+import { WizardStepHeader } from "../components/WizardStepHeader";
 import { useCsvMappingStep } from "../hooks/useCsvMappingStep";
 import { createStyles } from "./CsvMappingScreen.styles";
 
@@ -39,8 +38,8 @@ export function CsvMappingScreen() {
 
   if (!state.ready) {
     return (
-      <Screen>
-        <ScreenHeader title="Map columns" onBack={() => router.back()} />
+      <Screen scroll contentContainerStyle={styles.content}>
+        <WizardStepHeader title="Map columns" step={3} onBack={() => router.back()} />
         <EmptyState
           icon="note"
           title="Nothing to map"
@@ -74,31 +73,29 @@ export function CsvMappingScreen() {
         </WizardFooter>
       }
     >
-      <View>
-        <ScreenHeader
-          title="Map columns"
-          onBack={() => router.back()}
-          right={
-            <>
-              <IconButton variant="surface" onPress={() => state.openSheet("save")}>
-                <FloppyDisk
-                  size={theme.iconSize.md}
-                  color={theme.colors.icon}
-                  weight="regular"
-                />
-              </IconButton>
-              <IconButton variant="surface" onPress={() => state.openSheet("load")}>
-                <FolderOpen
-                  size={theme.iconSize.md}
-                  color={theme.colors.icon}
-                  weight="regular"
-                />
-              </IconButton>
-            </>
-          }
-        />
-        <StepIndicator step={3} />
-      </View>
+      <WizardStepHeader
+        title="Map columns"
+        step={3}
+        onBack={() => router.back()}
+        right={
+          <>
+            <IconButton variant="surface" onPress={() => state.openSheet("save")}>
+              <FloppyDisk
+                size={theme.iconSize.md}
+                color={theme.colors.icon}
+                weight="regular"
+              />
+            </IconButton>
+            <IconButton variant="surface" onPress={() => state.openSheet("load")}>
+              <FolderOpen
+                size={theme.iconSize.md}
+                color={theme.colors.icon}
+                weight="regular"
+              />
+            </IconButton>
+          </>
+        }
+      />
 
       <View style={styles.block}>
         <NoticeBanner messages={INFO} />

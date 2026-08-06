@@ -2,7 +2,13 @@ import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { router } from "expo-router";
 
-import { ConfirmSheet, ListRow, Screen, ScreenHeader, SettingGroup } from "@/components/ui";
+import {
+  ConfirmSheet,
+  Screen,
+  ScreenHeader,
+  SettingGroup,
+  SettingNavRow,
+} from "@/components/ui";
 import { usePreferencesStore } from "@/store/preferences";
 import { useThemedStyles } from "@/theme";
 
@@ -38,7 +44,7 @@ export function CustomizationScreen() {
         <AdditionalSection />
 
         <SettingGroup>
-          <ListRow
+          <SettingNavRow
             title="Restore all the default configurations"
             subtitle="Every setting on this page goes back to its default"
             onPress={() => setResetVisible(true)}

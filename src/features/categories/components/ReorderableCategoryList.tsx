@@ -29,7 +29,11 @@ export function ReorderableCategoryList({
 }: ReorderableCategoryListProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
-  const rowHeight = theme.layout.rowMinHeight + theme.spacing.md;
+  // Must be at least what a `ListRow` with a title AND a caption measures —
+  // its own `md` padding top and bottom around a `bodyStrong` line, an `sm`
+  // gap and a `caption` line. `md` was enough while the row's body gap was a
+  // nudge; at `sm` it is two points short, and the pinned rows would overlap.
+  const rowHeight = theme.layout.rowMinHeight + theme.spacing.lg;
 
   const [order, setOrder] = useState<readonly CategoryRowView[]>(rows);
   const [draggingName, setDraggingName] = useState<string | null>(null);

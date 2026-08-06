@@ -4,8 +4,8 @@ import { useColorScheme } from "react-native";
 import { usePreference, usePreferencesStore } from "@/store/preferences";
 
 import { durations, motion } from "./animations";
-import { darkColors, gradients, lightColors, palette, type ColorTokens } from "./colors";
-import { typography, fontFamily } from "./typography";
+import { darkColors, lightColors, palette, type ColorTokens } from "./colors";
+import { typography, fontFamily, monoFamily } from "./typography";
 import { blur, elevation, iconSize, layout, opacity, radius, spacing } from "./tokens";
 
 export type ThemeMode = "light" | "dark" | "system";
@@ -15,10 +15,10 @@ export type Theme = {
   scheme: Scheme;
   isDark: boolean;
   colors: ColorTokens;
-  gradients: Record<keyof (typeof gradients)["light"], readonly string[]>;
   palette: typeof palette;
   typography: typeof typography;
   fontFamily: typeof fontFamily;
+  monoFamily: typeof monoFamily;
   spacing: typeof spacing;
   radius: typeof radius;
   layout: typeof layout;
@@ -40,10 +40,10 @@ const buildTheme = (scheme: Scheme): Theme => ({
   scheme,
   isDark: scheme === "dark",
   colors: scheme === "dark" ? darkColors : lightColors,
-  gradients: gradients[scheme],
   palette,
   typography,
   fontFamily,
+  monoFamily,
   spacing,
   radius,
   layout,

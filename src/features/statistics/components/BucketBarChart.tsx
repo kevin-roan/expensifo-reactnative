@@ -7,8 +7,6 @@ import type { BucketView } from "../types";
 import { ChartReveal } from "./ChartReveal";
 import { createStyles } from "./BucketBarChart.styles";
 
-const CHART_HEIGHT = 200;
-
 type BucketBarChartProps = {
   buckets: BucketView[];
   /** The selected bucket start, or null. */
@@ -26,7 +24,10 @@ export function BucketBarChart({ buckets, selected, onSelect }: BucketBarChartPr
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
 
-  const plotHeight = Math.max(0, CHART_HEIGHT - theme.spacing.xl);
+  // The canvas height is a layout token, and the renderer reserves `xl` of it
+  // for the x-axis strip — the overlay has to cover the plot, not the axis.
+  const canvasHeight = theme.layout.chart.barHeight;
+  const plotHeight = Math.max(0, canvasHeight - theme.spacing.xl);
   const selectedTime = selected?.getTime() ?? null;
   const signature = buckets.map((bucket) => bucket.key).join("|");
 
@@ -39,12 +40,15 @@ export function BucketBarChart({ buckets, selected, onSelect }: BucketBarChartPr
             incomeValue: bucket.incomeValue,
             expenseValue: bucket.expenseValue,
           }))}
-          height={CHART_HEIGHT}
+          height={canvasHeight}
         />
       </ChartReveal>
 
+      {/* The overlay starts where the plot does, so it clears the renderer's
+          y-axis gutter exactly — the same token the chart sizes it from, or
+          every hit target shifts off its band. */}
       <View
-        style={[styles.overlay, { left: theme.spacing.xxxl, height: plotHeight }]}
+        style={[styles.overlay, { left: theme.layout.chart.axisGutter, height: plotHeight }]}
         pointerEvents="box-none"
       >
         {buckets.map((bucket) => {

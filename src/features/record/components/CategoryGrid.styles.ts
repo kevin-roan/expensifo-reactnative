@@ -4,10 +4,10 @@ import type { Theme } from "@/theme";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    /** One gap token, both axes — a grid with two rhythms reads as a mistake. */
     grid: {
       flexDirection: "row",
       flexWrap: "wrap",
-      rowGap: theme.spacing.xl,
-      columnGap: theme.layout.itemGap,
+      gap: theme.layout.itemGap,
     },
   });

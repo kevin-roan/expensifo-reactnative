@@ -42,6 +42,9 @@ export function DraggableWalletRow({
   const lifted = useSharedValue(0);
 
   const pan = Gesture.Pan()
+    // The handle matches the glyph tile it replaces, which is under 44pt — the
+    // slop, not a wider tile, brings the target up to size (§3 rule 6).
+    .hitSlop({ ...theme.layout.hitSlop })
     .onStart(() => {
       lifted.value = withTiming(1, timings.press);
     })

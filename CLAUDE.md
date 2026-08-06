@@ -27,8 +27,9 @@ Reads go through `useDbQuery(fn, topics, deps)`; writes call
 
 ## Dependencies
 
-Do not add packages. Notably absent, so unavailable: filesystem, document picker,
-clipboard, sharing, crypto, and any date library. Consequences, already decided:
+Do not add packages — nothing that needs a native prebuild, which is every native
+module. Notably absent, so unavailable: filesystem, document picker, clipboard,
+sharing, crypto, and any date library. Consequences, already decided:
 
 - Backups are rows in the `backups` table, not files. No export, share or encryption.
 - CSV import reads pasted text, not a picked file.

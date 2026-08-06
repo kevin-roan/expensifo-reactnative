@@ -1,7 +1,7 @@
 import { View } from "react-native";
 
 import { AppText, ListRow, TextField } from "@/components/ui";
-import { useThemedStyles } from "@/theme";
+import { useTheme, useThemedStyles } from "@/theme";
 import { CurrencySymbolTile } from "./CurrencySymbolTile";
 import { DecimalDigitsField } from "./DecimalDigitsField";
 import { createStyles } from "./RateForm.styles";
@@ -37,6 +37,7 @@ export function RateForm({
   globalDigits,
   onChangeCurrency,
 }: RateFormProps) {
+  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
 
   return (
@@ -51,16 +52,19 @@ export function RateForm({
       />
 
       <View style={styles.section}>
-        <AppText variant="overline" color="textTertiary">
-          Conversion rate
-        </AppText>
-        <AppText variant="body" color="textSecondary">
-          {`1 ${code} = ? ${mainSymbol}${mainCode ? ` (${mainCode})` : ""}`}
-        </AppText>
+        <View style={styles.sectionHeader}>
+          <AppText variant="overline" color="textTertiary">
+            Conversion rate
+          </AppText>
+          <AppText variant="body" color="textSecondary">
+            {`1 ${code} = ? ${mainSymbol}${mainCode ? ` (${mainCode})` : ""}`}
+          </AppText>
+        </View>
         <TextField
           label={`1 ${code} =`}
           value={rateText}
           onChangeText={onChangeRate}
+          style={[theme.typography.amount, styles.rateInput]}
           keyboardType="decimal-pad"
           placeholder="0"
           helperText={error ?? undefined}

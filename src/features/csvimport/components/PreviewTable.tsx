@@ -10,13 +10,15 @@ import { createStyles } from "./PreviewTable.styles";
 type PreviewCellProps = {
   value: string;
   header?: boolean;
+  /** The frame draws the right edge of the final column. */
+  last?: boolean;
 };
 
-function PreviewCell({ value, header = false }: PreviewCellProps) {
+function PreviewCell({ value, header = false, last = false }: PreviewCellProps) {
   const styles = useThemedStyles(createStyles);
 
   return (
-    <View style={styles.cell}>
+    <View style={[styles.cell, last && styles.lastCell]}>
       <AppText
         variant={header ? "overline" : "label"}
         color={header ? "textTertiary" : "text"}
@@ -34,25 +36,34 @@ type PreviewTableProps = {
   rows: readonly CsvRow[];
 };
 
-/** Horizontally scrollable read-only table of the parsed rows. */
+/**
+ * Read-only table of the parsed rows. Header and body share one column
+ * geometry, and a file with more columns than fit scrolls sideways rather
+ * than compressing its cells.
+ */
 export function PreviewTable({ headers, rows }: PreviewTableProps) {
   const styles = useThemedStyles(createStyles);
+  const lastIndex = headers.length - 1;
 
   return (
     <View style={styles.frame}>
       <ScrollView horizontal showsHorizontalScrollIndicator>
         <View>
           <View style={styles.headerRow}>
-            {headers.map((label) => (
-              <PreviewCell key={label} value={label} header />
+            {headers.map((label, index) => (
+              <PreviewCell key={label} value={label} header last={index === lastIndex} />
             ))}
           </View>
           {rows.map((row, index) => (
             <Fragment key={index}>
               <Divider />
               <View style={styles.bodyRow}>
-                {headers.map((header) => (
-                  <PreviewCell key={header} value={row[header] ?? ""} />
+                {headers.map((header, column) => (
+                  <PreviewCell
+                    key={header}
+                    value={row[header] ?? ""}
+                    last={column === lastIndex}
+                  />
                 ))}
               </View>
             </Fragment>

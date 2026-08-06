@@ -46,6 +46,7 @@ export function CategoriesScreen() {
     <Screen padded={false}>
       <View style={styles.header}>
         <ScreenHeader
+          drawn
           title={list.showArchived ? "Archived Categories" : "Categories"}
           onBack={list.showArchived ? () => list.setShowArchived(false) : undefined}
           right={
@@ -71,7 +72,6 @@ export function CategoriesScreen() {
           segments={KIND_SEGMENTS}
           value={list.kind}
           onChange={(key) => list.setKind(key as CategoryKind)}
-          style={styles.segments}
         />
       </View>
 

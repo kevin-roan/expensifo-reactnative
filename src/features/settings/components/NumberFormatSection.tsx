@@ -22,9 +22,9 @@ export function NumberFormatSection() {
   return (
     <SettingGroup title="Number & Formatting">
       <PreferenceOptionRow preference="decimalDigits" title="Decimal digits" />
-      <Divider inset />
+      <Divider />
       <PreferenceOptionRow preference="decimalSeparator" title="Decimal separator" />
-      <Divider inset />
+      <Divider />
       <PreferenceOptionRow
         preference="groupSeparator"
         title="Grouping separator"
@@ -32,7 +32,7 @@ export function NumberFormatSection() {
       />
       {decimalSeparator === "," ? (
         <>
-          <Divider inset />
+          <Divider />
           <PreferenceToggleRow
             preference="overwriteDotWithComma"
             title="Overwrite the key `dot`"
@@ -42,7 +42,7 @@ export function NumberFormatSection() {
       ) : null}
       {decimalSeparator === "." ? (
         <>
-          <Divider inset />
+          <Divider />
           <PreferenceToggleRow
             preference="overwriteCommaWithDot"
             title="Overwrite the key `comma`"
@@ -50,23 +50,23 @@ export function NumberFormatSection() {
           />
         </>
       ) : null}
-      <Divider inset />
+      <Divider />
       <PreferenceToggleRow
         preference="autoDecimalShift"
         title="Auto decimal input"
         subtitle={autoDecimalExample(decimalDigits, decimalSeparator)}
       />
-      <Divider inset />
+      <Divider />
       <PreferenceOptionRow
         preference="currencySymbolPosition"
         title="Currency symbol position"
       />
-      <Divider inset />
+      <Divider />
       <PreferenceOptionRow
         preference="currencySymbolSpacing"
         title="Currency symbol spacing"
       />
-      <Divider inset />
+      <Divider />
       <PreferenceToggleRow
         preference="showCurrencySymbol"
         title="Show currency symbol"

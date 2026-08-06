@@ -6,11 +6,15 @@ export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     header: {
       paddingHorizontal: theme.layout.screenPadding,
-      paddingBottom: theme.spacing.sm,
     },
+    /**
+     * The shared skeleton: invariant gutter, `xxl` under the header, `itemGap`
+     * between the row cards and a `giant` tail that clears the add button.
+     */
     content: {
       flexGrow: 1,
       paddingHorizontal: theme.layout.screenPadding,
+      paddingTop: theme.spacing.xxl,
       paddingBottom: theme.spacing.giant,
       gap: theme.layout.itemGap,
     },

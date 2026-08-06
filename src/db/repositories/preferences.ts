@@ -397,6 +397,17 @@ export const PREFERENCES = {
     ],
   }),
 
+  /* First run */
+  /**
+   * True once the setup flow has been walked. Absent — the fresh-install case —
+   * means "not yet", so the root layout shows onboarding instead of the tabs.
+   */
+  onboardingCompleted: define<boolean>({
+    key: "onboardingCompleted",
+    type: "boolean",
+    fallback: false,
+  }),
+
   /** The profile every scoped query filters by. Empty until one is chosen. */
   activeProfileId: define<string>({
     key: "activeProfileId",
@@ -574,9 +585,26 @@ export async function setPreference<K extends PreferenceKey>(
   invalidate("preferences");
 }
 
-/** Drops every stored row, so all preferences fall back to their defaults. */
+/**
+ * Keys a reset must survive. These are not preferences the user expressed — they
+ * are facts about the install: that first-run setup already happened, and which
+ * profile is open. Dropping them would restart onboarding under a settled user
+ * and tear down their navigation state, which is not what "restore defaults"
+ * offers to do.
+ */
+const RESET_EXEMPT_KEYS = ["onboardingCompleted", "activeProfileId"] as const;
+
+/**
+ * Drops every stored row, so all preferences fall back to their defaults —
+ * except the install facts above, which are preserved.
+ */
 export async function resetAllPreferences(): Promise<void> {
-  await execute("DELETE FROM preferences");
+  const placeholders = RESET_EXEMPT_KEYS.map(() => "?").join(", ");
+  const db = await getDatabase();
+  await db.runAsync(
+    `DELETE FROM preferences WHERE key NOT IN (${placeholders})`,
+    [...RESET_EXEMPT_KEYS],
+  );
   invalidate("preferences");
 }
 

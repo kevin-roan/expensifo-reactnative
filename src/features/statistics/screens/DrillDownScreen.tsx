@@ -76,7 +76,7 @@ export function DrillDownScreen({
       <ScreenHeader title={headerTitle} onBack={() => router.back()} />
 
       {loading ? (
-        <AppText variant="body" color="textSecondary" align="center">
+        <AppText variant="body" color="textSecondary" align="center" style={styles.loading}>
           Loading…
         </AppText>
       ) : mode === "balance" ? (

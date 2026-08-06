@@ -4,13 +4,18 @@ import type { Theme } from "@/theme";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    /**
+     * No horizontal padding: the row sits on the screen gutter, so the icon
+     * tile, the title stack and the amount line up with the day header and the
+     * summary card above them. Vertical padding is the only inter-row space —
+     * a list item never carries a margin.
+     */
     row: {
       flexDirection: "row",
       alignItems: "center",
       minHeight: theme.layout.rowMinHeight,
       gap: theme.spacing.md,
-      paddingVertical: theme.spacing.sm,
-      paddingHorizontal: theme.spacing.sm,
+      paddingVertical: theme.spacing.md,
       borderRadius: theme.radius.md,
     },
     rowSelected: {
@@ -20,9 +25,10 @@ export const createStyles = (theme: Theme) =>
     rowFuture: {
       opacity: theme.opacity.disabled,
     },
+    /** A title and its meta line are one unit: `sm`, as every other row's body. */
     body: {
       flex: 1,
-      gap: theme.spacing.xxs,
+      gap: theme.spacing.sm,
     },
     metaRow: {
       flexDirection: "row",
@@ -33,9 +39,13 @@ export const createStyles = (theme: Theme) =>
       flexDirection: "row",
       flexWrap: "wrap",
       gap: theme.spacing.xs,
-      paddingTop: theme.spacing.xxs,
     },
+    /**
+     * Never shrinks, always right-aligned: with the mono, tabular amount face
+     * this makes the amounts a true column down the whole list.
+     */
     trailing: {
+      flexShrink: 0,
       alignItems: "flex-end",
       gap: theme.spacing.xxs,
     },
@@ -44,9 +54,11 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       gap: theme.spacing.xs,
     },
+    /** Exactly the leading `IconTile size="sm"` it replaces, so the row never
+     * shifts as select mode turns on. */
     check: {
-      width: theme.layout.iconTile,
-      height: theme.layout.iconTile,
+      width: theme.layout.tile.sm,
+      height: theme.layout.tile.sm,
       borderRadius: theme.radius.pill,
       alignItems: "center",
       justifyContent: "center",

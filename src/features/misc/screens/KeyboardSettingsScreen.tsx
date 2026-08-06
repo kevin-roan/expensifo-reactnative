@@ -1,8 +1,15 @@
 import { useMemo } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { router } from "expo-router";
 
-import { AppText, Card, Screen, ScreenHeader, SettingGroup } from "@/components/ui";
+import {
+  AppText,
+  Card,
+  Divider,
+  Screen,
+  ScreenHeader,
+  SettingGroup,
+} from "@/components/ui";
 import { PreferenceOptionRow } from "@/features/settings";
 import { useFormatSettings, usePreferences } from "@/store/preferences";
 import { formatAmount } from "@/lib/format";
@@ -61,55 +68,65 @@ export function KeyboardSettingsScreen() {
   );
 
   return (
-    <Screen scroll contentContainerStyle={styles.content}>
-      <ScreenHeader title="Keyboard Settings" onBack={() => router.back()} />
+    <Screen padded={false}>
+      <View style={styles.header}>
+        <ScreenHeader title="Keyboard Settings" onBack={() => router.back()} />
+      </View>
 
-      <SettingGroup title="Keyboard type">
-        <PreferenceOptionRow
-          preference="amountInputKeyboardType"
-          title="Amount input keyboard type"
-        />
-      </SettingGroup>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.content}
+      >
+        <SettingGroup title="Keyboard type">
+          <PreferenceOptionRow
+            preference="amountInputKeyboardType"
+            title="Amount input keyboard type"
+          />
+        </SettingGroup>
 
-      {inAppSelected ? (
-        <>
-          <SettingGroup title="Appearance">
-            <PreferenceOptionRow
-              preference="inAppKeyboardScale"
-              title="Keyboard size"
-            />
-            <PreferenceOptionRow
-              preference="inAppKeyboardBackgroundColor"
-              title="Background colour"
-            />
-            <PreferenceOptionRow
-              preference="inAppKeyboardButtonColor"
-              title="Button colour"
-            />
-            <PreferenceOptionRow
-              preference="inAppKeyboardTextColor"
-              title="Button text colour"
-            />
-          </SettingGroup>
+        {inAppSelected ? (
+          <>
+            <SettingGroup title="Appearance">
+              <PreferenceOptionRow
+                preference="inAppKeyboardScale"
+                title="Keyboard size"
+              />
+              <Divider />
+              <PreferenceOptionRow
+                preference="inAppKeyboardBackgroundColor"
+                title="Background colour"
+              />
+              <Divider />
+              <PreferenceOptionRow
+                preference="inAppKeyboardButtonColor"
+                title="Button colour"
+              />
+              <Divider />
+              <PreferenceOptionRow
+                preference="inAppKeyboardTextColor"
+                title="Button text colour"
+              />
+            </SettingGroup>
 
-          <Card variant="surface" radiusKey="xl" style={styles.previewCard}>
-            <View style={styles.previewHeading}>
-              <AppText variant="overline" color="textTertiary">
-                Preview
-              </AppText>
-              <AppText variant="amountHero">
-                {formatAmount(PREVIEW_AMOUNT, formatSettings)}
-              </AppText>
-            </View>
+            <Card variant="surface" radiusKey="xl" style={styles.previewCard}>
+              <View style={styles.previewHeading}>
+                <AppText variant="overline" color="textTertiary">
+                  Preview
+                </AppText>
+                <AppText variant="amountLarge">
+                  {formatAmount(PREVIEW_AMOUNT, formatSettings)}
+                </AppText>
+              </View>
 
-            <KeypadPreview
-              keys={keys}
-              operators={KEYPAD_OPERATORS}
-              appearance={appearance}
-            />
-          </Card>
-        </>
-      ) : null}
+              <KeypadPreview
+                keys={keys}
+                operators={KEYPAD_OPERATORS}
+                appearance={appearance}
+              />
+            </Card>
+          </>
+        ) : null}
+      </ScrollView>
     </Screen>
   );
 }

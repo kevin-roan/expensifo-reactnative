@@ -4,12 +4,13 @@ import type { Theme } from "@/theme";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    content: { gap: theme.spacing.lg },
-    formContent: { paddingBottom: theme.spacing.xxl },
+    /** Header to picker/form on `sectionGap`, as on every currency screen. */
+    content: { gap: theme.layout.sectionGap, paddingBottom: theme.spacing.xl },
+    formContent: { paddingBottom: theme.spacing.giant },
     footer: {
       paddingHorizontal: theme.layout.screenPadding,
       paddingTop: theme.spacing.md,
-      paddingBottom: theme.spacing.xxl,
+      paddingBottom: theme.spacing.xl,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.colors.border,
       backgroundColor: theme.colors.background,

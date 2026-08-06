@@ -19,11 +19,15 @@ export function Chip({ label, selected = false, onPress, icon, size = "md", styl
   return (
     <Pressable
       onPress={onPress}
+      // A chip is shorter than 44pt by design; the slop makes the target legal
+      // without inflating the pill.
+      hitSlop={theme.layout.hitSlop}
       style={({ pressed }) => [
         styles.base,
         {
           borderRadius: theme.radius.pill,
           gap: theme.spacing.xs,
+          minHeight: size === "sm" ? theme.layout.iconButton.sm : theme.layout.tile.sm,
           paddingHorizontal: size === "sm" ? theme.spacing.md : theme.spacing.lg,
           paddingVertical: size === "sm" ? theme.spacing.xs : theme.spacing.sm,
           backgroundColor: selected ? theme.colors.accent : theme.colors.surface,

@@ -10,34 +10,34 @@ export function HomepageSection() {
         preference="homepageTimeInterval"
         title="Homepage time interval"
       />
-      <Divider inset />
+      <Divider />
       <PreferenceOptionRow
         preference="homepageMonthStartDay"
         title="Custom starting day of the month"
       />
-      <Divider inset />
+      <Divider />
       <PreferenceOptionRow
         preference="overviewWidgetInterval"
         title="What should the overview widget summarize?"
       />
-      <Divider inset />
+      <Divider />
       <PreferenceOptionRow
         preference="recordNoteVisibleRows"
         title="Show records' notes on the homepage"
       />
-      <Divider inset />
+      <Divider />
       <PreferenceToggleRow
         preference="visualiseTagsInMainPage"
         title="Visualise tags in the main page"
         subtitle="Show or hide tags in the record list"
       />
-      <Divider inset />
+      <Divider />
       <PreferenceToggleRow
         preference="showWalletInRecordList"
         title="Visualise wallet name in the main page"
         subtitle="Show or hide the wallet name in the record list"
       />
-      <Divider inset />
+      <Divider />
       <PreferenceToggleRow
         preference="showFutureRecords"
         title="Show future recurrent records"

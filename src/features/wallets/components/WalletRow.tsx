@@ -13,7 +13,11 @@ type WalletRowProps = {
   onPress?: () => void;
   /** Long-press opens the "predefined for new records" sheet. */
   onLongPress?: () => void;
-  /** Drag affordance, rendered ahead of the glyph while reordering. */
+  /**
+   * Drag affordance. It takes the glyph's slot rather than sitting beside it,
+   * so the leading column keeps its width and neither the name nor the balance
+   * moves when reorder mode turns on.
+   */
   handle?: ReactNode;
 };
 
@@ -28,8 +32,7 @@ export function WalletRow({ wallet, onPress, onLongPress, handle }: WalletRowPro
       onLongPress={onLongPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      {handle}
-      <WalletIcon icon={wallet.icon} iconEmoji={wallet.iconEmoji} />
+      {handle ?? <WalletIcon icon={wallet.icon} iconEmoji={wallet.iconEmoji} />}
       <View style={styles.body}>
         <AppText variant="bodyStrong" numberOfLines={1}>
           {wallet.name}
@@ -40,7 +43,9 @@ export function WalletRow({ wallet, onPress, onLongPress, handle }: WalletRowPro
           </AppText>
         ) : null}
       </View>
-      <AmountText value={wallet.balanceLabel} variant="amount" tint={theme.colors.text} />
+      <View style={styles.amount}>
+        <AmountText value={wallet.balanceLabel} variant="amount" tint={theme.colors.text} />
+      </View>
     </Pressable>
   );
 }

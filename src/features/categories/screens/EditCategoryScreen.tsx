@@ -9,7 +9,6 @@ import {
   IconTile,
   Screen,
   ScreenHeader,
-  SectionHeader,
   TextField,
 } from "@/components/ui";
 import type { CategoryKind } from "@/db/enums";
@@ -38,6 +37,7 @@ export function EditCategoryScreen({ categoryName, kind }: EditCategoryScreenPro
     <Screen
       scroll
       edges={["top", "bottom"]}
+      contentContainerStyle={styles.content}
       footer={
         <View style={styles.footer}>
           <Button
@@ -87,7 +87,7 @@ export function EditCategoryScreen({ categoryName, kind }: EditCategoryScreenPro
 
       <View style={styles.preview}>
         <IconTile name={editor.icon} size="lg" variant="inverse" />
-        <AppText variant="h3" align="center" numberOfLines={1}>
+        <AppText variant="title" align="center" numberOfLines={1}>
           {editor.name.trim() || "New category"}
         </AppText>
       </View>
@@ -103,8 +103,12 @@ export function EditCategoryScreen({ categoryName, kind }: EditCategoryScreenPro
         />
       </View>
 
-      <View style={styles.section}>
-        <SectionHeader title="Icon" variant="title" />
+      <View style={styles.iconSection}>
+        {/* A field label, not a section header — the same treatment the wallet
+            editor's icon picker and every `TextField` label use. */}
+        <AppText variant="label" color="textSecondary">
+          Icon
+        </AppText>
         <IconPickerGrid selected={editor.icon} onSelect={editor.setIcon} />
       </View>
     </Screen>

@@ -50,7 +50,9 @@ export function EditWalletScreen({ id }: EditWalletScreenProps) {
         onBack={() => router.back()}
         right={
           wallet ? (
-            <View style={styles.actions}>
+            // No wrapper: `ScreenHeader` already lays its action slot out as a
+            // row, so the gap between these buttons is the app-wide one.
+            <>
               <IconButton variant="surface" onPress={editor.toggleArchive}>
                 <Archive
                   size={theme.iconSize.md}
@@ -63,7 +65,7 @@ export function EditWalletScreen({ id }: EditWalletScreenProps) {
                   <Trash size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
                 </IconButton>
               ) : null}
-            </View>
+            </>
           ) : undefined
         }
       />
@@ -82,6 +84,8 @@ export function EditWalletScreen({ id }: EditWalletScreenProps) {
           helperText={editor.nameError ? "Please enter the wallet name" : undefined}
         />
         <TextField
+          // A balance is money, so it is typed in the mono face.
+          style={theme.typography.amount}
           label="Balance"
           placeholder="0"
           keyboardType="numbers-and-punctuation"

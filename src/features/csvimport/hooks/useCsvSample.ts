@@ -10,8 +10,12 @@ import type { CsvRow } from "@/lib/csv/parse";
 import { formatAmount, formatDateTime } from "@/lib/format";
 import { useFormatSettings } from "@/store/preferences";
 
-/** A label / value line in one of the two sample tables. */
-export type SamplePair = { label: string; value: string };
+/**
+ * A label / value line in one of the two sample tables. `money` marks the one
+ * line that holds an amount, so it can be set in the mono face while the rest
+ * of the column — titles, dates, tags — stays in the interface face.
+ */
+export type SamplePair = { label: string; value: string; money?: boolean };
 
 const PLACEHOLDER = "—";
 
@@ -38,7 +42,7 @@ function draftPairs(
 
   return [
     { label: CSV_FIELD_LABELS.title, value: mapped(mapping.title, draft.title) },
-    { label: CSV_FIELD_LABELS.value, value: amount },
+    { label: CSV_FIELD_LABELS.value, value: amount, money: true },
     { label: CSV_FIELD_LABELS.datetime, value: dateTime },
     { label: CSV_FIELD_LABELS.category, value: draft.categoryName },
     {

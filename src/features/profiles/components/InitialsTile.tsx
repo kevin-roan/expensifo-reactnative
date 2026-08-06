@@ -7,7 +7,7 @@ import { createStyles } from "./InitialsTile.styles";
 
 type InitialsTileProps = {
   initials: string;
-  size?: "md" | "lg" | "xl";
+  size?: "sm" | "md" | "lg" | "xl";
   variant?: "surface" | "inverse" | "outline";
   style?: ViewStyle;
 };
@@ -22,8 +22,10 @@ export function InitialsTile({
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
 
-  const dimensions = { md: 48, lg: 64, xl: 96 } as const;
-  const variants = { md: "title", lg: "h2", xl: "h1" } as const;
+  // The tile edges are the shared square-tile tokens, so a monogram measures
+  // exactly what an icon tile of the same size does.
+  const dimensions = theme.layout.tile;
+  const variants = { sm: "label", md: "title", lg: "h2", xl: "h1" } as const;
 
   return (
     <View

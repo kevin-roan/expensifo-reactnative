@@ -1,13 +1,13 @@
 import { View } from "react-native";
 import { router } from "expo-router";
 
-import { AppText, Button, EmptyState, Screen, ScreenHeader } from "@/components/ui";
+import { AppText, Button, EmptyState, Screen } from "@/components/ui";
 import { autoMap } from "@/lib/csv/mapping";
 import { useThemedStyles } from "@/theme";
 
 import { PreviewTable } from "../components/PreviewTable";
-import { StepIndicator } from "../components/StepIndicator";
 import { WizardFooter } from "../components/WizardFooter";
+import { WizardStepHeader } from "../components/WizardStepHeader";
 import { useCsvWizardStore } from "../hooks/wizardStore";
 import { createStyles } from "./CsvPreviewScreen.styles";
 
@@ -28,8 +28,8 @@ export function CsvPreviewScreen() {
 
   if (rows.length === 0) {
     return (
-      <Screen>
-        <ScreenHeader title="CSV preview" onBack={() => router.back()} />
+      <Screen scroll contentContainerStyle={styles.content}>
+        <WizardStepHeader title="CSV preview" step={2} onBack={() => router.back()} />
         <EmptyState
           icon="note"
           title="Nothing parsed yet"
@@ -63,10 +63,7 @@ export function CsvPreviewScreen() {
         </WizardFooter>
       }
     >
-      <View>
-        <ScreenHeader title="CSV preview" onBack={() => router.back()} />
-        <StepIndicator step={2} />
-      </View>
+      <WizardStepHeader title="CSV preview" step={2} onBack={() => router.back()} />
 
       <View style={styles.block}>
         <AppText variant="caption" color="textSecondary">

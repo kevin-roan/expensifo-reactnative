@@ -20,7 +20,7 @@ export function TitleField({ value, category, onChange }: TitleFieldProps) {
   const suggestions = useTitleSuggestions(category, value);
 
   return (
-    <View>
+    <View style={styles.field}>
       <TextField
         label={editorCopy.titleLabel}
         placeholder={category?.name ?? editorCopy.titlePlaceholder}

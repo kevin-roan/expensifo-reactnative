@@ -28,7 +28,7 @@ export function SettingsScreen() {
   return (
     <Screen padded={false}>
       <View style={styles.header}>
-        <ScreenHeader title="Settings" />
+        <ScreenHeader drawn title="Settings" />
       </View>
 
       <ScrollView
@@ -102,13 +102,6 @@ export function SettingsScreen() {
             title="Support"
             subtitle="Get help, give feedback, or contribute"
             onPress={() => router.push("/settings/feedback")}
-          />
-          <Divider inset />
-          <SettingNavRow
-            icon="profile"
-            title="Contributors"
-            subtitle="The people who built the app"
-            onPress={() => router.push("/settings/contributors")}
           />
         </SettingGroup>
       </ScrollView>

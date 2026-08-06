@@ -5,7 +5,7 @@ import type { Theme } from "@/theme";
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
     track: {
-      height: theme.spacing.xs + theme.spacing.xxs,
+      height: theme.layout.progressTrackHeight,
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.surfaceSunken,
       overflow: "hidden",

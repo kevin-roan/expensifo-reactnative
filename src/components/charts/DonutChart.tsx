@@ -33,7 +33,13 @@ export function DonutChart({
   const radius = (size - thickness) / 2;
   const circumference = 2 * Math.PI * radius;
   const total = slices.reduce((sum, slice) => sum + Math.max(0, slice.share), 0);
-  const ramp = greyRamp(theme.colors.text, theme.colors.surfaceSunken, slices.length);
+  /**
+   * The ramp stops at `textTertiary`, not at the track colour: walking all the
+   * way to `surfaceSunken` makes the smallest slice — the aggregated "Others"
+   * tail, always drawn last — the same grey as the ring it sits on, so the
+   * chart silently loses its final segment.
+   */
+  const ramp = greyRamp(theme.colors.text, theme.colors.textTertiary, slices.length);
   const gap = slices.length > 1 ? theme.spacing.xxs : 0;
 
   // Each arc starts where its predecessors ended, so the offsets are the
@@ -81,9 +87,16 @@ export function DonutChart({
       </Svg>
 
       {centerLabel || centerCaption ? (
-        <View style={styles.center} pointerEvents="none">
+        <View
+          style={[
+            styles.center,
+            { paddingHorizontal: thickness + theme.spacing.sm },
+          ]}
+          pointerEvents="none"
+        >
           {centerLabel ? (
-            <AppText variant="h3" align="center" numberOfLines={1}>
+            // The centre of the donut is the period total — money, so mono.
+            <AppText variant="amount" align="center" numberOfLines={1}>
               {centerLabel}
             </AppText>
           ) : null}

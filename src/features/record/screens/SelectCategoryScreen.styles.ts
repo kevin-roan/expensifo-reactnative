@@ -7,10 +7,11 @@ export const createStyles = (theme: Theme) =>
     header: {
       paddingHorizontal: theme.layout.screenPadding,
     },
+    /** Breathe at the top under the header, run out at the bottom. */
     content: {
       paddingHorizontal: theme.layout.screenPadding,
-      paddingTop: theme.spacing.md,
+      paddingTop: theme.spacing.xxl,
       paddingBottom: theme.spacing.giant,
-      gap: theme.spacing.xxl,
+      gap: theme.layout.sectionGap,
     },
   });

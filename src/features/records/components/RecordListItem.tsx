@@ -37,7 +37,7 @@ export function RecordListItem({
       ) : null}
     </View>
   ) : (
-    <IconTile name={record.icon} size="md" />
+    <IconTile name={record.icon} size="sm" />
   );
 
   return (

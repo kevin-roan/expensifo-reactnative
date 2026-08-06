@@ -1,12 +1,11 @@
-import { View } from "react-native";
-
-import { DonutChart } from "@/components/charts";
-import { Chip, EmptyState } from "@/components/ui";
+import { DonutChart, greyRamp } from "@/components/charts";
+import { EmptyState } from "@/components/ui";
 import type { PieSlice } from "@/models";
-import { useThemedStyles } from "@/theme";
+import { useTheme } from "@/theme";
 
+import { ChartBlock } from "./ChartBlock";
+import { ChartLegend } from "./ChartLegend";
 import { ChartReveal } from "./ChartReveal";
-import { createStyles } from "./PieChartCard.styles";
 
 type PieChartCardProps = {
   slices: PieSlice[];
@@ -15,36 +14,42 @@ type PieChartCardProps = {
   emptyTitle: string;
 };
 
-/** Donut plus a chip legend of the slices, each carrying its own percentage. */
+/**
+ * Donut plus the shared legend. The swatches walk the same grey ramp the donut
+ * draws its arcs with, so a wedge can be read back to its category, and the
+ * percentages stack in one right-aligned mono column.
+ */
 export function PieChartCard({
   slices,
   centerLabel,
   centerCaption,
   emptyTitle,
 }: PieChartCardProps) {
-  const styles = useThemedStyles(createStyles);
+  const theme = useTheme();
 
   if (slices.length === 0) {
     return <EmptyState icon="chartPie" title={emptyTitle} />;
   }
 
-  return (
-    <View style={styles.root}>
-      <ChartReveal signature={slices.map((slice) => slice.id).join("|")}>
-        <View style={styles.chart}>
-          <DonutChart
-            slices={slices}
-            centerLabel={centerLabel}
-            centerCaption={centerCaption}
-          />
-        </View>
-      </ChartReveal>
+  const ramp = greyRamp(theme.colors.text, theme.colors.surfaceSunken, slices.length);
 
-      <View style={styles.legend}>
-        {slices.map((slice) => (
-          <Chip key={slice.id} label={`${slice.label} · ${slice.percentLabel}`} size="sm" />
-        ))}
-      </View>
-    </View>
+  return (
+    <ChartBlock
+      align="center"
+      legend={
+        <ChartLegend
+          items={slices.map((slice, index) => ({
+            key: slice.id,
+            label: slice.label,
+            valueLabel: slice.percentLabel,
+            tint: ramp[index] ?? theme.colors.text,
+          }))}
+        />
+      }
+    >
+      <ChartReveal signature={slices.map((slice) => slice.id).join("|")}>
+        <DonutChart slices={slices} centerLabel={centerLabel} centerCaption={centerCaption} />
+      </ChartReveal>
+    </ChartBlock>
   );
 }

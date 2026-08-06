@@ -74,7 +74,7 @@ export function StatisticsScreen({ from, to, title }: StatisticsScreenProps) {
       <SegmentedControl segments={TABS} value={tab} onChange={changeTab} />
 
       {loading ? (
-        <AppText variant="body" color="textSecondary" align="center">
+        <AppText variant="body" color="textSecondary" align="center" style={styles.loading}>
           Loading…
         </AppText>
       ) : tab === "balance" ? (
