@@ -16,6 +16,7 @@ export const createStyles = (theme: Theme) =>
     cell: {
       flex: 1,
       borderRadius: theme.radius.xs,
+      borderCurve: theme.borderCurve,
     },
     cellSelected: {
       backgroundColor: theme.colors.surfaceSunken,

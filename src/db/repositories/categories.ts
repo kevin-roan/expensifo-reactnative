@@ -193,12 +193,10 @@ export async function updateCategory(
       // `records.value` is DERIVED from the category kind, so retyping a
       // category has to re-derive the sign of every record filed under it —
       // otherwise an expense turned into income keeps a negative value and
-      // every total and wallet balance reads it the wrong way round. A
-      // transfer always leaves its source wallet, so it stays negative.
+      // every total reads it the wrong way round.
       await db.runAsync(
         `UPDATE records
             SET value = CASE
-                          WHEN transfer_wallet_id IS NOT NULL THEN -ABS(value)
                           WHEN ? = ${CategoryTypeValue.income} THEN ABS(value)
                           ELSE -ABS(value)
                         END

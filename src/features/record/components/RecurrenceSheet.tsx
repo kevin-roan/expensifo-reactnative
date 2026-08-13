@@ -2,7 +2,7 @@ import { View } from "react-native";
 import { Check } from "phosphor-react-native";
 
 import { BottomSheet, Divider, ListRow } from "@/components/ui";
-import { RecurrentPeriodValue, type RecurrentPeriod } from "@/db/enums";
+import type { RecurrentPeriod } from "@/db/enums";
 import { periodLabel } from "@/lib/recurrence";
 import { useTheme } from "@/theme";
 
@@ -16,7 +16,18 @@ type RecurrenceSheetProps = {
   onClose: () => void;
 };
 
-const PERIODS = Object.keys(RecurrentPeriodValue) as RecurrentPeriod[];
+/** The reference's dropdown order, shortest interval first, Custom last. */
+const PERIODS: readonly RecurrentPeriod[] = [
+  "everyDay",
+  "everyWeek",
+  "everyTwoWeeks",
+  "everyFourWeeks",
+  "everyMonth",
+  "everyThreeMonths",
+  "everyFourMonths",
+  "everyYear",
+  "custom",
+];
 
 /** The repeat-period chooser, ending in the custom-interval escape hatch. */
 export function RecurrenceSheet({

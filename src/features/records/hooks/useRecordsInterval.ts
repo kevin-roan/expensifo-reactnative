@@ -17,7 +17,6 @@ import {
   type FirstDayOfWeekPreference,
 } from "@/lib/format";
 import { useFormatSettings, usePreference } from "@/store/preferences";
-import { useActiveProfileId } from "@/store/session";
 
 /** The four periods the `homepageTimeInterval` preference selects between. */
 export type IntervalMode = "month" | "year" | "all" | "week";
@@ -44,14 +43,15 @@ function intervalFor(
   monthStartDay: number,
   firstDayOfWeek: FirstDayOfWeekPreference,
   firstRecord: Date | null,
+  locale?: string,
 ): DateInterval {
   switch (mode) {
     case "year":
       return { from: startOfYear(reference), to: endOfYear(reference) };
     case "week":
       return {
-        from: startOfWeek(reference, firstDayOfWeek),
-        to: endOfWeek(reference, firstDayOfWeek),
+        from: startOfWeek(reference, firstDayOfWeek, locale),
+        to: endOfWeek(reference, firstDayOfWeek, locale),
       };
     case "all":
       return { from: firstRecord ?? startOfYear(reference), to: endOfDay(reference) };
@@ -84,7 +84,6 @@ function shiftedReference(
  */
 export function useRecordsInterval(): RecordsInterval {
   const settings = useFormatSettings();
-  const profileId = useActiveProfileId();
   const modeIndex = usePreference("homepageTimeInterval");
   const monthStartDay = usePreference("homepageMonthStartDay");
   const [custom, setCustom] = useState<DateInterval | null>(null);
@@ -92,11 +91,7 @@ export function useRecordsInterval(): RecordsInterval {
   const mode = MODES[modeIndex] ?? "month";
   const firstDayOfWeek = settings.firstDayOfWeek;
 
-  const { data: firstRecord } = useDbQuery(
-    () => (profileId === null ? Promise.resolve(null) : getFirstRecordDate(profileId)),
-    ["records"],
-    [profileId],
-  );
+  const { data: firstRecord } = useDbQuery(getFirstRecordDate, ["records"], []);
 
   // Compared by instant, not identity: a refetch returning the same first
   // record must not rebuild the interval and thrash the query behind it.
@@ -111,8 +106,9 @@ export function useRecordsInterval(): RecordsInterval {
         monthStartDay,
         firstDayOfWeek,
         firstRecordTime === null ? null : new Date(firstRecordTime),
+        settings.locale,
       ),
-    [mode, monthStartDay, firstDayOfWeek, firstRecordTime],
+    [mode, monthStartDay, firstDayOfWeek, firstRecordTime, settings.locale],
   );
 
   const interval = custom ?? fallback;
@@ -137,10 +133,10 @@ export function useRecordsInterval(): RecordsInterval {
       setCustom((current) => {
         const base = current?.from ?? new Date();
         const reference = shiftedReference(mode, base, steps, monthStartDay);
-        return intervalFor(mode, reference, monthStartDay, firstDayOfWeek, null);
+        return intervalFor(mode, reference, monthStartDay, firstDayOfWeek, null, settings.locale);
       });
     },
-    [mode, monthStartDay, firstDayOfWeek],
+    [mode, monthStartDay, firstDayOfWeek, settings.locale],
   );
 
   return {

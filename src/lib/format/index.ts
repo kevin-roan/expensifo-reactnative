@@ -7,20 +7,15 @@
 
 export type {
   AmountFormatOptions,
-  CurrencySymbolPosition,
-  CurrencySymbolSpacing,
   DateFormatPreference,
   FirstDayOfWeekPreference,
   FormatSettings,
   SignedAmountOptions,
 } from "./money";
 export {
-  currencySymbolFor,
   DEFAULT_FORMAT_SETTINGS,
   formatAmount,
-  formatCurrency,
   formatSignedAmount,
-  insertCurrencySymbol,
   resolveDecimalDigits,
 } from "./money";
 

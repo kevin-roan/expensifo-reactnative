@@ -4,12 +4,13 @@ import type { Theme } from "@/theme";
 
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    /** The readout and the two pickers are sibling blocks of the sheet. */
     container: {
-      gap: theme.spacing.sm,
+      gap: theme.layout.itemGap,
     },
-    chips: {
+    /** Hour beside minute, each taking half the sheet's width. */
+    wheels: {
       flexDirection: "row",
-      gap: theme.spacing.xs,
-      paddingVertical: theme.spacing.xs,
+      gap: theme.spacing.md,
     },
   });

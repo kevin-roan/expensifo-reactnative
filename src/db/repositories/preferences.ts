@@ -11,9 +11,12 @@
  * default", which lets a locale change take effect without a migration.
  */
 
-import { getDatabase, execute, queryAll } from "../client";
+import { getDatabase, queryAll } from "../client";
 import { invalidate } from "../events";
 import { localeSeparators as readLocaleSeparators } from "@/lib/intl";
+// The skin catalogue, not the provider — `@/theme` pulls in the store, which
+// reads this file back.
+import { THEME_SKINS } from "@/theme/colors";
 
 export type PreferenceScalar = boolean | number | string;
 
@@ -91,6 +94,37 @@ export function groupSeparatorOptions(
   return [...options, { value: current, label: current }];
 }
 
+/**
+ * The languages the reference's dropdown offers, labelled in each language's
+ * own name, with "System" deferring to the device locale.
+ */
+export const LANGUAGE_OPTIONS: readonly PreferenceOption<string>[] = [
+  { value: "system", label: "System" },
+  { value: "ar-SA", label: "Arabic (Saudi Arabia)" },
+  { value: "ca", label: "Catalan" },
+  { value: "da", label: "Dansk" },
+  { value: "de", label: "Deutsch" },
+  { value: "en-US", label: "English (US)" },
+  { value: "en-GB", label: "English (UK)" },
+  { value: "es", label: "Español" },
+  { value: "fr", label: "Français" },
+  { value: "hr", label: "hrvatski (Hrvatska)" },
+  { value: "it", label: "Italiano" },
+  { value: "ja", label: "日本語" },
+  { value: "el", label: "Ελληνικά" },
+  { value: "or-IN", label: "ଓଡ଼ିଆ (ଭାରତ)" },
+  { value: "pl", label: "polski (Polska)" },
+  { value: "pt-BR", label: "Português (Brazil)" },
+  { value: "pt-PT", label: "Português (Portugal)" },
+  { value: "ru", label: "Pусский язык" },
+  { value: "tr", label: "Türkçe" },
+  { value: "ta-IN", label: "தமிழ் (இந்தியா)" },
+  { value: "uk-UA", label: "Україна" },
+  { value: "vec-IT", label: "Veneto" },
+  { value: "zh-CN", label: "简化字" },
+  { value: "hy", label: "Հայերեն" },
+];
+
 /* -------------------------------------------------------------------------- */
 /* The catalogue                                                               */
 /* -------------------------------------------------------------------------- */
@@ -105,6 +139,38 @@ export const PREFERENCES = {
       { value: 0, label: "System" },
       { value: 1, label: "Light" },
       { value: 2, label: "Dark" },
+    ],
+  }),
+  /**
+   * The reference's "Colors" dropdown. Each index selects a theme skin: the
+   * monochrome tones the product ships with, then the colours — options are
+   * read straight off `THEME_SKINS` so the two lists cannot drift.
+   */
+  themeColor: define<number>({
+    key: "themeColor",
+    type: "number",
+    fallback: 0,
+    options: THEME_SKINS.map((skin, index) => ({ value: index, label: skin.label })),
+  }),
+  /** Interface font — only the two vendored families exist. */
+  appFont: define<number>({
+    key: "appFont",
+    type: "number",
+    fallback: 0,
+    options: [
+      { value: 0, label: "Inter" },
+      { value: 1, label: "JetBrains Mono" },
+    ],
+  }),
+  /** Motion level, applied to every duration token — see `MOTION_LEVELS`. */
+  animationLevel: define<number>({
+    key: "animationLevel",
+    type: "number",
+    fallback: 0,
+    options: [
+      { value: 0, label: "Full" },
+      { value: 1, label: "Reduced" },
+      { value: 2, label: "Off" },
     ],
   }),
   colorizeAmounts: define<boolean>({
@@ -153,36 +219,17 @@ export const PREFERENCES = {
     fallback: false,
   }),
 
-  /* Currency */
-  currencySymbolPosition: define<number>({
-    key: "currencySymbolPosition",
-    type: "number",
-    fallback: 0,
-    options: [
-      { value: 0, label: "Default" },
-      { value: 1, label: "Left" },
-      { value: 2, label: "Right" },
-    ],
-  }),
-  currencySymbolSpacing: define<number>({
-    key: "currencySymbolSpacing",
-    type: "number",
-    fallback: 0,
-    options: [
-      { value: 0, label: "With space" },
-      { value: 1, label: "Without space" },
-    ],
-  }),
-  showCurrencySymbol: define<boolean>({
-    key: "showCurrencySymbol",
-    type: "boolean",
-    fallback: true,
-  }),
-  /** Main currency, as an ISO code. Empty means "not chosen yet". */
-  defaultCurrency: define<string>({
-    key: "defaultCurrency",
+  /* Localization */
+  /**
+   * The Intl locale, as a BCP-47 tag ("system" defers to the device). Labels
+   * and tags mirror the reference's language dropdown. Only Intl output —
+   * dates, month names, separators — follows it; UI copy stays English.
+   */
+  language: define<string>({
+    key: "languageLocale",
     type: "string",
-    fallback: "",
+    fallback: "system",
+    options: LANGUAGE_OPTIONS,
   }),
 
   /* Dates */
@@ -257,11 +304,6 @@ export const PREFERENCES = {
     type: "boolean",
     fallback: true,
   }),
-  showWalletInRecordList: define<boolean>({
-    key: "showWalletInRecordList",
-    type: "boolean",
-    fallback: false,
-  }),
   showFutureRecords: define<boolean>({
     key: "showFutureRecords",
     type: "boolean",
@@ -286,11 +328,6 @@ export const PREFERENCES = {
   }),
 
   /* Record entry */
-  restoreAmountOnDelete: define<boolean>({
-    key: "restoreAmountOnDelete",
-    type: "boolean",
-    fallback: true,
-  }),
   recordNameSuggestions: define<boolean>({
     key: "enableRecordNameSuggestions",
     type: "boolean",
@@ -317,9 +354,9 @@ export const PREFERENCES = {
     ],
   }),
   /**
-   * The in-app keypad's three appearance choices. The reference offers tinted
-   * options here; the palette is monochrome, so each index resolves to a shade
-   * rather than a hue.
+   * The in-app keypad's three appearance choices. These are the keypad's own
+   * shades, not the theme's, so they hold whichever skin is in force — only
+   * "Default" follows the theme.
    */
   inAppKeyboardBackgroundColor: define<number>({
     key: "inAppKeyboardBackgroundColorIndex",
@@ -384,35 +421,6 @@ export const PREFERENCES = {
       { value: 2, label: "Most used" },
       { value: 3, label: "Alphabetical" },
     ],
-  }),
-  walletListSortOption: define<number>({
-    key: "defaultWalletListSortOption",
-    type: "number",
-    fallback: 0,
-    options: [
-      { value: 0, label: "Custom order" },
-      { value: 1, label: "Name" },
-      { value: 2, label: "Balance, lowest first" },
-      { value: 3, label: "Balance, highest first" },
-    ],
-  }),
-
-  /* First run */
-  /**
-   * True once the setup flow has been walked. Absent — the fresh-install case —
-   * means "not yet", so the root layout shows onboarding instead of the tabs.
-   */
-  onboardingCompleted: define<boolean>({
-    key: "onboardingCompleted",
-    type: "boolean",
-    fallback: false,
-  }),
-
-  /** The profile every scoped query filters by. Empty until one is chosen. */
-  activeProfileId: define<string>({
-    key: "activeProfileId",
-    type: "string",
-    fallback: "",
   }),
 } as const;
 
@@ -585,69 +593,9 @@ export async function setPreference<K extends PreferenceKey>(
   invalidate("preferences");
 }
 
-/**
- * Keys a reset must survive. These are not preferences the user expressed — they
- * are facts about the install: that first-run setup already happened, and which
- * profile is open. Dropping them would restart onboarding under a settled user
- * and tear down their navigation state, which is not what "restore defaults"
- * offers to do.
- */
-const RESET_EXEMPT_KEYS = ["onboardingCompleted", "activeProfileId"] as const;
-
-/**
- * Drops every stored row, so all preferences fall back to their defaults —
- * except the install facts above, which are preserved.
- */
+/** Drops every stored row, so all preferences fall back to their defaults. */
 export async function resetAllPreferences(): Promise<void> {
-  const placeholders = RESET_EXEMPT_KEYS.map(() => "?").join(", ");
   const db = await getDatabase();
-  await db.runAsync(
-    `DELETE FROM preferences WHERE key NOT IN (${placeholders})`,
-    [...RESET_EXEMPT_KEYS],
-  );
-  invalidate("preferences");
-}
-
-/* -------------------------------------------------------------------------- */
-/* Per-profile wallet filters                                                  */
-/* -------------------------------------------------------------------------- */
-
-export type WalletFilterScope = "home" | "wallets";
-
-const walletFilterKey = (scope: WalletFilterScope, profileId: number): string =>
-  scope === "home"
-    ? `homePageWalletFilter_${profileId}`
-    : `walletsTabWalletFilter_${profileId}`;
-
-/**
- * Wallet ids the given screen is filtered to, for one profile. An empty array
- * means no filter — every wallet is included.
- */
-export async function getWalletFilter(
-  scope: WalletFilterScope,
-  profileId: number,
-): Promise<number[]> {
-  const raw = await readRow(walletFilterKey(scope, profileId));
-  if (!raw) return [];
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.map(Number).filter((id) => Number.isFinite(id));
-  } catch {
-    return [];
-  }
-}
-
-export async function setWalletFilter(
-  scope: WalletFilterScope,
-  profileId: number,
-  ids: readonly number[],
-): Promise<void> {
-  const storageKey = walletFilterKey(scope, profileId);
-  if (ids.length === 0) {
-    await execute("DELETE FROM preferences WHERE key = ?", [storageKey]);
-  } else {
-    await execute(UPSERT, [storageKey, JSON.stringify([...ids])]);
-  }
+  await db.runAsync("DELETE FROM preferences", []);
   invalidate("preferences");
 }

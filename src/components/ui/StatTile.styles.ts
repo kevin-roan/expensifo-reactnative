@@ -11,6 +11,7 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing.md,
       padding: theme.layout.cardPadding,
       borderRadius: theme.radius.md,
+      borderCurve: theme.borderCurve,
       borderColor: theme.colors.border,
     },
     surface: { backgroundColor: theme.colors.surface },

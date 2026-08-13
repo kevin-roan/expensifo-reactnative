@@ -40,12 +40,12 @@ export function BreakdownCard({
             onPress={viewAll.onPress}
             style={styles.row}
           />
-          <Divider />
+          {rows.length > 0 ? <Divider /> : null}
         </>
       ) : null}
 
       {rows.length === 0 ? (
-        <EmptyState icon="note" title={emptyTitle} />
+        viewAll ? null : <EmptyState icon="note" title={emptyTitle} />
       ) : (
         rows.map((row, index) => (
           <Fragment key={row.key}>

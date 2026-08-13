@@ -15,7 +15,7 @@ import { createStyles } from "./RecurringScreen.styles";
 export function RecurringScreen() {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
-  const { groups, loading, openPattern, confirmDelete } = useRecurringScreen();
+  const { groups, loading, openPattern } = useRecurringScreen();
 
   return (
     <Screen padded={false}>
@@ -47,11 +47,7 @@ export function RecurringScreen() {
                 {group.rows.map((row, rowIndex) => (
                   <Fragment key={row.id}>
                     {rowIndex > 0 ? <Divider inset /> : null}
-                    <RecurringPatternRow
-                      row={row}
-                      onPress={() => openPattern(row.id)}
-                      onDelete={() => confirmDelete(row)}
-                    />
+                    <RecurringPatternRow row={row} onPress={() => openPattern(row.id)} />
                   </Fragment>
                 ))}
               </View>

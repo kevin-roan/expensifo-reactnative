@@ -6,7 +6,6 @@ import {
   CSV_REQUIRED_FIELDS,
   CSV_TARGET_FIELDS,
   hasRequiredMapping,
-  setMappedColumn,
   type CsvMapping,
   type CsvTargetField,
 } from "@/lib/csv/mapping";
@@ -85,8 +84,10 @@ export function useCsvMappingStep(): CsvMappingStepState {
 
   const chooseColumn = useCallback(
     (column: string | null) => {
+      // The same column may feed several fields — choosing it here must not
+      // steal it from another field, exactly as the reference's dropdowns.
       if (editingField !== null) {
-        setMapping(setMappedColumn(mapping, editingField, column));
+        setMapping({ ...mapping, [editingField]: column });
       }
       closeSheet();
     },
@@ -125,6 +126,8 @@ export function useCsvMappingStep(): CsvMappingStepState {
     applySaved,
     sample,
     savedMappings,
-    goToSummary: () => router.push("/settings/csv-import/summary"),
+    // The reference replaces the mapping screen with the summary, so backing
+    // out of the summary returns to the preview, not the mapping.
+    goToSummary: () => router.replace("/settings/csv-import/summary"),
   };
 }

@@ -3,6 +3,7 @@ import { Check } from "phosphor-react-native";
 
 import { useTheme, useThemedStyles } from "@/theme";
 import { BottomSheet } from "./BottomSheet";
+import { ColorSwatch } from "./ColorSwatch";
 import { Divider } from "./Divider";
 import { ListRow } from "./ListRow";
 import { createStyles } from "./OptionSheet.styles";
@@ -11,6 +12,8 @@ export type OptionSheetItem<T> = {
   value: T;
   label: string;
   description?: string;
+  /** Leading swatch, when the choice IS a colour — the theme picker's rows. */
+  swatch?: string;
 };
 
 type OptionSheetProps<T> = {
@@ -47,6 +50,7 @@ export function OptionSheet<T extends string | number | boolean>({
             <ListRow
               title={option.label}
               subtitle={option.description}
+              left={option.swatch ? <ColorSwatch color={option.swatch} size="sm" /> : undefined}
               onPress={() => onSelect(option.value)}
               right={
                 option.value === selected ? (

@@ -18,7 +18,7 @@ export type BackupResult = { title: string; body: string };
 const plural = (count: number, one: string, many: string): string =>
   `${count} ${count === 1 ? one : many}`;
 
-/** Joins the non-empty buckets: "12 records, 2 wallets and 3 categories". */
+/** Joins the non-empty buckets: "12 records and 3 categories". */
 function joinParts(parts: string[]): string {
   if (parts.length === 1) return parts[0];
   return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
@@ -28,7 +28,6 @@ function joinParts(parts: string[]): string {
 function describeRestore(summary: RestoreSummary): string {
   const parts = [
     summary.recordsAdded > 0 ? plural(summary.recordsAdded, "record", "records") : null,
-    summary.walletsAdded > 0 ? plural(summary.walletsAdded, "wallet", "wallets") : null,
     summary.categoriesAdded > 0
       ? plural(summary.categoriesAdded, "category", "categories")
       : null,

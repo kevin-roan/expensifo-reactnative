@@ -1,24 +1,18 @@
 /**
- * Money formatting.
+ * Amount formatting.
  *
  * Pure functions: value + settings in, display string out. No persistence,
  * no React, no side effects.
  *
- * The rule everywhere: format the NUMBER first (with the user's decimal and
- * group separators), then INSERT the currency symbol according to the user's
- * position/spacing preference.
+ * Amounts are plain numbers: the app carries no currency, so a formatted
+ * amount is the digits with the user's decimal and group separators and
+ * nothing else.
  *
  * Number formatting goes through `src/lib/intl`, never `Intl.formatToParts` —
  * Hermes does not implement it.
  */
 
-import { currencySymbol, groupNumber } from "@/lib/intl";
-
-/** Where the currency symbol sits relative to the digits. */
-export type CurrencySymbolPosition = "locale" | "left" | "right";
-
-/** Whether a space separates the symbol from the digits. */
-export type CurrencySymbolSpacing = "space" | "none";
+import { groupNumber } from "@/lib/intl";
 
 /**
  * Date pattern preference. `"system"` defers to the runtime locale; every other
@@ -49,16 +43,8 @@ export type FormatSettings = {
   groupSeparator: string;
   /** Global fraction-digit count (0–8). */
   decimalDigits: number;
-  /** When false, amounts render without any currency symbol. */
-  showCurrencySymbol: boolean;
-  currencySymbolPosition: CurrencySymbolPosition;
-  currencySymbolSpacing: CurrencySymbolSpacing;
   dateFormat: DateFormatPreference;
   firstDayOfWeek: FirstDayOfWeekPreference;
-  /** ISO code of the main currency, or null when the user set none. */
-  mainCurrency: string | null;
-  /** Per-currency fraction-digit overrides, keyed by ISO code. */
-  currencyDecimalDigits?: Record<string, number>;
   /** BCP-47 tag used for locale-dependent rendering; defaults to the runtime locale. */
   locale?: string;
 };
@@ -68,42 +54,28 @@ export const DEFAULT_FORMAT_SETTINGS: FormatSettings = {
   decimalSeparator: ".",
   groupSeparator: ",",
   decimalDigits: 2,
-  showCurrencySymbol: true,
-  currencySymbolPosition: "locale",
-  currencySymbolSpacing: "space",
   dateFormat: "system",
   firstDayOfWeek: "system",
-  mainCurrency: null,
 };
 
 /** Options accepted by every amount formatter. */
 export type AmountFormatOptions = {
-  /** Explicit fraction-digit count; wins over every other source. */
+  /** Explicit fraction-digit count; wins over the global preference. */
   decimalDigits?: number;
-  /** Currency whose per-currency digit override should apply. */
-  currencyCode?: string;
   /** Set false to suppress group separators (input fields, CSV output). */
   grouping?: boolean;
 };
 
 /**
- * Resolves the effective fraction-digit count.
- *
- * Priority: explicit override → per-currency override → global preference.
- * Centralised so display, rounding and input all agree on one number.
+ * Resolves the effective fraction-digit count: the explicit override when one
+ * is given, otherwise the global preference. Centralised so display, rounding
+ * and input all agree on one number.
  */
 export function resolveDecimalDigits(
   settings: FormatSettings,
   override?: number,
-  currencyCode?: string | null,
 ): number {
   if (override !== undefined && override !== null) return clampDigits(override);
-  if (currencyCode) {
-    const perCurrency = settings.currencyDecimalDigits?.[currencyCode];
-    if (perCurrency !== undefined && perCurrency !== null) {
-      return clampDigits(perCurrency);
-    }
-  }
   return clampDigits(settings.decimalDigits);
 }
 
@@ -124,7 +96,7 @@ export function formatAmount(
   settings: FormatSettings,
   opts: AmountFormatOptions = {},
 ): string {
-  const digits = resolveDecimalDigits(settings, opts.decimalDigits, opts.currencyCode);
+  const digits = resolveDecimalDigits(settings, opts.decimalDigits);
   const safeValue = Number.isFinite(value) ? value : 0;
   const grouping = opts.grouping === false ? false : settings.groupSeparator !== "";
 
@@ -136,28 +108,8 @@ export function formatAmount(
   );
 }
 
-/**
- * Formats a number and attaches the currency symbol.
- *
- * Fraction digits resolve through {@link resolveDecimalDigits} with
- * `currencyCode` in play, then {@link insertCurrencySymbol} places the symbol.
- */
-export function formatCurrency(
-  value: number,
-  currencyCode: string | null | undefined,
-  settings: FormatSettings,
-  opts: AmountFormatOptions = {},
-): string {
-  const code = currencyCode ?? opts.currencyCode ?? null;
-  const formatted = formatAmount(value, settings, { ...opts, currencyCode: code ?? undefined });
-  if (!code) return formatted;
-  return insertCurrencySymbol(formatted, currencySymbolFor(code), settings);
-}
-
 /** Options for {@link formatSignedAmount}. */
 export type SignedAmountOptions = AmountFormatOptions & {
-  /** Attach the symbol for this currency. */
-  currencyCode?: string;
   /** Render a `+` for zero as well; by default zero carries no sign. */
   signZero?: boolean;
 };
@@ -173,54 +125,9 @@ export function formatSignedAmount(
   opts: SignedAmountOptions = {},
 ): string {
   const safeValue = Number.isFinite(value) ? value : 0;
-  const body = opts.currencyCode
-    ? formatCurrency(Math.abs(safeValue), opts.currencyCode, settings, opts)
-    : formatAmount(Math.abs(safeValue), settings, opts);
+  const body = formatAmount(Math.abs(safeValue), settings, opts);
 
   if (safeValue < 0) return `−${body}`;
   if (safeValue > 0 || opts.signZero) return `+${body}`;
   return body;
 }
-
-/**
- * Inserts `symbol` into an already-formatted number string.
- *
- * Honours `showCurrencySymbol`, skips insertion when the string already starts
- * or ends with the symbol, and applies the configured position and spacing
- * (`"locale"` falls back to a leading symbol, as the reference does).
- */
-export function insertCurrencySymbol(
-  formattedValue: string,
-  symbol: string,
-  settings: FormatSettings,
-): string {
-  if (!settings.showCurrencySymbol) return formattedValue;
-  if (!symbol || !formattedValue) return formattedValue;
-  if (formattedValue.startsWith(symbol) || formattedValue.endsWith(symbol)) {
-    return formattedValue;
-  }
-
-  const space = settings.currencySymbolSpacing === "space" ? " " : "";
-  if (settings.currencySymbolPosition === "right") {
-    return `${formattedValue}${space}${symbol}`;
-  }
-  return `${symbol}${space}${formattedValue}`;
-}
-
-const symbolCache = new Map<string, string>();
-
-/**
- * Returns the display symbol for an ISO currency code (e.g. `USD` → `$`),
- * falling back to the code itself when the runtime cannot resolve one.
- */
-export function currencySymbolFor(currencyCode: string): string {
-  if (!currencyCode) return "";
-  const cached = symbolCache.get(currencyCode);
-  if (cached !== undefined) return cached;
-
-  const symbol = lookupSymbol(currencyCode);
-  symbolCache.set(currencyCode, symbol);
-  return symbol;
-}
-
-const lookupSymbol = currencySymbol;

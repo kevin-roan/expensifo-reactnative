@@ -262,25 +262,18 @@ const shiftDays = (date: Date, days: number): Date =>
   );
 
 /**
- * Totals per tag over an interval, for the statistics screen. Transfers are
- * excluded — they move money rather than earn or spend it, and counting them
- * would double every total. The SQL window is widened by a day so that records
- * from any zone are seen, then each record is re-tested against ITS OWN zone.
+ * Totals per tag over an interval, for the statistics screen. The SQL window
+ * is widened by a day so that records from any zone are seen, then each record
+ * is re-tested against ITS OWN zone.
  */
-export async function getAggregatedTotalsByTag(
-  from: Date,
-  to: Date,
-  profileId: number | null = null,
-): Promise<TagTotal[]> {
+export async function getAggregatedTotalsByTag(from: Date, to: Date): Promise<TagTotal[]> {
   const rows = await queryAll<TagIntervalRow, TagIntervalRow>(
     `SELECT rt.tag_name AS tag_name, r.value AS value,
             r.datetime AS datetime, r.timezone AS timezone
        FROM records_tags AS rt
        INNER JOIN records AS r ON rt.record_id = r.id
-      WHERE r.datetime >= ? AND r.datetime <= ?
-        AND r.transfer_wallet_id IS NULL
-        AND (? IS NULL OR r.profile_id = ?)`,
-    [shiftDays(from, -1).getTime(), shiftDays(to, 1).getTime(), profileId, profileId],
+      WHERE r.datetime >= ? AND r.datetime <= ?`,
+    [shiftDays(from, -1).getTime(), shiftDays(to, 1).getTime()],
     (row) => row,
   );
 

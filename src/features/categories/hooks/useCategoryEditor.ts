@@ -17,7 +17,7 @@ import { useDbQuery } from "@/hooks/useDbQuery";
 const DEFAULT_ICON: IconName = "other";
 
 /** Two-button confirmation, resolved to the user's answer. */
-function confirm(title: string, message: string): Promise<boolean> {
+function confirm(title: string, message?: string): Promise<boolean> {
   return new Promise((resolve) => {
     Alert.alert(title, message, [
       { text: "No", style: "cancel", onPress: () => resolve(false) },
@@ -95,11 +95,14 @@ export function useCategoryEditor(existingName: string | undefined, kind: Catego
   const toggleArchived = useCallback(async () => {
     if (!category) return;
     const archiving = !category.isArchived;
+    // The reference adds the records warning only when archiving.
     const accepted = await confirm(
-      archiving ? "Archive this category?" : "Unarchive this category?",
       archiving
-        ? "Archiving the category does NOT remove the associated records."
-        : "The category will appear again in the active list.",
+        ? "Do you really want to archive the category?"
+        : "Do you really want to unarchive the category?",
+      archiving
+        ? "Archiving the category will NOT remove the associated records."
+        : undefined,
     );
     if (!accepted) return;
 
@@ -110,8 +113,8 @@ export function useCategoryEditor(existingName: string | undefined, kind: Catego
   const remove = useCallback(async () => {
     if (!category) return;
     const accepted = await confirm(
-      "Delete this category?",
-      "Deleting the category will also remove all the records associated with it.",
+      "Do you really want to delete the category?",
+      "Deleting the category will remove all the associated records.",
     );
     if (!accepted) return;
 

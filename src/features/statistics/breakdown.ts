@@ -1,8 +1,7 @@
 import type { IconName } from "@/components/ui";
 import type { Record as DomainRecord } from "@/db/repositories/records";
 import type { PieSlice as PieSliceView } from "@/models";
-import { formatCurrency, formatDate, type FormatSettings } from "@/lib/format";
-import { isTransfer } from "@/lib/recordFilters";
+import { formatAmount, type FormatSettings } from "@/lib/format";
 import {
   aggregateByCategory,
   aggregateByTag,
@@ -11,13 +10,12 @@ import {
   toPieSlices,
 } from "@/lib/statistics";
 
-import type { BreakdownRow, RecordRowView } from "./types";
-import { convertedTotal, currencyOf, type StatsContext } from "./viewModel";
+import type { BreakdownRow } from "./types";
+import { sumOf, type StatsContext } from "./viewModel";
 
 /**
  * Per-category and per-tag breakdown rows, the donut's slices and the record
- * lines. Every total is CONVERTED to the main currency — these are card
- * figures, not chart values — and every share divides through `safeRatio`.
+ * lines. Every share divides through `safeRatio`.
  */
 
 /** Shown for the aggregated pie tail. */
@@ -47,22 +45,22 @@ type BreakdownEntry = {
   kind: BreakdownRow["categoryKind"];
 };
 
-/** Converts each group, then derives the shares every row needs. */
+/** Totals each group, then derives the shares every row needs. */
 function toRows(
   entries: readonly BreakdownEntry[],
   groups: Map<string, DomainRecord[]>,
   context: StatsContext,
 ): BreakdownRow[] {
-  const converted = entries.map((entry) => {
-    const result = convertedTotal(groups.get(entry.key) ?? [], context, true);
-    return { entry, total: Math.abs(result.total), currency: result.currency };
-  });
-  converted.sort((a, b) => b.total - a.total);
+  const totalled = entries.map((entry) => ({
+    entry,
+    total: Math.abs(sumOf(groups.get(entry.key) ?? [], true)),
+  }));
+  totalled.sort((a, b) => b.total - a.total);
 
-  const sum = converted.reduce((running, item) => running + item.total, 0);
-  const max = converted.length > 0 ? (converted[0]?.total ?? 0) : 0;
+  const sum = totalled.reduce((running, item) => running + item.total, 0);
+  const max = totalled.length > 0 ? (totalled[0]?.total ?? 0) : 0;
 
-  return converted.map(({ entry, total, currency }) => {
+  return totalled.map(({ entry, total }) => {
     const percent = safeRatio(total, sum) * 100;
     return {
       key: entry.key,
@@ -71,14 +69,14 @@ function toRows(
       name: entry.name,
       categoryKind: entry.kind,
       total,
-      amountLabel: formatCurrency(total, currency, context.settings),
+      amountLabel: formatAmount(total, context.settings),
       percentLabel: `${percent.toFixed(2)}%`,
       share: safeRatio(total, max),
     };
   });
 }
 
-/** One row per category, ordered by converted magnitude. */
+/** One row per category, ordered by magnitude. */
 export function buildCategoryRows(
   records: readonly DomainRecord[],
   context: StatsContext,
@@ -124,7 +122,6 @@ export function buildTagRows(
 export function buildPieSlices(
   rows: readonly BreakdownRow[],
   limit: number,
-  currency: string | null,
   settings: FormatSettings,
 ): PieSliceView[] {
   const byKey = new Map(rows.map((row) => [row.key, row]));
@@ -141,35 +138,9 @@ export function buildPieSlices(
       label: row?.label ?? OTHERS_LABEL,
       icon: (row?.icon ?? "note") as IconName,
       share: slice.share,
-      amountLabel: formatCurrency(slice.total, currency, settings),
+      amountLabel: formatAmount(slice.total, settings),
       percentLabel: slice.percentLabel,
     };
   });
 }
 
-/* -------------------------------------------------------------- records */
-
-/** Record lines, newest first. */
-export function buildRecordRows(
-  records: readonly DomainRecord[],
-  context: StatsContext,
-): RecordRowView[] {
-  return [...records]
-    .sort((a, b) => b.utcDate.getTime() - a.utcDate.getTime())
-    .map((record) => {
-      const title = record.title?.trim();
-      const kind = record.category?.kind ?? (record.value >= 0 ? "income" : "expense");
-      return {
-        id: record.id,
-        title: title && title.length > 0 ? title : (record.category?.name ?? ""),
-        icon: isTransfer(record) ? "transfer" : (record.category?.icon ?? "note"),
-        subtitleLabel: formatDate(record.utcDate, context.settings),
-        amountLabel: formatCurrency(
-          Math.abs(record.value),
-          currencyOf(record, context),
-          context.settings,
-        ),
-        direction: isTransfer(record) ? "neutral" : kind,
-      };
-    });
-}

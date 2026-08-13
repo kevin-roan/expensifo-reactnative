@@ -7,7 +7,7 @@ type SeriesLegendProps = {
   secondaryLabel: string;
 };
 
-/** Monochrome legend for the paired bar chart: meaning is tone, never hue. */
+/** Legend for the paired bar chart: the two series differ by tone, not hue. */
 export function SeriesLegend({ primaryLabel, secondaryLabel }: SeriesLegendProps) {
   return (
     <ChartLegend

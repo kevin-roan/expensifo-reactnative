@@ -15,6 +15,7 @@ export const createStyles = (theme: Theme) =>
       backgroundColor: theme.colors.backgroundElevated,
       borderTopLeftRadius: theme.radius.xxl,
       borderTopRightRadius: theme.radius.xxl,
+      borderCurve: theme.borderCurve,
       paddingHorizontal: theme.layout.screenPadding,
       paddingTop: theme.spacing.sm,
       gap: theme.layout.sectionGap,

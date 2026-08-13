@@ -7,21 +7,15 @@ import {
   queryFirst,
   transaction,
 } from "@/db/client";
-import { invalidate, invalidateWithCascade } from "@/db/events";
+import { invalidate } from "@/db/events";
 import type {
   CategoryRow,
-  CurrencyRateRow,
-  CustomCurrencyRow,
-  EnabledCurrencyRow,
   PreferenceRow,
-  ProfileRow,
   RecordRow,
   RecordTagRow,
   RecurrentPatternRow,
-  WalletRow,
 } from "@/db/rows";
 import { DATA_TABLES, SCHEMA_VERSION } from "@/db/schema";
-import { createProfileWithWallet, DEFAULT_PROFILE_NAME } from "@/db/seed";
 
 import { PREFERENCES } from "./preferences";
 
@@ -88,11 +82,6 @@ export type BackupPayload = {
   categories: CategoryRow[];
   recurrent_record_patterns: RecurrentPatternRow[];
   record_tag_associations: RecordTagRow[];
-  wallets: WalletRow[];
-  profiles: ProfileRow[];
-  enabled_currencies: EnabledCurrencyRow[];
-  custom_currencies: CustomCurrencyRow[];
-  currency_rates: CurrencyRateRow[];
   preferences: Record<string, string>;
   created_at: number;
   schema_version: number;
@@ -109,7 +98,6 @@ export type BackupSummary = {
 
 export type RestoreSummary = {
   recordsAdded: number;
-  walletsAdded: number;
   categoriesAdded: number;
   patternsAdded: number;
   skipped: number;
@@ -176,20 +164,6 @@ export async function createBackup(
       db,
       "SELECT * FROM records_tags",
     ),
-    wallets: await dump<WalletRow>(db, "SELECT * FROM wallets ORDER BY id"),
-    profiles: await dump<ProfileRow>(db, "SELECT * FROM profiles ORDER BY id"),
-    enabled_currencies: await dump<EnabledCurrencyRow>(
-      db,
-      "SELECT * FROM enabled_currencies",
-    ),
-    custom_currencies: await dump<CustomCurrencyRow>(
-      db,
-      "SELECT * FROM custom_currencies",
-    ),
-    currency_rates: await dump<CurrencyRateRow>(
-      db,
-      "SELECT * FROM currency_rates",
-    ),
     preferences: Object.fromEntries(
       preferenceRows.map((row) => [row.key, row.value]),
     ),
@@ -247,125 +221,10 @@ function parsePayload(serialised: string): BackupPayload {
     categories: raw.categories ?? [],
     recurrent_record_patterns: raw.recurrent_record_patterns ?? [],
     record_tag_associations: raw.record_tag_associations ?? [],
-    wallets: raw.wallets ?? [],
-    profiles: raw.profiles ?? [],
-    enabled_currencies: raw.enabled_currencies ?? [],
-    custom_currencies: raw.custom_currencies ?? [],
-    currency_rates: raw.currency_rates ?? [],
     preferences: raw.preferences ?? {},
     created_at: raw.created_at ?? 0,
     schema_version: raw.schema_version ?? SCHEMA_VERSION,
   };
-}
-
-/**
- * Merges every profile in the payload onto the live ones. A backup's default
- * profile maps onto the existing default rather than duplicating it, so
- * restoring the same backup twice cannot multiply profiles.
- */
-async function restoreProfiles(
-  db: SQLiteDatabase,
-  payload: BackupPayload,
-): Promise<{ map: Map<number, number>; fallbackId: number | null }> {
-  const existingDefault = await db.getFirstAsync<ProfileRow>(
-    "SELECT * FROM profiles WHERE is_default = 1 LIMIT 1",
-  );
-  const map = new Map<number, number>();
-  let fallbackId = existingDefault?.id ?? null;
-
-  for (const profile of payload.profiles) {
-    if (profile.is_default === 1 && existingDefault) {
-      map.set(profile.id, existingDefault.id);
-      fallbackId = existingDefault.id;
-      continue;
-    }
-    const inserted = await db.runAsync(
-      "INSERT INTO profiles (name, is_default, color) VALUES (?, ?, ?)",
-      [profile.name, existingDefault ? 0 : profile.is_default, profile.color],
-    );
-    map.set(profile.id, inserted.lastInsertRowId);
-    if (profile.is_default === 1 && !existingDefault)
-      fallbackId = inserted.lastInsertRowId;
-  }
-
-  return { map, fallbackId };
-}
-
-/**
- * Wallets merge on `is_default` first, then on a case-insensitive name match
- * inside the profile they were remapped onto; anything else is inserted.
- */
-async function restoreWallets(
-  db: SQLiteDatabase,
-  payload: BackupPayload,
-  profileMap: Map<number, number>,
-  fallbackProfileId: number | null,
-): Promise<{ map: Map<number, number>; added: number }> {
-  const map = new Map<number, number>();
-  const existingByProfile = new Map<number | null, WalletRow[]>();
-  let added = 0;
-
-  const loadProfileWallets = async (
-    profileId: number | null,
-  ): Promise<WalletRow[]> => {
-    const cached = existingByProfile.get(profileId);
-    if (cached) return cached;
-    const wallets = await db.getAllAsync<WalletRow>(
-      "SELECT * FROM wallets WHERE profile_id IS ?",
-      [profileId],
-    );
-    existingByProfile.set(profileId, wallets);
-    return wallets;
-  };
-
-  for (const wallet of payload.wallets) {
-    const profileId =
-      wallet.profile_id !== null
-        ? (profileMap.get(wallet.profile_id) ?? fallbackProfileId)
-        : fallbackProfileId;
-    const siblings = await loadProfileWallets(profileId);
-
-    const match =
-      wallet.is_default === 1
-        ? siblings.find((candidate) => candidate.is_default === 1)
-        : siblings.find(
-            (candidate) =>
-              candidate.name.toLowerCase() === wallet.name.toLowerCase(),
-          );
-
-    if (match) {
-      map.set(wallet.id, match.id);
-      continue;
-    }
-
-    const inserted = await db.runAsync(
-      `INSERT INTO wallets (name, color, icon, icon_emoji, initial_amount, is_archived,
-                            is_default, is_predefined, sort_order, currency, profile_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        wallet.name,
-        wallet.color,
-        wallet.icon,
-        wallet.icon_emoji,
-        wallet.initial_amount,
-        wallet.is_archived,
-        wallet.is_default,
-        wallet.is_predefined,
-        wallet.sort_order,
-        wallet.currency,
-        profileId,
-      ],
-    );
-    map.set(wallet.id, inserted.lastInsertRowId);
-    siblings.push({
-      ...wallet,
-      id: inserted.lastInsertRowId,
-      profile_id: profileId,
-    });
-    added += 1;
-  }
-
-  return { map, added };
 }
 
 /** Categories are keyed by `(name, category_type)`; duplicates are skipped. */
@@ -402,39 +261,21 @@ async function restoreCategories(
 
 /**
  * Records are inserted only when no row already matches on the identifying
- * columns, so restoring a backup over its own data adds nothing. Ids are
- * remapped; a transfer whose destination wallet cannot be mapped loses it.
+ * columns, so restoring a backup over its own data adds nothing.
  */
 async function restoreRecords(
   db: SQLiteDatabase,
   payload: BackupPayload,
-  profileMap: Map<number, number>,
-  walletMap: Map<number, number>,
-  fallbackProfileId: number | null,
 ): Promise<{ added: number; skipped: number; recordMap: Map<number, number> }> {
   const recordMap = new Map<number, number>();
   let added = 0;
   let skipped = 0;
 
   for (const record of payload.records) {
-    const profileId =
-      record.profile_id !== null
-        ? (profileMap.get(record.profile_id) ?? fallbackProfileId)
-        : fallbackProfileId;
-    const walletId =
-      record.wallet_id !== null
-        ? (walletMap.get(record.wallet_id) ?? null)
-        : null;
-    const transferWalletId =
-      record.transfer_wallet_id !== null
-        ? (walletMap.get(record.transfer_wallet_id) ?? null)
-        : null;
-
     const result = await db.runAsync(
       `INSERT INTO records (title, value, datetime, timezone, category_name, category_type,
-                            description, recurrence_id, wallet_id, transfer_wallet_id,
-                            transfer_value, profile_id)
-       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                            description, recurrence_id)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?
        WHERE NOT EXISTS (
          SELECT 1 FROM records
           WHERE datetime = ?
@@ -442,8 +283,6 @@ async function restoreRecords(
             AND title IS ?
             AND category_name IS ?
             AND category_type IS ?
-            AND wallet_id IS ?
-            AND profile_id IS ?
             AND COALESCE(description, '') = COALESCE(?, '')
        )`,
       [
@@ -455,17 +294,11 @@ async function restoreRecords(
         record.category_type,
         record.description,
         record.recurrence_id,
-        walletId,
-        transferWalletId,
-        record.transfer_value,
-        profileId,
         record.datetime,
         record.value,
         record.title,
         record.category_name,
         record.category_type,
-        walletId,
-        profileId,
         record.description,
       ],
     );
@@ -499,33 +332,17 @@ async function restoreTags(
 async function restorePatterns(
   db: SQLiteDatabase,
   payload: BackupPayload,
-  profileMap: Map<number, number>,
-  walletMap: Map<number, number>,
-  fallbackProfileId: number | null,
 ): Promise<{ added: number; skipped: number }> {
   let added = 0;
   let skipped = 0;
 
   for (const pattern of payload.recurrent_record_patterns) {
-    const profileId =
-      pattern.profile_id !== null
-        ? (profileMap.get(pattern.profile_id) ?? fallbackProfileId)
-        : fallbackProfileId;
-    const walletId =
-      pattern.wallet_id !== null
-        ? (walletMap.get(pattern.wallet_id) ?? null)
-        : null;
-    const transferWalletId =
-      pattern.transfer_wallet_id !== null
-        ? (walletMap.get(pattern.transfer_wallet_id) ?? null)
-        : null;
-
     const result = await db.runAsync(
       `INSERT OR IGNORE INTO recurrent_record_patterns
          (id, datetime, timezone, value, title, description, category_name, category_type,
-          last_update, recurrent_period, recurrence_id, date_str, tags, end_date, wallet_id,
-          transfer_wallet_id, transfer_value, profile_id, custom_interval_value, custom_interval_unit)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          last_update, recurrent_period, recurrence_id, date_str, tags, end_date,
+          custom_interval_value, custom_interval_unit)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         pattern.id,
         pattern.datetime,
@@ -541,10 +358,6 @@ async function restorePatterns(
         pattern.date_str,
         pattern.tags,
         pattern.end_date,
-        walletId,
-        transferWalletId,
-        pattern.transfer_value,
-        profileId,
         pattern.custom_interval_value,
         pattern.custom_interval_unit,
       ],
@@ -556,39 +369,12 @@ async function restorePatterns(
   return { added, skipped };
 }
 
-/** Currency configuration and preferences are replaced wholesale. */
+/** Preferences are replaced wholesale. */
 async function restoreSettings(
   db: SQLiteDatabase,
   payload: BackupPayload,
 ): Promise<void> {
-  await db.runAsync("DELETE FROM enabled_currencies", []);
-  for (const currency of payload.enabled_currencies) {
-    await db.runAsync(
-      "INSERT INTO enabled_currencies (code, sort_order) VALUES (?, ?)",
-      [currency.code, currency.sort_order],
-    );
-  }
-
-  await db.runAsync("DELETE FROM custom_currencies", []);
-  for (const currency of payload.custom_currencies) {
-    await db.runAsync(
-      "INSERT INTO custom_currencies (code, name, symbol, decimal_digits) VALUES (?, ?, ?, ?)",
-      [currency.code, currency.name, currency.symbol, currency.decimal_digits],
-    );
-  }
-
-  await db.runAsync("DELETE FROM currency_rates", []);
-  for (const rate of payload.currency_rates) {
-    await db.runAsync(
-      "INSERT INTO currency_rates (code, rate, updated_at) VALUES (?, ?, ?)",
-      [rate.code, rate.rate, rate.updated_at],
-    );
-  }
-
   for (const [key, value] of Object.entries(payload.preferences)) {
-    // The stored active profile is an id from the backup's database; after a
-    // merge it would point at the wrong profile, so the live one is kept.
-    if (key === "activeProfileId") continue;
     await db.runAsync(
       "INSERT OR REPLACE INTO preferences (key, value) VALUES (?, ?)",
       [key, value],
@@ -612,47 +398,25 @@ export async function restoreBackup(id: number): Promise<RestoreSummary> {
   const payload = parsePayload(serialised);
   const summary: RestoreSummary = {
     recordsAdded: 0,
-    walletsAdded: 0,
     categoriesAdded: 0,
     patternsAdded: 0,
     skipped: 0,
   };
 
   await transaction(async (db) => {
-    const profiles = await restoreProfiles(db, payload);
-    const wallets = await restoreWallets(
-      db,
-      payload,
-      profiles.map,
-      profiles.fallbackId,
-    );
     const categories = await restoreCategories(db, payload);
-    const records = await restoreRecords(
-      db,
-      payload,
-      profiles.map,
-      wallets.map,
-      profiles.fallbackId,
-    );
+    const records = await restoreRecords(db, payload);
     await restoreTags(db, payload, records.recordMap);
-    const patterns = await restorePatterns(
-      db,
-      payload,
-      profiles.map,
-      wallets.map,
-      profiles.fallbackId,
-    );
+    const patterns = await restorePatterns(db, payload);
     await restoreSettings(db, payload);
 
-    summary.walletsAdded = wallets.added;
     summary.categoriesAdded = categories.added;
     summary.recordsAdded = records.added;
     summary.patternsAdded = patterns.added;
     summary.skipped = categories.skipped + records.skipped + patterns.skipped;
   });
 
-  invalidateWithCascade("profiles");
-  invalidate("categories", "tags", "currencies", "preferences", "backups");
+  invalidate("records", "categories", "tags", "preferences", "backups");
   return summary;
 }
 
@@ -722,16 +486,13 @@ export async function runAutomaticBackupIfDue(): Promise<boolean> {
 }
 
 /**
- * The "delete all data" action: every data table is emptied and the database is
- * left in its first-run shape — one default profile with its default wallet.
- * Backups are rows in their own table and deliberately survive.
+ * The "delete all data" action: every data table is emptied. Backups are rows
+ * in their own table and deliberately survive.
  */
 export async function deleteAllData(): Promise<void> {
   await transaction(async (db) => {
     for (const table of DATA_TABLES)
       await db.runAsync(`DELETE FROM ${table}`, []);
-    await createProfileWithWallet(db, DEFAULT_PROFILE_NAME, true);
   });
-  invalidateWithCascade("profiles");
-  invalidate("categories", "tags", "currencies", "preferences");
+  invalidate("records", "categories", "tags", "recurring", "preferences");
 }

@@ -12,7 +12,7 @@ type IconTileProps = {
   style?: ViewStyle;
 };
 
-/** The monochrome equivalent of the coloured category bubbles in the refs. */
+/** The tonal equivalent of the per-category coloured bubbles in the refs. */
 export function IconTile({
   name,
   size = "md",
@@ -46,6 +46,9 @@ export function IconTile({
           width: dimension,
           height: dimension,
           borderRadius: shape === "circle" ? theme.radius.pill : theme.radius.md,
+          // A squircle is exactly what the continuous curve draws; a circle
+          // is already one, so it keeps the default.
+          borderCurve: shape === "circle" ? "circular" : theme.borderCurve,
         },
         surfaces[variant],
         style,

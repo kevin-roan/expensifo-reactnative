@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
-import { Archive, BoxArrowUp, Trash } from "phosphor-react-native";
+import { Archive, BoxArrowUp, DotsThreeVertical, Trash } from "phosphor-react-native";
 
 import {
+  ActionSheet,
   AppText,
   Button,
   IconButton,
@@ -25,11 +27,12 @@ type EditCategoryScreenProps = {
   kind: CategoryKind;
 };
 
-/** Create / edit a category: name, icon, archive and delete. */
+/** Create / edit a category: name beside its preview, icon, archive, delete. */
 export function EditCategoryScreen({ categoryName, kind }: EditCategoryScreenProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
   const editor = useCategoryEditor(categoryName, kind);
+  const [menuVisible, setMenuVisible] = useState(false);
 
   const ArchiveIcon = editor.category?.isArchived ? BoxArrowUp : Archive;
 
@@ -55,7 +58,7 @@ export function EditCategoryScreen({ categoryName, kind }: EditCategoryScreenPro
     >
       <ScreenHeader
         centered
-        title={editor.isEditing ? "Edit category" : "New category"}
+        title="Edit category"
         onBack={() => router.back()}
         right={
           editor.isEditing ? (
@@ -72,35 +75,35 @@ export function EditCategoryScreen({ categoryName, kind }: EditCategoryScreenPro
                   weight="bold"
                 />
               </IconButton>
-              <IconButton
-                variant="surface"
-                onPress={() => {
-                  void editor.remove();
-                }}
-              >
-                <Trash size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+              <IconButton variant="surface" onPress={() => setMenuVisible(true)}>
+                <DotsThreeVertical
+                  size={theme.iconSize.md}
+                  color={theme.colors.icon}
+                  weight="bold"
+                />
               </IconButton>
             </>
           ) : undefined
         }
       />
 
-      <View style={styles.preview}>
-        <IconTile name={editor.icon} size="lg" variant="inverse" />
-        <AppText variant="title" align="center" numberOfLines={1}>
-          {editor.name.trim() || "New category"}
+      {/* The reference asks for the name first: a "Name" section at the top,
+          with the category preview inline beside the text field. */}
+      <View style={styles.nameSection}>
+        <AppText variant="label" color="textSecondary">
+          Name
         </AppText>
-      </View>
-
-      <View style={styles.form}>
-        <TextField
-          label="Name"
-          placeholder="Category name"
-          value={editor.name}
-          onChangeText={editor.changeName}
-          helperText={editor.error ?? undefined}
-          autoCapitalize="sentences"
-        />
+        <View style={styles.nameRow}>
+          <IconTile name={editor.icon} size="lg" variant="inverse" />
+          <TextField
+            placeholder="Category name"
+            value={editor.name}
+            onChangeText={editor.changeName}
+            helperText={editor.error ?? undefined}
+            autoCapitalize="sentences"
+            containerStyle={styles.nameField}
+          />
+        </View>
       </View>
 
       <View style={styles.iconSection}>
@@ -111,6 +114,21 @@ export function EditCategoryScreen({ categoryName, kind }: EditCategoryScreenPro
         </AppText>
         <IconPickerGrid selected={editor.icon} onSelect={editor.setIcon} />
       </View>
+
+      <ActionSheet
+        visible={menuVisible}
+        onClose={() => setMenuVisible(false)}
+        actions={[
+          {
+            key: "delete",
+            label: "Delete",
+            icon: Trash,
+            onPress: () => {
+              void editor.remove();
+            },
+          },
+        ]}
+      />
     </Screen>
   );
 }

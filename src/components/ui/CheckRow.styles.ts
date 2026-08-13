@@ -17,6 +17,7 @@ export const createStyles = (theme: Theme) =>
       width: theme.iconSize.md,
       height: theme.iconSize.md,
       borderRadius: theme.radius.xs,
+      borderCurve: theme.borderCurve,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.borderStrong,
       alignItems: "center",

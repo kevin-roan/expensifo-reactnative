@@ -8,15 +8,19 @@ import {
 } from "@/db/repositories/categories";
 import type { CategoryKind } from "@/db/enums";
 import { useDbQuery } from "@/hooks/useDbQuery";
-import { usePreference } from "@/store/preferences";
+import { usePreference, usePreferencesStore } from "@/store/preferences";
 
 export type CategoryPicker = {
   kind: CategoryKind;
   setKind: (kind: CategoryKind) => void;
-  search: string;
-  setSearch: (search: string) => void;
   categories: Category[];
   loading: boolean;
+  /** The order currently applied — the stored default until one is chosen. */
+  sortOption: CategorySortOption;
+  /** The persisted default, so the sheet can pre-tick "make it default". */
+  defaultSortOption: CategorySortOption;
+  /** Applies an order; when `makeDefault` it also becomes the stored default. */
+  applySort: (option: CategorySortOption, makeDefault: boolean) => void;
 };
 
 /** The persisted default ordering, as the categories screen stores it. */
@@ -29,11 +33,16 @@ const SORT_BY_INDEX: readonly CategorySortOption[] = [
 
 const NO_CATEGORIES: Category[] = [];
 
-/** Active categories of one kind, in the user's default order, filtered. */
+/** Active categories of one kind, ordered as chosen in the sort sheet. */
 export function useCategoryPicker(initialKind: CategoryKind = "expense"): CategoryPicker {
   const [kind, setKind] = useState<CategoryKind>(initialKind);
-  const [search, setSearch] = useState("");
-  const sortIndex = usePreference("categoryListSortOption");
+  const storedIndex = usePreference("categoryListSortOption");
+  const setPreference = usePreferencesStore((state) => state.set);
+
+  const defaultSortOption = SORT_BY_INDEX[storedIndex] ?? "original";
+  // Null until the sheet picks one: the stored default applies meanwhile.
+  const [override, setOverride] = useState<CategorySortOption | null>(null);
+  const sortOption = override ?? defaultSortOption;
 
   const { data, loading } = useDbQuery(
     () => getCategoriesByKind(kind),
@@ -41,12 +50,17 @@ export function useCategoryPicker(initialKind: CategoryKind = "expense"): Catego
     [kind],
   );
 
-  const categories = useMemo(() => {
-    const sorted = sortCategories(data ?? NO_CATEGORIES, SORT_BY_INDEX[sortIndex] ?? "original");
-    const needle = search.trim().toLowerCase();
-    if (needle.length === 0) return sorted;
-    return sorted.filter((category) => category.name.toLowerCase().includes(needle));
-  }, [data, search, sortIndex]);
+  const applySort = (option: CategorySortOption, makeDefault: boolean) => {
+    setOverride(option);
+    if (makeDefault) {
+      void setPreference("categoryListSortOption", SORT_BY_INDEX.indexOf(option));
+    }
+  };
 
-  return { kind, setKind, search, setSearch, categories, loading };
+  const categories = useMemo(
+    () => sortCategories(data ?? NO_CATEGORIES, sortOption),
+    [data, sortOption],
+  );
+
+  return { kind, setKind, categories, loading, sortOption, defaultSortOption, applySort };
 }

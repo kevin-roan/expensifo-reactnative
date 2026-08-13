@@ -6,7 +6,6 @@ import { DateRangeSheet } from "./DateRangeSheet";
 import { FilterSheet } from "./FilterSheet";
 import { MonthYearSheet } from "./MonthYearSheet";
 import { PeriodSheet, type PeriodChoice } from "./PeriodSheet";
-import { WalletChoiceSheet } from "./WalletChoiceSheet";
 
 type RecordsSheetsProps = {
   model: RecordsScreenModel;
@@ -64,32 +63,6 @@ export function RecordsSheets({ model, sheets }: RecordsSheetsProps) {
         onClose={sheets.close}
       />
 
-      <WalletChoiceSheet
-        visible={sheets.isOpen("walletFilter")}
-        title="Wallets"
-        wallets={model.walletOptions}
-        multiSelect
-        selectedIds={filters.walletIds}
-        onConfirm={(ids) => {
-          filters.setWalletIds(ids);
-          sheets.close();
-        }}
-        onClose={sheets.close}
-      />
-
-      <WalletChoiceSheet
-        visible={sheets.isOpen("moveToWallet")}
-        title="Move to wallet"
-        wallets={model.walletOptions}
-        multiSelect={false}
-        selectedIds={[]}
-        onConfirm={(ids) => {
-          sheets.close();
-          if (ids.length > 0) void selection.moveSelectedToWallet(ids[0]);
-        }}
-        onClose={sheets.close}
-      />
-
       <ActionSheet
         visible={sheets.isOpen("selectionMenu")}
         title="Selected records"
@@ -104,11 +77,6 @@ export function RecordsSheets({ model, sheets }: RecordsSheetsProps) {
             key: "duplicate",
             label: "Duplicate",
             onPress: () => void selection.duplicateSelected(),
-          },
-          {
-            key: "moveToWallet",
-            label: "Move to wallet",
-            onPress: () => sheets.show("moveToWallet"),
           },
         ]}
       />

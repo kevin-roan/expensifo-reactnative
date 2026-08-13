@@ -23,6 +23,11 @@ type SourceArgs = {
   mode: RecordEditorMode;
   recordId: number | null;
   patternId: string | null;
+  /**
+   * A projected occurrence's UTC instant. Set when a FUTURE record is viewed:
+   * the pattern supplies every field, but the date shown is the occurrence's.
+   */
+  occurrenceMillis?: number | null;
   /** Category chosen before the editor opened, for a brand-new record. */
   categoryName?: string;
   categoryKind?: "expense" | "income";
@@ -45,8 +50,6 @@ function draftFromRecord(record: Record, pattern: RecurringPattern | null): Reco
     date,
     hasTime: hasTimeOfDay(date),
     tags: record.tags,
-    walletId: record.walletId,
-    destinationWalletId: record.transferWalletId,
     period: pattern?.period ?? null,
     customIntervalValue: pattern?.customIntervalValue ?? null,
     customIntervalUnit: pattern?.customIntervalUnit ?? null,
@@ -73,8 +76,6 @@ function draftFromPattern(pattern: RecurringPattern): RecordDraft {
     date,
     hasTime: hasTimeOfDay(date),
     tags: pattern.tags,
-    walletId: pattern.walletId,
-    destinationWalletId: pattern.transferWalletId,
     period: pattern.period,
     customIntervalValue: pattern.customIntervalValue,
     customIntervalUnit: pattern.customIntervalUnit,
@@ -135,7 +136,14 @@ export function useRecordSource(args: SourceArgs): RecordSource {
   if (!seeded && !loading && data !== undefined) {
     setSeeded(true);
     if (data.pattern !== null && mode === "pattern") {
-      setInitial(draftFromPattern(data.pattern));
+      const draft = draftFromPattern(data.pattern);
+      const occurrence = args.occurrenceMillis;
+      if (occurrence != null) {
+        const date = localDateOf(new Date(occurrence), data.pattern.timezone ?? "UTC");
+        draft.date = date;
+        draft.hasTime = hasTimeOfDay(date);
+      }
+      setInitial(draft);
       setInitialAmount(data.pattern.value);
     } else if (data.record !== null) {
       setInitial(draftFromRecord(data.record, data.pattern));

@@ -10,6 +10,7 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing.sm,
       padding: theme.spacing.md,
       borderRadius: theme.radius.md,
+      borderCurve: theme.borderCurve,
       backgroundColor: theme.colors.surface,
     },
     /** A warning is louder by outline and weight, never by hue. */

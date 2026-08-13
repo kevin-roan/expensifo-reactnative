@@ -21,6 +21,9 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       gap: theme.spacing.sm,
     },
+    pressed: {
+      opacity: theme.opacity.pressed,
+    },
     label: {
       flex: 1,
     },
@@ -28,6 +31,7 @@ export const createStyles = (theme: Theme) =>
       width: theme.spacing.md,
       height: theme.spacing.md,
       borderRadius: theme.radius.xs,
+      borderCurve: theme.borderCurve,
       backgroundColor: theme.colors.accent,
     },
     muted: {

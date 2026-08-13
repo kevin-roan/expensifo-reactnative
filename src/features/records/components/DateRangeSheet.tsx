@@ -60,7 +60,7 @@ export function DateRangeSheet({
     setTo(day);
   };
 
-  const firstDayOfWeek = resolveFirstDayOfWeek(settings.firstDayOfWeek);
+  const firstDayOfWeek = resolveFirstDayOfWeek(settings.firstDayOfWeek, settings.locale);
   const cells = monthGrid(month, firstDayOfWeek);
   const summary =
     from === null
@@ -107,7 +107,7 @@ export function DateRangeSheet({
         </View>
 
         <View style={styles.week}>
-          {weekdayInitials(firstDayOfWeek).map((initial, index) => (
+          {weekdayInitials(firstDayOfWeek, settings.locale).map((initial, index) => (
             <View key={`${initial}-${index}`} style={styles.cell}>
               <AppText variant="caption" color="textTertiary">
                 {initial}

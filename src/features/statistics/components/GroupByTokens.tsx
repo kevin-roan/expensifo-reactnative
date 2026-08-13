@@ -33,13 +33,21 @@ export function GroupByTokens({
   const styles = useThemedStyles(createStyles);
 
   const tokens: { key: GroupBy; label: string; enabled: boolean }[] = [];
+  // Drill-downs lead with Records — the grouping they open on — exactly as
+  // the reference orders its detail-view tokens.
+  const isDetailView = hideCategories || hideTags;
+  if (isDetailView) {
+    tokens.push({ key: "records", label: "Records", enabled: true });
+  }
   if (!hideCategories) {
     tokens.push({ key: "category", label: "Categories", enabled: true });
   }
   if (!hideTags) {
     tokens.push({ key: "tag", label: `Tags (${tagCount})`, enabled: tagCount > 0 });
   }
-  tokens.push({ key: "records", label: "Records", enabled: true });
+  if (!isDetailView) {
+    tokens.push({ key: "records", label: "Records", enabled: true });
+  }
 
   return (
     <View style={styles.row}>

@@ -1,8 +1,7 @@
 import { Pressable, View } from "react-native";
-import { Trash } from "phosphor-react-native";
 
-import { AmountText, AppText, IconButton, IconTile } from "@/components/ui";
-import { useTheme, useThemedStyles } from "@/theme";
+import { AmountText, AppText, IconTile } from "@/components/ui";
+import { useThemedStyles } from "@/theme";
 
 import type { RecurringRowModel } from "../utils/patternGroups";
 import { createStyles } from "./RecurringPatternRow.styles";
@@ -10,41 +9,35 @@ import { createStyles } from "./RecurringPatternRow.styles";
 type RecurringPatternRowProps = {
   row: RecurringRowModel;
   onPress: () => void;
-  onDelete: () => void;
 };
 
 /**
- * One recurring pattern: category icon, title, the anchor line, the amount and
- * a delete affordance.
+ * One recurring pattern: category icon, title, the anchor line and the amount.
+ * Tapping opens the pattern in the record editor — as in the reference, the
+ * list itself carries no other affordance.
  */
-export function RecurringPatternRow({ row, onPress, onDelete }: RecurringPatternRowProps) {
-  const theme = useTheme();
+export function RecurringPatternRow({ row, onPress }: RecurringPatternRowProps) {
   const styles = useThemedStyles(createStyles);
 
   return (
-    <View style={styles.row}>
-      <Pressable
-        onPress={onPress}
-        style={({ pressed }) => [styles.main, pressed && styles.pressed]}
-      >
-        <IconTile name={row.icon} size="sm" variant="surface" />
-        <View style={styles.body}>
-          <AppText variant="bodyStrong" numberOfLines={1}>
-            {row.title}
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+    >
+      <IconTile name={row.icon} size="sm" variant="surface" />
+      <View style={styles.body}>
+        <AppText variant="bodyStrong" numberOfLines={2}>
+          {row.title}
+        </AppText>
+        {row.subtitle ? (
+          <AppText variant="caption" color="textSecondary" numberOfLines={1}>
+            {row.subtitle}
           </AppText>
-          {row.subtitle ? (
-            <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-              {row.subtitle}
-            </AppText>
-          ) : null}
-        </View>
-        <View style={styles.amount}>
-          <AmountText value={row.amountLabel} direction={row.direction} variant="amount" />
-        </View>
-      </Pressable>
-      <IconButton onPress={onDelete} variant="plain" size="sm">
-        <Trash size={theme.iconSize.sm} color={theme.colors.iconMuted} weight="bold" />
-      </IconButton>
-    </View>
+        ) : null}
+      </View>
+      <View style={styles.amount}>
+        <AmountText value={row.amountLabel} direction={row.direction} variant="amount" />
+      </View>
+    </Pressable>
   );
 }

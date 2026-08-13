@@ -1,11 +1,14 @@
 import type { Theme } from "@/theme";
+import { readableOn } from "@/theme/tint";
 
 /**
  * The persisted keypad appearance indices, resolved against the palette.
  *
- * The reference stores a colour INDEX per surface. Our palette carries no hue,
- * so each index lands on a shade instead; "Default" follows the active theme
- * and "Auto" picks whichever text shade actually contrasts the button.
+ * The reference stores a colour INDEX per surface, each a named shade. Ours are
+ * the same named shades — they are the *keypad's* setting, not the theme's, so
+ * they stay fixed whichever skin is in force. "Default" is the one that follows
+ * the theme, tint and all, and "Auto" picks whichever text shade actually
+ * contrasts the button that ends up underneath it.
  */
 export type KeypadAppearance = {
   background: string;
@@ -14,14 +17,6 @@ export type KeypadAppearance = {
   /** Key heights track the scale preference: 0 small, 1 medium, 2 large. */
   keyHeight: number;
 };
-
-/** Relative luminance of a `#rrggbb` shade, used only for the "Auto" text. */
-function luminance(hex: string): number {
-  const value = hex.replace("#", "");
-  if (value.length !== 6) return 0;
-  const channel = (offset: number) => parseInt(value.slice(offset, offset + 2), 16) / 255;
-  return 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
-}
 
 function backgroundOf(theme: Theme, index: number): string {
   switch (index) {
@@ -59,7 +54,7 @@ function textOf(theme: Theme, index: number, button: string): string {
   if (index === 1) return theme.palette.white;
   if (index === 2) return theme.palette.black;
   // Auto: whichever of the two extremes stands out against the button shade.
-  return luminance(button) > 0.5 ? theme.palette.black : theme.palette.white;
+  return readableOn(button, theme.palette.white, theme.palette.black);
 }
 
 /** Key heights are composed from layout steps, never from raw pixels. */

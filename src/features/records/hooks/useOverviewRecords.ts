@@ -40,10 +40,7 @@ function overviewInterval(mode: number, monthStartDay: number): DateInterval {
  * The fixed sets are deliberately unfiltered: the reference's overview widget
  * answers "how is this month going", not "how do the current filters total".
  */
-export function useOverviewRecords(
-  profileId: number | null,
-  showFuture: boolean,
-): DomainRecord[] | null {
+export function useOverviewRecords(showFuture: boolean): DomainRecord[] | null {
   const mode = usePreference("overviewWidgetInterval");
   const monthStartDay = usePreference("homepageMonthStartDay");
   const pinned = mode !== DISPLAYED_RECORDS;
@@ -54,7 +51,7 @@ export function useOverviewRecords(
     [mode, monthStartDay],
   );
 
-  const { data } = useRecordsData(pinned ? profileId : null, interval, showFuture);
+  const { data } = useRecordsData(interval, showFuture, pinned);
 
   return pinned ? data.records : null;
 }

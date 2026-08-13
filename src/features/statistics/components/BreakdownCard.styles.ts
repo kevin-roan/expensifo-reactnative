@@ -8,6 +8,7 @@ export const createStyles = (theme: Theme) =>
     card: {
       overflow: "hidden",
       borderRadius: theme.radius.lg,
+      borderCurve: theme.borderCurve,
     },
     row: {
       paddingHorizontal: theme.layout.cardPadding,

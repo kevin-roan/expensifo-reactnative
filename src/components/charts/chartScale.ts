@@ -106,6 +106,32 @@ export function smoothPath(points: ChartPoint[]): string {
   return path;
 }
 
+/**
+ * Line and closed-area paths for a series overlaid on categorical bands — the
+ * combo chart's cumulative line. One point per band, centred on it, so the
+ * line shares the x scale with the bars underneath.
+ */
+export function bandLinePaths(
+  values: number[],
+  width: number,
+  plotHeight: number,
+  scale: ValueScale,
+  baselineY: number,
+): { line: string; area: string } {
+  const points = values.map((value, index) => ({
+    x: bandCenter(index, values.length, width),
+    y: toPixelY(value, scale, plotHeight),
+  }));
+  if (points.length === 0) return { line: "", area: "" };
+  const line = linePath(points);
+  const first = points[0] as ChartPoint;
+  const last = points[points.length - 1] as ChartPoint;
+  const area = `${line} L ${round(last.x)} ${round(baselineY)} L ${round(first.x)} ${round(
+    baselineY,
+  )} Z`;
+  return { line, area };
+}
+
 export type AxisTick = { value: number; label: string };
 
 /**
@@ -146,9 +172,11 @@ function trimZero(text: string): string {
 }
 
 /**
- * Walks `steps` greys from `from` toward `to`. Both inputs must be `#rrggbb`.
+ * Walks `steps` colours from `from` toward `to` — the grey ramp under a
+ * monochrome skin, the accent's ramp under a colour one. Both inputs must be
+ * `#rrggbb`, which is what `seriesFrom` / `seriesTo` always are.
  */
-export function greyRamp(from: string, to: string, steps: number): string[] {
+export function colorRamp(from: string, to: string, steps: number): string[] {
   if (steps <= 0) return [];
   if (steps === 1) return [from];
   const start = parseHex(from);

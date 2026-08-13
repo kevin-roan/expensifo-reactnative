@@ -11,7 +11,7 @@ export const backupCopy = {
 
   heroTitle: "Create a backup",
   heroCaption:
-    "A backup holds everything: records, wallets, categories, tags, recurring patterns, currencies, profiles and every setting. It is stored inside the app, alongside your data, and nothing leaves this device.",
+    "A backup holds everything: records, categories, tags, recurring patterns and every setting. It is stored inside the app, alongside your data, and nothing leaves this device.",
   heroActionLabel: "Create backup",
   heroBusyLabel: "Creating…",
   lastBackupPrefix: "Last backup: ",
@@ -50,7 +50,7 @@ export const backupCopy = {
   deleteAllLabel: "Delete all backups",
   deleteAllConfirmTitle: "Delete all backups?",
   deleteAllConfirmBody:
-    "Every stored backup is removed. Your records, wallets and categories are untouched.",
+    "Every stored backup is removed. Your records and categories are untouched.",
 
   createDoneTitle: "Backup created",
   createDoneBody: "The backup is stored inside the app and listed below.",

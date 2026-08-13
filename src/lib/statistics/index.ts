@@ -30,7 +30,6 @@ export {
   bucketTotals,
   computeAverage,
   computeMedian,
-  excludeTransfers,
   localDateOf,
   OTHER_BUCKET,
   safeRatio,

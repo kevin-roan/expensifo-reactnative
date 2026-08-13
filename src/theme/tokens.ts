@@ -28,6 +28,15 @@ export const radius = {
   pill: 999,
 } as const;
 
+/**
+ * iOS draws a continuous (squircle) corner; Android has no such curve and
+ * ignores the property. Every rounded box in the app carries this, so a corner
+ * is one shape system-wide rather than a per-component choice. Pills are
+ * exempt — a full semicircle is already continuous.
+ */
+export const borderCurve: "continuous" | "circular" =
+  Platform.OS === "ios" ? "continuous" : "circular";
+
 export const layout = {
   /** Horizontal gutter for every screen. */
   screenPadding: spacing.xl,
@@ -35,6 +44,13 @@ export const layout = {
   sectionGap: spacing.xxl,
   /** Gap between sibling rows/cards inside a list. */
   itemGap: spacing.md,
+  /**
+   * A stacked text pair *inside* one row — a title over its caption, a field
+   * label over its value. Deliberately tighter than `sm`: those two lines are
+   * one object, and 8pt between an 18pt and a 22pt line box reads as two.
+   * `sm` stays the gap between a label and the *control* it names.
+   */
+  labelGap: spacing.xxs,
   cardPadding: spacing.lg,
   headerHeight: 56,
   /**
@@ -44,12 +60,18 @@ export const layout = {
    * the screen and so takes no space of its own.
    */
   nativeHeaderHeight: 44,
-  tabBarHeight: 64,
+  /**
+   * The native tab bar's own height, above the bottom safe-area inset. UIKit
+   * fixes its bar at 49; Material 3's navigation bar is 80 with a label. Only
+   * anything drawn beside the navigator — the floating add button — needs it;
+   * a screen inside the navigator is given it as an inset already.
+   */
+  tabBarHeight: Platform.OS === "ios" ? 49 : 80,
   fabSize: 60,
   rowMinHeight: 56,
   /** Default (md) tile edge — kept as an alias of `tile.md`. */
   iconTile: 44,
-  /** Square tile edges: avatars, icon tiles, currency symbols, grid cells. */
+  /** Square tile edges: avatars, icon tiles, grid cells. */
   tile: { sm: 36, md: 44, lg: 56, xl: 64 },
   /** Icon-button edges. */
   iconButton: { sm: 34, md: 42, lg: 52 },

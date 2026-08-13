@@ -88,3 +88,67 @@ export const motion = {
   stagger,
   staggerDelay,
 } as const;
+
+export type Motion = typeof motion;
+export type Durations = typeof durations;
+
+/**
+ * The animation preference. `full` is the tuned motion above, `reduced` halves
+ * every duration, `off` collapses everything to a 1 ms cut — zero would make
+ * some reanimated callbacks fire before mount, 1 ms is indistinguishable.
+ */
+export type MotionLevel = "full" | "reduced" | "off";
+
+/** Persisted `animationLevel` indices, in the catalogue's order. */
+export const MOTION_LEVELS: readonly MotionLevel[] = ["full", "reduced", "off"];
+
+/** A spring so stiff it lands within a frame — the `off` stand-in. */
+const instantSpring = { damping: 60, stiffness: 3000, mass: 0.3 } as const;
+
+/** The duration and motion token sets for a stored animation level. */
+export function buildMotion(level: MotionLevel): {
+  durations: Durations;
+  motion: Motion;
+} {
+  if (level === "full") return { durations, motion };
+
+  const scale = (ms: number): number => (level === "off" ? 1 : Math.round(ms / 2));
+
+  const scaledDurations = {
+    instant: scale(durations.instant),
+    fast: scale(durations.fast),
+    base: scale(durations.base),
+    slow: scale(durations.slow),
+    ambient: scale(durations.ambient),
+  } as Durations;
+
+  const scaledTimings = {
+    press: { duration: scaledDurations.instant, easing: easings.standard },
+    enter: { duration: scaledDurations.base, easing: easings.out },
+    exit: { duration: scaledDurations.fast, easing: easings.in },
+    sheet: { duration: scaledDurations.slow, easing: easings.out },
+    chart: { duration: scaledDurations.ambient, easing: easings.out },
+  } as Motion["timings"];
+
+  const scaledSprings = (
+    level === "off"
+      ? { sheet: instantSpring, control: instantSpring, soft: instantSpring }
+      : springs
+  ) as Motion["springs"];
+
+  const scaledStaggerDelay = (index: number): number =>
+    level === "off" ? 0 : Math.round(staggerDelay(index) / 2);
+
+  return {
+    durations: scaledDurations,
+    motion: {
+      durations: scaledDurations,
+      easings,
+      springs: scaledSprings,
+      timings: scaledTimings,
+      distance: motionDistance,
+      stagger,
+      staggerDelay: scaledStaggerDelay,
+    } as Motion,
+  };
+}

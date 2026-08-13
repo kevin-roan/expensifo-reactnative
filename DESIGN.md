@@ -1,12 +1,16 @@
 # Expensifo — Design System
 
-Monochrome, typographic, quiet. Black, white and grey only; hierarchy comes from
-weight, scale, elevation and spacing — never from hue.
+Monochrome, typographic, quiet. Hierarchy comes from weight, scale, elevation and
+spacing — never from hue. Colour is a **skin** the user may switch on; it tints
+the same design, it does not become the design.
 
 ## 1. Principles
 
-1. **Monochrome only.** No brand colour, no semantic red/green. Money direction is
-   signalled by an arrow glyph plus a `+`/`−` sign, not by colour.
+1. **Monochrome by default.** The shipped look is black, white and grey: no brand
+   colour, and money direction signalled by an arrow glyph plus a `+`/`−` sign
+   rather than by colour. A colour skin adds hue *to* that signal and never
+   replaces it — the arrow stays, so the app still reads with the colour off, or
+   for anyone who cannot tell its green from its red.
 2. **Platform-honest depth.** iOS gets real translucency (`expo-blur`) and soft
    shadows. Android gets flat, opaque surfaces and Material elevation — stable and
    cheap to scroll.
@@ -32,12 +36,38 @@ a literal hex in a screen.
 | `border` / `borderStrong` | Hairlines, outlines |
 | `text` / `textSecondary` / `textTertiary` / `textDisabled` | Type hierarchy |
 | `icon` / `iconMuted` | Glyphs |
-| `positive` / `negative` | Money direction (still monochrome) |
-| `accent` / `onAccent` | Primary action (pure black on light, pure white on dark) |
+| `positive` / `negative` | Money direction (monochrome under a mono skin, semantic under a colour one) |
+| `accent` / `onAccent` | Primary action (black/white under a mono skin, the hue under a colour one) |
+| `accentSoft` | Quiet accent wash — a fill that reads as accent without carrying a label |
+| `seriesFrom` / `seriesTo` | The two ends of every chart's category ramp |
 | `overlay` | Modal scrim |
 
 Tonal depth replaces gradients: a panel steps one level (`background` → `surface`),
 a tile inside it steps one more (`surface` → `surfaceAlt`). Never step twice at once.
+
+### Skins
+
+`themeColor` picks a skin — three monochrome tones (default, soft, high contrast)
+then the colours, in `THEME_SKINS`. **The stored value is the array position, so a
+skin is only ever appended.**
+
+A colour skin is derived from one seed hue by `src/theme/tint.ts`; nothing is
+hand-picked but the seed. Every surface is that hue mixed 3–8% into the
+monochrome token it replaces, so a background is unmistakably warm or cool
+without competing with the type on it, and the accent stays the only saturated
+colour on a screen. Its lightness is walked until it clears 3.4:1 against the
+scheme, because one fixed lightness cannot serve both yellow and violet;
+`onAccent` is whichever of black and white reads on the result.
+
+Two rules follow, and they are what keep a skin from becoming a second design:
+
+- **A screen never branches on the skin.** Every tonal step, every gap and every
+  type variant is identical in all of them. If a screen needs to know which skin
+  is on, a token is missing.
+- **A skin only tints.** It never changes a radius, a weight, a spacing step or
+  what an element means. `positive`/`negative` are the one pair a colour skin
+  re-points, and to a fixed green/red — not to the accent, because "money went
+  out" is not the user's choice to theme.
 
 ## 3. Spacing
 
@@ -55,8 +85,8 @@ a tile inside it steps one more (`surface` → `surfaceAlt`). Never step twice a
 | `xxxl` | 32 | Between blocks |
 | `huge` / `giant` | 40 / 56 | Hero padding, scroll tail |
 
-Layout constants: `screenPadding 20`, `sectionGap 24`, `itemGap 12`,
-`cardPadding 16`, `headerHeight 56`, `tabBarHeight 64`, `fabSize 60`,
+Layout constants: `screenPadding 20`, `sectionGap 24`, `itemGap 12`, `labelGap 2`,
+`cardPadding 16`, `headerHeight 56`, `tabBarHeight` (49 iOS / 80 Android), `fabSize 60`,
 `rowMinHeight 56`.
 
 ### The density contract
@@ -71,9 +101,14 @@ breaks one reads cheap, and every screen must follow the same ones.
 2. **Gap, never margin.** Vertical space between siblings comes from `gap` on the
    parent. A `marginBottom` on a list child is a bug — it double-counts against the
    parent's gap and drifts the moment an item is hidden.
-3. **Three vertical steps only.** `sectionGap 24` between major blocks,
-   `itemGap 12` between sibling rows or cards, `sm 8` inside a single unit (a title
-   and its caption). Nothing else. If a gap feels wrong, the hierarchy is wrong.
+3. **Four vertical steps only.** `sectionGap 24` between major blocks,
+   `itemGap 12` between sibling rows or cards, `sm 8` between a label and the
+   control it names, and `labelGap 2` between two stacked lines of text that are
+   one object — a title over its caption, a field label over its value. Nothing
+   else. If a gap feels wrong, the hierarchy is wrong.
+   The last two are not interchangeable: 8pt between an 18pt caption line box
+   and a 22pt title line box reads as two separate things, which is exactly what
+   a row's two lines are not.
 4. **Breathe at the top, run out at the bottom.** The first block under a header
    starts at `xxl`; every scroll view ends in `giant` so the last row clears the
    tab bar and the FAB.
@@ -88,6 +123,13 @@ breaks one reads cheap, and every screen must follow the same ones.
 
 `xs 6 · sm 10 · md 14 · lg 18 · xl 24 · xxl 32 · pill 999`.
 Cards `lg`, tiles/inputs `md`, sheets `xxl`, buttons/chips `pill`.
+
+**Continuous corners.** Every real corner carries `borderCurve: theme.borderCurve`
+— the iOS squircle, which Android ignores. It is a token rather than a literal so
+one platform check governs the whole app, and it belongs beside every
+`borderRadius` that is not a `pill`: a semicircle is already continuous, and
+setting it there does nothing but suggest the two shapes differ. A rounded box
+without it is a bug.
 
 ## 5. Typography — Inter + JetBrains Mono
 
@@ -105,6 +147,7 @@ reflows as it changes.
 | Variant | Family | Size / line | Weight | Tracking |
 | --- | --- | --- | --- | --- |
 | `amountHero` | Mono | 42 / 50 | Light | −1.6 |
+| `amountHeroSymbol` | Mono | 32 / 38 | Light | −1.2 |
 | `display` | Inter | 32 / 38 | Bold | −0.9 |
 | `h1` | Inter | 26 / 32 | Bold | −0.7 |
 | `h2` | Inter | 21 / 28 | SemiBold | −0.5 |
@@ -139,15 +182,30 @@ Blur intensities: `light 24 · medium 40 · heavy 70`.
 ## 8. Component inventory (`src/components/ui`)
 
 `AppText` · `AmountText` · `Badge` · `BottomSheet` · `Button` · `Card` · `Chip` ·
-`Divider` · `EmptyState` · `IconButton` · `IconTile` · `ListRow` ·
-`ProgressBar` · `Screen` · `ScreenHeader` · `SearchBar` · `SectionHeader` ·
+`Divider` · `EmptyState` · `FieldRow` / `FieldValue` / `FieldSeparator` ·
+`IconButton` · `IconTile` · `ListRow` · `ProgressBar` · `Screen` ·
+`ScreenFooter` · `ScreenHeader` · `SearchBar` · `SectionHeader` ·
 `SegmentedControl` · `SettingGroup` / `SettingNavRow` / `SettingToggleRow` ·
 `StatTile` · `Surface` · `TextField` · `Toggle`.
 
-Button variants: `primary` (accent fill) · `secondary` (surface) · `outline` ·
-`ghost` · `destructive` (outlined, monochrome). Sizes `sm 40 · md 50 · lg 58`, pill.
+**Rows are one shape.** `ListRow` and `FieldRow` share their geometry to the
+pixel — `rowMinHeight`, `md` vertical padding, `md` gap, a `sm` `IconTile` in the
+leading slot — because they sit inside the same grouped card. `ListRow` is a row
+that states a value; `FieldRow` is a row that holds one or two `FieldValue`
+columns, each a label over the value it holds. Neither ever leads with a bare
+icon: a tile beside an untiled glyph in one group is the fastest way to make a
+form look unfinished. A rule between such rows is `<Divider inset />`, so it
+starts where the labels do.
 
-Toggles are the **native** `Switch`, tinted monochrome — never a custom animation.
+**`ScreenFooter` owns the pinned action bar** — the gutter, the hairline, the
+opaque fill and the home-indicator inset. A screen that uses it takes only the
+`top` safe-area edge, so the bottom inset is counted exactly once, and no screen
+writes a `footer` style of its own.
+
+Button variants: `primary` (accent fill) · `secondary` (surface) · `outline` ·
+`ghost` · `destructive` (outlined, never a filled red). Sizes `sm 40 · md 50 · lg 58`, pill.
+
+Toggles are the **native** `Switch`, tinted with `accent` — never a custom animation.
 
 ## 9. Motion
 
@@ -161,24 +219,38 @@ Disabled is opacity `0.4`.
   blur — and reserves `nativeHeaderHeight 44` below the top safe area for the bar
   it floats over; the system chevron and the pop gesture come free. On Android it
   draws the row itself, `headerHeight 56` tall. Pass `drawn` to force the drawn
-  row on a screen with no native stack above it (the four tabs) or whose back
+  row on a screen with no native stack above it (the three tabs) or whose back
   control changes screen state rather than popping.
-- **Home header.** Profile pill over the period row, on the screen background —
+- **Home header.** The action row over the period row, on the screen background —
   **no fill, no panel, no radius**. Spacing separates it from the list; a tonal
-  step there cuts the screen in two. Its controls use the `plain` variant, and
-  the profile pill is outlined rather than filled.
+  step there cuts the screen in two. Its controls use the `plain` variant.
+- **Tab heroes carry no fill.** A panel behind a hero puts the list under it
+  inside a container it does not belong to, and the tonal step reads as a seam
+  across the screen. Scale and space carry the hierarchy; `sectionGap` separates
+  the hero from the list. A screen paints a surface only where something is
+  genuinely a *card* — a grouped field list, a tile — never to decorate a region
+  of the background.
+- **Amount hero.** The record editor leads with the amount at `amountHero`
+  scale, in one frame: the sign at `amountHeroSymbol` in `textSecondary` and the
+  figure. Both sit on one baseline in the mono face — the sign is part of the
+  amount, never a footnote pinned to it. The keyboard preference chooses what fills the figure's slot — the
+  in-app keypad's display or a system-keyboard input — and changes nothing else.
+  A preference must never change the shape of a screen.
 - **Content sheet.** Rounded-`xxl` `background` panel that scrolls over the hero.
 - **List group.** `SettingGroup` card with `Divider` between `ListRow`s.
-- **Grid.** 4-column icon grid — the icon pickers in the category and wallet
-  editors. `itemGap` on **both** axes, and a fixed cell box, so a label that wraps
-  to two lines cannot change a cell's height. Geometry comes from
-  `useIconGridMetrics`, never from a percentage `flexBasis`.
+- **Grid.** Every icon grid — the category icon picker, the
+  add-record category grid — takes `itemGap` on **both** axes and a fixed cell
+  box, so a label that wraps to two lines cannot change a cell's height and a
+  part-filled last row lines up with the columns above it. Geometry comes from
+  `src/hooks/useIconGridMetrics`, never from a percentage `flexBasis`.
   The categories *tab* is a list, not a grid: its rows carry a usage caption, an
   archived badge and drag-to-reorder, none of which survive a grid.
-- **Tab bar.** The platform's own, via `NativeTabs` — four triggers, Home ·
-  Wallets · Categories · Settings. iOS keeps the system material; Android is given
+- **Tab bar.** The platform's own, via `NativeTabs` — three triggers, Home ·
+  Categories · Settings. iOS keeps the system material; Android is given
   the flat opaque `tabBar` fill, never a blur or a gradient. Adding is not a tab:
-  each screen raises its own `FloatingAddButton`.
+  one `FloatingAddButton` sits beside the navigator in `(tabs)/_layout`, so it
+  never re-enters with a tab change. Screens publish what it does — and whether
+  it shows — through `useTabFab`; Settings gives it up with `useNoTabFab`.
 
 ## 11. Data & content
 

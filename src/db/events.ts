@@ -7,11 +7,8 @@
 export const DB_TOPICS = [
   "records",
   "categories",
-  "wallets",
   "tags",
-  "profiles",
   "recurring",
-  "currencies",
   "preferences",
   "backups",
 ] as const;
@@ -35,17 +32,15 @@ export function invalidate(...topics: DbTopic[]): void {
 }
 
 /**
- * Topics that must be invalidated together. Writing a record moves wallet
- * balances and category usage, so a caller only has to name the obvious one.
+ * Topics that must be invalidated together. Writing a record moves category
+ * usage, so a caller only has to name the obvious one.
  */
 const cascades: Partial<Record<DbTopic, DbTopic[]>> = {
-  records: ["records", "wallets", "categories", "tags"],
+  records: ["records", "categories", "tags"],
   // Renaming, retyping, archiving or deleting a category rewrites or removes
-  // the records and patterns filed under it, which moves wallet balances too.
-  categories: ["categories", "records", "wallets", "recurring", "tags"],
-  recurring: ["recurring", "records", "wallets"],
-  profiles: ["profiles", "records", "wallets", "recurring"],
-  currencies: ["currencies", "wallets", "records"],
+  // the records and patterns filed under it.
+  categories: ["categories", "records", "recurring", "tags"],
+  recurring: ["recurring", "records"],
 };
 
 export function invalidateWithCascade(topic: DbTopic): void {

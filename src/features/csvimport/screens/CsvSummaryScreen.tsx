@@ -1,4 +1,5 @@
-import { View } from "react-native";
+import { useCallback, useEffect } from "react";
+import { BackHandler, View } from "react-native";
 import { router } from "expo-router";
 
 import { Button, Card, EmptyState, Screen } from "@/components/ui";
@@ -16,8 +17,8 @@ import { createStyles } from "./CsvSummaryScreen.styles";
 
 /** Our importer really does skip duplicates, so the claim is accurate. */
 const DUPLICATE_NOTICE =
-  "Records that already exist — same date and time, amount, title, category and " +
-  "wallet — are skipped automatically.";
+  "Records that already exist — same date and time, amount, title and " +
+  "category — are skipped automatically.";
 
 /** Step four — the summary, the import itself, and its result. */
 export function CsvSummaryScreen() {
@@ -25,10 +26,24 @@ export function CsvSummaryScreen() {
   const reset = useCsvWizardStore((state) => state.reset);
   const run = useCsvImportRun();
 
-  const finish = (destination: "/(tabs)" | "/(tabs)/settings") => {
-    router.replace(destination);
+  // The reference's "Done" pops every route: the wizard closes onto Home.
+  const finish = useCallback(() => {
+    router.replace("/(tabs)");
     reset();
-  };
+  }, [reset]);
+
+  // Once the import has run, back cannot return to the wizard's earlier steps —
+  // the records are already written. The hardware back button closes onto Home
+  // exactly as "Done" does, mirroring the reference's popUntil.
+  const finished = run.result !== null;
+  useEffect(() => {
+    if (!finished) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      finish();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [finished, finish]);
 
   // The result outranks the empty guard: the wizard is cleared on the way out.
   if (run.result !== null) {
@@ -38,17 +53,7 @@ export function CsvSummaryScreen() {
         contentContainerStyle={styles.content}
         footer={
           <WizardFooter>
-            <Button
-              label="View records"
-              onPress={() => finish("/(tabs)")}
-              style={styles.action}
-            />
-            <Button
-              label="Done"
-              variant="secondary"
-              onPress={() => finish("/(tabs)/settings")}
-              style={styles.action}
-            />
+            <Button label="Done" onPress={finish} style={styles.action} />
           </WizardFooter>
         }
       >
@@ -81,12 +86,6 @@ export function CsvSummaryScreen() {
       footer={
         run.importing ? undefined : (
           <WizardFooter>
-            <Button
-              label="Back"
-              variant="secondary"
-              onPress={() => router.back()}
-              style={styles.action}
-            />
             <Button
               label="Import"
               disabled={!run.canImport}

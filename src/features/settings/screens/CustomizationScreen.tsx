@@ -55,7 +55,7 @@ export function CustomizationScreen() {
       <ConfirmSheet
         visible={resetVisible}
         title="Restore defaults"
-        body="Every customization setting goes back to its default value. Your records, wallets and categories are not touched."
+        body="Every customization setting goes back to its default value. Your records and categories are not touched."
         cancelLabel="Cancel"
         confirmLabel="Restore"
         onCancel={() => setResetVisible(false)}

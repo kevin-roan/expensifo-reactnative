@@ -24,6 +24,7 @@ export const createStyles = (theme: Theme) =>
       justifyContent: "center",
       paddingVertical: theme.spacing.md,
       borderRadius: theme.radius.md,
+      borderCurve: theme.borderCurve,
       backgroundColor: theme.colors.surface,
     },
     shapeSelected: {

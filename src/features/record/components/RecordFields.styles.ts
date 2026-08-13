@@ -3,64 +3,49 @@ import { StyleSheet } from "react-native";
 import type { Theme } from "@/theme";
 
 /**
- * Shared by every row of the record form, so the columns line up exactly.
+ * What is left of the record form's own styling.
  *
- * `row` deliberately mirrors `ListRow`: same minimum height, same vertical
- * padding, same gap to the leading slot — a row built here and a row built from
- * the design system sit in one rhythm inside the same group.
+ * Row geometry — the leading tile, the label-over-value column, the gap between
+ * two columns — belongs to `FieldRow` in the design system, so every row of
+ * this form and every `ListRow` beside it share one rhythm. Only what is
+ * genuinely local to the editor lives here.
  */
 export const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing.md,
-      minHeight: theme.layout.rowMinHeight,
-      paddingVertical: theme.spacing.md,
-    },
-    /** Icon gutter, the width of the `sm` `IconTile` the other rows carry. */
-    leading: {
-      width: theme.layout.tile.sm,
-      height: theme.layout.tile.sm,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    /** Label over value, at the same label→value gap `ListRow` uses. */
-    half: {
-      flex: 1,
-      gap: theme.spacing.xxs,
-    },
-    separator: {
-      paddingHorizontal: theme.spacing.xs,
-    },
-    trailing: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: theme.spacing.sm,
-    },
+    /** Chips fill the row's content column and wrap inside it. */
     chips: {
+      flex: 1,
       flexDirection: "row",
       flexWrap: "wrap",
       gap: theme.spacing.sm,
     },
-    /** A block of related rows. Spacing is the parent's gap, never padding. */
+    /** A row and whatever hangs under it — one unit, so one `sm`. */
     section: {
       gap: theme.spacing.sm,
     },
-    /** A field and whatever hangs off it — one unit, so one `sm`. */
+    /** A field and its autocomplete list — the same `sm`. */
     field: {
       gap: theme.spacing.sm,
     },
+    /** The suggestion block: its caption and the chips it introduces. */
     suggestions: {
       gap: theme.spacing.sm,
     },
+    /**
+     * An autocomplete row reads as an outlined field, not a filled tile: it is
+     * offered beneath a `TextField` and takes that field's radius and hairline
+     * so the two read as one control.
+     */
     suggestionRow: {
-      minHeight: theme.layout.iconTile,
+      minHeight: theme.layout.tile.md,
       justifyContent: "center",
+      paddingHorizontal: theme.spacing.lg,
       paddingVertical: theme.spacing.sm,
-      paddingHorizontal: theme.spacing.md,
-      borderRadius: theme.radius.sm,
-      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radius.md,
+      borderCurve: theme.borderCurve,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.colors.border,
+      backgroundColor: theme.colors.background,
     },
     pressed: {
       opacity: theme.opacity.pressed,

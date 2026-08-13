@@ -1,5 +1,5 @@
 import { Pressable, View } from "react-native";
-import { ArrowsLeftRight, Check, Repeat } from "phosphor-react-native";
+import { Check, Repeat } from "phosphor-react-native";
 
 import { AmountText, AppText, Badge, IconTile } from "@/components/ui";
 import { useTheme, useThemedStyles } from "@/theme";
@@ -16,9 +16,9 @@ type RecordListItemProps = {
 };
 
 /**
- * One record row: category icon, title, optional note / wallet / tags, and the
+ * One record row: category icon, title, optional note / tags, and the
  * pre-formatted amount. In select mode the icon becomes a checkbox; a projected
- * future occurrence is dimmed and cannot be opened or selected.
+ * future occurrence is dimmed, opens read-only and cannot be selected.
  */
 export function RecordListItem({
   record,
@@ -42,9 +42,8 @@ export function RecordListItem({
 
   return (
     <Pressable
-      onPress={record.isFuture ? undefined : onPress}
+      onPress={onPress}
       onLongPress={record.isFuture ? undefined : onLongPress}
-      disabled={record.isFuture}
       style={({ pressed }) => [
         styles.row,
         selected && styles.rowSelected,
@@ -70,12 +69,6 @@ export function RecordListItem({
           </AppText>
         ) : null}
 
-        {record.walletLabel ? (
-          <AppText variant="caption" color="textTertiary" numberOfLines={1}>
-            {record.walletLabel}
-          </AppText>
-        ) : null}
-
         {record.tags.length > 0 ? (
           <View style={styles.tagRow}>
             {record.tags.map((tag) => (
@@ -87,17 +80,9 @@ export function RecordListItem({
 
       <View style={styles.trailing}>
         <View style={styles.amount}>
-          {record.isTransfer ? (
-            <ArrowsLeftRight
-              size={theme.iconSize.xs}
-              color={theme.colors.iconMuted}
-              weight="bold"
-            />
-          ) : null}
           <AmountText
             value={record.amountLabel}
             direction={record.direction}
-            showArrow={!record.isTransfer}
             variant="amount"
           />
         </View>

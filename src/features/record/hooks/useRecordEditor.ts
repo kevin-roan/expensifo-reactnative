@@ -10,16 +10,16 @@ import type { RecordDraft, RecordEditorMode } from "../types";
 import { useAmountInput, type AmountInput } from "./useAmountInput";
 import { useRecordCommands } from "./useRecordCommands";
 import { useRecordSource } from "./useRecordSource";
-import { useRecordWallets, type RecordWallets } from "./useRecordWallets";
 
 export type RecordEditor = {
   mode: RecordEditorMode;
+  /** A projected future record: everything shown, nothing changeable. */
+  readOnly: boolean;
   loading: boolean;
   draft: RecordDraft;
   patch: (changes: Partial<RecordDraft>) => void;
   setCategory: (category: RecordCategory) => void;
   amount: AmountInput;
-  wallets: RecordWallets;
   suggestedTags: string[];
   /** Recurrence may only be set while the record does not exist yet. */
   canEditRecurrence: boolean;
@@ -33,6 +33,10 @@ type EditorArgs = {
   mode: RecordEditorMode;
   recordId: number | null;
   patternId: string | null;
+  /** True when a projected FUTURE occurrence is being viewed, not edited. */
+  readOnly?: boolean;
+  /** The viewed occurrence's UTC instant, shown instead of the anchor date. */
+  occurrenceMillis?: number | null;
   categoryName?: string;
   categoryKind?: "expense" | "income";
 };
@@ -41,6 +45,7 @@ const NO_TAGS: string[] = [];
 
 export function useRecordEditor(args: EditorArgs): RecordEditor {
   const { mode, recordId, patternId } = args;
+  const readOnly = args.readOnly === true;
 
   const source = useRecordSource(args);
   const [draft, setDraft] = useState<RecordDraft | null>(null);
@@ -49,18 +54,8 @@ export function useRecordEditor(args: EditorArgs): RecordEditor {
     setDraft((current) => (current === null ? current : { ...current, ...changes }));
   }, []);
 
-  /** Choosing an income category clears the destination: transfers are expenses. */
   const setCategory = useCallback((next: RecordCategory) => {
-    setDraft((current) =>
-      current === null
-        ? current
-        : {
-            ...current,
-            category: next,
-            destinationWalletId:
-              next.kind === "income" ? null : current.destinationWalletId,
-          },
-    );
+    setDraft((current) => (current === null ? current : { ...current, category: next }));
   }, []);
 
   /** A category chosen on the picker route arrives while we regain focus. */
@@ -73,18 +68,10 @@ export function useRecordEditor(args: EditorArgs): RecordEditor {
 
   const { initial, initialAmount } = source;
   const working = draft ?? initial;
-  const wallets = useRecordWallets(
-    working ?? ({ category: null, walletId: null, destinationWalletId: null } as RecordDraft),
-    patch,
-    working !== null,
-  );
 
-  // Declared after the wallets so the field can round to the source wallet's
-  // own currency rather than the global default.
-  const amount = useAmountInput(wallets.source?.currency ?? null);
+  const amount = useAmountInput();
 
-  // Seeded exactly once: the amount field's identity changes when the wallet's
-  // currency resolves, and re-running this would wipe what has been typed.
+  // Seeded exactly once, so a later re-run cannot wipe what has been typed.
   const seeded = useRef(false);
   const { reset } = amount;
   useEffect(() => {
@@ -111,22 +98,22 @@ export function useRecordEditor(args: EditorArgs): RecordEditor {
     patternId,
     draft,
     amount: amount.value,
-    wallets,
     recurrenceId: source.record?.recurrenceId ?? null,
   });
 
   return {
     mode,
+    readOnly,
     loading: working === null,
     draft: working ?? ({} as RecordDraft),
     patch,
     setCategory,
     amount,
-    wallets,
     suggestedTags: suggestedTags ?? NO_TAGS,
-    canEditRecurrence: mode !== "edit",
-    canDelete: mode !== "create",
+    canEditRecurrence: !readOnly && mode !== "edit",
+    canDelete: !readOnly && mode !== "create",
     canSave:
+      !readOnly &&
       working?.category != null &&
       amount.value > 0 &&
       // A pattern without a period is not a pattern any more.

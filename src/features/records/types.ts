@@ -14,20 +14,21 @@ export type RecordRowView = {
   id: number;
   key: string;
   title: string;
-  /** Category icon name, or the transfer glyph. */
+  /** Category icon name. */
   icon: string;
   amountLabel: string;
   direction: AmountDirection;
-  isTransfer: boolean;
   isRecurring: boolean;
-  /** A projected occurrence: rendered dimmed and never selectable. */
+  /** A projected occurrence: rendered dimmed, opened read-only, never selectable. */
   isFuture: boolean;
+  /** The recurring pattern behind the row, when there is one. */
+  patternId: string | null;
+  /** The row's UTC instant — the occurrence a future row projects. */
+  utcMillis: number;
   timeLabel: string;
   /** The note, already clipped to the preferred number of rows. */
   noteLabel: string | null;
   noteLines: number;
-  /** "Cash" or "Cash → Savings", only when the preference asks for it. */
-  walletLabel: string | null;
   tags: string[];
 };
 
@@ -50,9 +51,6 @@ export type SummaryView = {
   balanceDirection: AmountDirection;
   /** `colorizeAmounts`: off renders every figure neutral, without arrows. */
   colorize: boolean;
-  /** "All accounts", a wallet name, or "3 wallets". */
-  walletLabel: string;
-  walletBalanceLabel: string;
 };
 
 /** A category as the filter sheet lists it. */
@@ -63,9 +61,3 @@ export type CategoryFilterOption = {
   kind: CategoryKind;
 };
 
-/** A wallet as the wallet sheets list it. */
-export type WalletOption = {
-  id: number;
-  name: string;
-  balanceLabel: string;
-};

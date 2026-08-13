@@ -10,34 +10,59 @@ import {
   type AggregationMethod,
 } from "@/lib/statistics";
 
+import type { SliceSelection } from "../selection";
 import type { BucketView, GroupBy } from "../types";
 
-/** The per-tab controls: what the summary groups by, and which chart is drawn. */
+/** The per-tab controls: grouping, which chart is drawn, and the pie selection. */
 export type TabControls = {
   groupBy: GroupBy;
   setGroupBy: (next: GroupBy) => void;
   showPie: boolean;
   toggleChart: () => void;
+  /** The selected pie slice; null when nothing (or the bar chart) is shown. */
+  slice: SliceSelection | null;
+  /** Toggles: selecting the already-selected slice clears it. */
+  selectSlice: (next: SliceSelection) => void;
 };
 
 /**
- * Switching the chart clears the bucket selection, exactly as the reference
- * does — a pie has no buckets, so a stale selection would silently filter the
- * summary with nothing on screen to explain it.
+ * Switching the chart clears every selection, exactly as the reference does —
+ * a pie has no buckets and a bar chart no slices, so a stale selection would
+ * silently filter the summary with nothing on screen to explain it. Changing
+ * the grouping to Categories or Tags clears the slice too; only the switch TO
+ * Records keeps it, because the record list filters by it.
  */
 export function useTabControls(
-  clearSelection: () => void,
+  clearBucket: () => void,
   initialGroupBy: GroupBy = "category",
+  clearBucketOnGroupChange = false,
 ): TabControls {
-  const [groupBy, setGroupBy] = useState<GroupBy>(initialGroupBy);
+  const [groupBy, setGroupByState] = useState<GroupBy>(initialGroupBy);
   const [showPie, setShowPie] = useState(false);
+  const [slice, setSlice] = useState<SliceSelection | null>(null);
 
   const toggleChart = useCallback(() => {
     setShowPie((current) => !current);
-    clearSelection();
-  }, [clearSelection]);
+    setSlice(null);
+    clearBucket();
+  }, [clearBucket]);
 
-  return { groupBy, setGroupBy, showPie, toggleChart };
+  const setGroupBy = useCallback(
+    (next: GroupBy) => {
+      setGroupByState(next);
+      if (next !== "records") {
+        setSlice(null);
+        if (clearBucketOnGroupChange) clearBucket();
+      }
+    },
+    [clearBucket, clearBucketOnGroupChange],
+  );
+
+  const selectSlice = useCallback((next: SliceSelection) => {
+    setSlice((current) => (current?.key === next.key ? null : next));
+  }, []);
+
+  return { groupBy, setGroupBy, showPie, toggleChart, slice, selectSlice };
 }
 
 /**

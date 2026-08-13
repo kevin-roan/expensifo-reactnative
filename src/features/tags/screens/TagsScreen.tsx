@@ -42,7 +42,10 @@ export function TagsScreen() {
             onDelete={screen.confirmDelete}
           />
         ) : (
-          <ScreenHeader title="Tags" onBack={() => router.back()} />
+          /* Drawn even on iOS: the bar swaps for the selection bar with state,
+             which a native stack header cannot do — its options would linger
+             behind the selection bar. */
+          <ScreenHeader drawn title="Tags" onBack={() => router.back()} />
         )}
       </View>
 

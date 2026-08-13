@@ -3,10 +3,32 @@ import { useColorScheme } from "react-native";
 
 import { usePreference, usePreferencesStore } from "@/store/preferences";
 
-import { durations, motion } from "./animations";
-import { darkColors, lightColors, palette, type ColorTokens } from "./colors";
-import { typography, fontFamily, monoFamily } from "./typography";
-import { blur, elevation, iconSize, layout, opacity, radius, spacing } from "./tokens";
+import {
+  buildMotion,
+  durations,
+  motion,
+  MOTION_LEVELS,
+  type MotionLevel,
+} from "./animations";
+import { buildColors, palette, type ColorTokens } from "./colors";
+import {
+  buildTypography,
+  INTERFACE_FONTS,
+  interfaceFontSet,
+  monoFamily,
+  type InterfaceFont,
+  type InterfaceFontSet,
+} from "./typography";
+import {
+  blur,
+  borderCurve,
+  elevation,
+  iconSize,
+  layout,
+  opacity,
+  radius,
+  spacing,
+} from "./tokens";
 
 export type ThemeMode = "light" | "dark" | "system";
 export type Scheme = "light" | "dark";
@@ -16,11 +38,13 @@ export type Theme = {
   isDark: boolean;
   colors: ColorTokens;
   palette: typeof palette;
-  typography: typeof typography;
-  fontFamily: typeof fontFamily;
+  typography: ReturnType<typeof buildTypography>;
+  fontFamily: InterfaceFontSet;
   monoFamily: typeof monoFamily;
   spacing: typeof spacing;
   radius: typeof radius;
+  /** Continuous corners on iOS, ignored on Android. Never applied to a pill. */
+  borderCurve: typeof borderCurve;
   layout: typeof layout;
   iconSize: typeof iconSize;
   elevation: typeof elevation;
@@ -36,27 +60,36 @@ type ThemeContextValue = {
   setMode: (mode: ThemeMode) => void;
 };
 
-const buildTheme = (scheme: Scheme): Theme => ({
-  scheme,
-  isDark: scheme === "dark",
-  colors: scheme === "dark" ? darkColors : lightColors,
-  palette,
-  typography,
-  fontFamily,
-  monoFamily,
-  spacing,
-  radius,
-  layout,
-  iconSize,
-  elevation,
-  durations,
-  motion,
-  opacity,
-  blur,
-});
+const buildTheme = (
+  scheme: Scheme,
+  skinIndex: number,
+  font: InterfaceFont,
+  motionLevel: MotionLevel,
+): Theme => {
+  const motionTokens = buildMotion(motionLevel);
+  return {
+    scheme,
+    isDark: scheme === "dark",
+    colors: buildColors(scheme, skinIndex),
+    palette,
+    typography: buildTypography(font),
+    fontFamily: interfaceFontSet(font),
+    monoFamily,
+    spacing,
+    radius,
+    borderCurve,
+    layout,
+    iconSize,
+    elevation,
+    durations: motionTokens.durations,
+    motion: motionTokens.motion,
+    opacity,
+    blur,
+  };
+};
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: buildTheme("light"),
+  theme: buildTheme("light", 0, "inter", "full"),
   mode: "system",
   setMode: () => {},
 });
@@ -67,6 +100,9 @@ const THEME_MODES: readonly ThemeMode[] = ["system", "light", "dark"];
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
   const storedMode = usePreference("themeMode");
+  const storedSkin = usePreference("themeColor");
+  const storedFont = usePreference("appFont");
+  const storedMotion = usePreference("animationLevel");
   const setPreference = usePreferencesStore((state) => state.set);
 
   const mode = THEME_MODES[storedMode] ?? "system";
@@ -81,8 +117,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ThemeContextValue>(() => {
     const resolved: Scheme = systemScheme === "dark" ? "dark" : "light";
     const scheme: Scheme = mode === "system" ? resolved : mode;
-    return { theme: buildTheme(scheme), mode, setMode };
-  }, [mode, setMode, systemScheme]);
+    const font = INTERFACE_FONTS[storedFont] ?? "inter";
+    const motionLevel = MOTION_LEVELS[storedMotion] ?? "full";
+    return { theme: buildTheme(scheme, storedSkin, font, motionLevel), mode, setMode };
+  }, [mode, setMode, systemScheme, storedSkin, storedFont, storedMotion]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

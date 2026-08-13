@@ -15,7 +15,7 @@ type TagListRowProps = {
   onLongPress: () => void;
 };
 
-/** One tag row: label (or selection) glyph, tag name and its usage count. */
+/** One tag row: label (or selection) glyph and the tag name. */
 export function TagListRow({
   tag,
   selectionMode,
@@ -50,11 +50,6 @@ export function TagListRow({
       <View style={styles.body}>
         <AppText variant="bodyStrong" numberOfLines={1}>
           {tag.name}
-        </AppText>
-      </View>
-      <View style={styles.usage}>
-        <AppText variant="caption" color="textTertiary">
-          {tag.usageLabel}
         </AppText>
       </View>
     </Pressable>

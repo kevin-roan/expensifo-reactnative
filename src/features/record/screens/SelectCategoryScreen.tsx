@@ -1,13 +1,16 @@
+import { useState } from "react";
 import { ScrollView } from "react-native";
 import { router } from "expo-router";
+import { SortAscending } from "phosphor-react-native";
 
-import { EmptyState, Screen, ScreenHeader, SearchBar, SegmentedControl } from "@/components/ui";
+import { EmptyState, IconButton, Screen, ScreenHeader, SegmentedControl } from "@/components/ui";
 import type { CategoryKind } from "@/db/enums";
 import type { Category } from "@/db/repositories/categories";
-import { useThemedStyles } from "@/theme";
+import { useTheme, useThemedStyles } from "@/theme";
 
 import { setPickedCategory } from "../categoryChannel";
 import { CategoryGrid } from "../components/CategoryGrid";
+import { CategorySortSheet } from "../components/CategorySortSheet";
 import { categoryTypeSegments, editorCopy } from "../copy";
 import { useCategoryPicker } from "../hooks/useCategoryPicker";
 import { createStyles } from "./SelectCategoryScreen.styles";
@@ -24,8 +27,10 @@ export function SelectCategoryScreen({
   returnTo,
   selectedName,
 }: SelectCategoryScreenProps) {
+  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
   const picker = useCategoryPicker();
+  const [sortOpen, setSortOpen] = useState(false);
 
   const choose = (category: Category) => {
     if (returnTo === "editor") {
@@ -51,17 +56,17 @@ export function SelectCategoryScreen({
         title={editorCopy.selectCategoryTitle}
         onBack={() => router.back()}
         style={styles.header}
+        right={
+          <IconButton variant="surface" onPress={() => setSortOpen(true)}>
+            <SortAscending size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+          </IconButton>
+        }
       />
       <ScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
       >
-        <SearchBar
-          value={picker.search}
-          onChangeText={picker.setSearch}
-          placeholder={editorCopy.searchPlaceholder}
-        />
         <SegmentedControl
           segments={categoryTypeSegments}
           value={picker.kind}
@@ -81,6 +86,14 @@ export function SelectCategoryScreen({
           />
         )}
       </ScrollView>
+
+      <CategorySortSheet
+        visible={sortOpen}
+        selected={picker.sortOption}
+        defaultOption={picker.defaultSortOption}
+        onApply={picker.applySort}
+        onClose={() => setSortOpen(false)}
+      />
     </Screen>
   );
 }

@@ -17,20 +17,14 @@ export const createStyles = (theme: Theme) =>
     scrollContent: {
       paddingHorizontal: theme.layout.screenPadding,
       paddingTop: theme.spacing.xxl,
-      paddingBottom: theme.spacing.xxl,
+      // The read-only view has no footer under it, so the scroll runs out in
+      // `giant` and the last field still clears the home indicator.
+      paddingBottom: theme.spacing.giant,
       gap: theme.layout.sectionGap,
     },
     loading: {
       flex: 1,
       alignItems: "center",
       justifyContent: "center",
-    },
-    footer: {
-      paddingHorizontal: theme.layout.screenPadding,
-      paddingVertical: theme.spacing.md,
-      gap: theme.layout.itemGap,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.border,
-      backgroundColor: theme.colors.backgroundElevated,
     },
   });

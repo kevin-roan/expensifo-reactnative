@@ -6,18 +6,43 @@ import { AppText } from "@/components/ui";
 import type { BarDatum } from "@/models";
 import { useTheme, useThemedStyles } from "@/theme";
 
-import { axisLabels, bandCenter, gridLines, toPixelY, valueScale } from "./chartScale";
+import {
+  axisLabels,
+  bandCenter,
+  bandLinePaths,
+  gridLines,
+  toPixelY,
+  valueScale,
+} from "./chartScale";
 import { createStyles } from "./GroupedBarChart.styles";
+import {
+  AnnotationLabel,
+  AnnotationLineLayer,
+  OverlayLineLayer,
+} from "./GroupedBarChartLayers";
+
+/** A horizontal reference line across the plot, with a small end label. */
+export type BarAnnotation = { value: number; label: string };
 
 type GroupedBarChartProps = {
   data: BarDatum[];
   height?: number;
   style?: ViewStyle;
+  /** Dashed horizontal marker — the reference's "Average" line. */
+  annotation?: BarAnnotation;
+  /** A line overlaid on the bars, one value per band, sharing both scales. */
+  overlayValues?: number[];
 };
 
 const AXIS_LABEL_ROWS = 5;
 
-export function GroupedBarChart({ data, height, style }: GroupedBarChartProps) {
+export function GroupedBarChart({
+  data,
+  height,
+  style,
+  annotation,
+  overlayValues,
+}: GroupedBarChartProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
   const canvasHeight = height ?? theme.layout.chart.barHeight;
@@ -31,7 +56,13 @@ export function GroupedBarChart({ data, height, style }: GroupedBarChartProps) {
     return <View style={[styles.root, { height: canvasHeight }, style]} />;
   }
 
-  const scale = valueScale(data.flatMap((datum) => [datum.incomeValue, datum.expenseValue]));
+  // The overlay and the annotation share the bars' y scale — one axis, as the
+  // reference's combo chart draws every series on the primary measure axis.
+  const scale = valueScale([
+    ...data.flatMap((datum) => [datum.incomeValue, datum.expenseValue]),
+    ...(overlayValues ?? []),
+    ...(annotation ? [annotation.value] : []),
+  ]);
   const ticks = axisLabels(scale, AXIS_LABEL_ROWS);
   const plotHeight = Math.max(0, canvasHeight - theme.spacing.xl);
   const rows = gridLines(ticks.length, plotHeight);
@@ -48,6 +79,12 @@ export function GroupedBarChart({ data, height, style }: GroupedBarChartProps) {
   const barWidth = Math.max(theme.spacing.xs, band * 0.26);
   const pairGap = theme.spacing.xxs;
   const groupWidth = barWidth * 2 + pairGap;
+
+  const annotationY = annotation ? toPixelY(annotation.value, scale, plotHeight) : 0;
+  const overlay =
+    overlayValues && overlayValues.length > 0 && plotWidth > 0
+      ? bandLinePaths(overlayValues, plotWidth, plotHeight, scale, zeroY)
+      : null;
 
   return (
     <View style={[styles.root, style]}>
@@ -141,7 +178,14 @@ export function GroupedBarChart({ data, height, style }: GroupedBarChartProps) {
                   </G>
                 );
               })}
+
+              {overlay ? <OverlayLineLayer line={overlay.line} area={overlay.area} /> : null}
+              {annotation ? <AnnotationLineLayer y={annotationY} width={plotWidth} /> : null}
             </Svg>
+          ) : null}
+
+          {annotation && plotWidth > 0 ? (
+            <AnnotationLabel y={annotationY} label={annotation.label} />
           ) : null}
 
           <View style={styles.xAxis}>

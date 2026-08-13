@@ -5,7 +5,6 @@ import { buildPreview, type CsvPreview } from "@/lib/csv/mapping";
 import { formatDate } from "@/lib/format";
 import { deviceTimezone } from "@/lib/recordFilters";
 import { useFormatSettings } from "@/store/preferences";
-import { useActiveProfileId } from "@/store/session";
 
 import { useCsvWizardStore } from "./wizardStore";
 
@@ -29,7 +28,6 @@ export type CsvImportRunState = {
 export function useCsvImportRun(): CsvImportRunState {
   const rows = useCsvWizardStore((state) => state.rows);
   const mapping = useCsvWizardStore((state) => state.mapping);
-  const profileId = useActiveProfileId();
   const settings = useFormatSettings();
 
   const timeZone = useMemo(() => deviceTimezone(), []);
@@ -56,7 +54,6 @@ export function useCsvImportRun(): CsvImportRunState {
     entries.push(
       { label: "Unique categories", value: String(preview.uniqueCategories.length) },
       { label: "Unique tags", value: String(preview.uniqueTags.length) },
-      { label: "Unique wallets", value: String(preview.uniqueWallets.length) },
       {
         label: "Date range",
         value:
@@ -69,14 +66,14 @@ export function useCsvImportRun(): CsvImportRunState {
   }, [preview, settings]);
 
   const runImport = useCallback(async () => {
-    if (running.current || profileId === null) return;
+    if (running.current) return;
     running.current = true;
     setImporting(true);
     setError(null);
     setProgress(0);
 
     try {
-      const outcome = await importRecords(rows, mapping, profileId, setProgress);
+      const outcome = await importRecords(rows, mapping, setProgress);
       setResult(outcome);
     } catch (cause: unknown) {
       setError(cause instanceof Error ? cause.message : String(cause));
@@ -84,14 +81,14 @@ export function useCsvImportRun(): CsvImportRunState {
       running.current = false;
       setImporting(false);
     }
-  }, [mapping, profileId, rows]);
+  }, [mapping, rows]);
 
   return {
     preview,
     stats,
     warnings: preview.warnings,
     ready: rows.length > 0,
-    canImport: preview.totalParsableRows > 0 && profileId !== null,
+    canImport: preview.totalParsableRows > 0,
     importing,
     progress,
     result,

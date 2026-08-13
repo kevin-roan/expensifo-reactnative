@@ -10,6 +10,11 @@ type IconButtonProps = {
   size?: "sm" | "md" | "lg";
   round?: boolean;
   disabled?: boolean;
+  /**
+   * What the button is called out loud. An icon-only control carries no text
+   * for a screen reader to read, so this is how it is named at all.
+   */
+  accessibilityLabel?: string;
   style?: ViewStyle;
 };
 
@@ -20,6 +25,7 @@ export function IconButton({
   size = "md",
   round = true,
   disabled = false,
+  accessibilityLabel,
   style,
 }: IconButtonProps) {
   const theme = useTheme();
@@ -40,6 +46,9 @@ export function IconButton({
     <Pressable
       onPress={onPress}
       disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
       hitSlop={theme.layout.hitSlop}
       style={({ pressed }) => [
         styles.base,
@@ -47,6 +56,7 @@ export function IconButton({
           width: dimension,
           height: dimension,
           borderRadius: round ? theme.radius.pill : theme.radius.md,
+          borderCurve: round ? "circular" : theme.borderCurve,
         },
         surfaces[variant],
         pressed && { opacity: theme.opacity.pressed },

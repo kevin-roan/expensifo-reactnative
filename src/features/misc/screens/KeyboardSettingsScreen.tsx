@@ -21,7 +21,8 @@ import { createStyles } from "./KeyboardSettingsScreen.styles";
 
 /** `amountInputKeyboardType` = 2 is the in-app keypad. */
 const IN_APP_KEYBOARD = 2;
-const KEYPAD_OPERATORS = ["+", "−", "×", "÷"] as const;
+/** The pad's right-hand column, top to bottom; dismiss closes it. */
+const KEYPAD_UTILITIES = ["backspace", "sign", "dismiss"] as const;
 /** A sample amount so the preview reflects the number-format preferences. */
 const PREVIEW_AMOUNT = 1234.5;
 
@@ -57,12 +58,13 @@ export function KeyboardSettingsScreen() {
   );
 
   const inAppSelected = amountInputKeyboardType === IN_APP_KEYBOARD;
+  // The same twelve keys the pad lays out, in the same reading order.
   const keys = useMemo(
     () => [
       "1", "2", "3",
       "4", "5", "6",
       "7", "8", "9",
-      decimalSeparator, "0", "backspace",
+      "gear", "0", decimalSeparator,
     ],
     [decimalSeparator],
   );
@@ -120,7 +122,7 @@ export function KeyboardSettingsScreen() {
 
               <KeypadPreview
                 keys={keys}
-                operators={KEYPAD_OPERATORS}
+                utilities={KEYPAD_UTILITIES}
                 appearance={appearance}
               />
             </Card>

@@ -1,6 +1,6 @@
 import { Pressable, View } from "react-native";
 
-import { GroupedBarChart } from "@/components/charts";
+import { GroupedBarChart, type BarAnnotation } from "@/components/charts";
 import { useTheme, useThemedStyles } from "@/theme";
 
 import type { BucketView } from "../types";
@@ -13,6 +13,10 @@ type BucketBarChartProps = {
   selected: Date | null;
   /** Tapping the selected bucket again clears it — pass null through. */
   onSelect: (date: Date | null) => void;
+  /** The dashed "Average" line, where the reference draws one. */
+  annotation?: BarAnnotation;
+  /** The cumulative line overlaid on the bars, one value per bucket. */
+  overlayValues?: number[];
 };
 
 /**
@@ -20,7 +24,13 @@ type BucketBarChartProps = {
  * aligned to the chart's equal-width bands. The bars themselves come from the
  * shared chart component, which has no notion of selection.
  */
-export function BucketBarChart({ buckets, selected, onSelect }: BucketBarChartProps) {
+export function BucketBarChart({
+  buckets,
+  selected,
+  onSelect,
+  annotation,
+  overlayValues,
+}: BucketBarChartProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
 
@@ -41,6 +51,8 @@ export function BucketBarChart({ buckets, selected, onSelect }: BucketBarChartPr
             expenseValue: bucket.expenseValue,
           }))}
           height={canvasHeight}
+          annotation={annotation}
+          overlayValues={overlayValues}
         />
       </ChartReveal>
 

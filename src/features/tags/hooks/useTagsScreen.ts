@@ -3,31 +3,26 @@ import { Alert } from "react-native";
 
 import {
   deleteTags,
-  getTagUsageCounts,
+  getAllTags,
   InvalidTagNameError,
   isValidTagName,
   renameTag,
 } from "@/db/repositories/tags";
 import { useDbQuery } from "@/hooks/useDbQuery";
 
-/** One row of the tags list, pre-formatted for display. */
+/** One row of the tags list — the reference shows the name and nothing else. */
 export type TagRowModel = {
   name: string;
-  usageLabel: string;
 };
 
 const INVALID_NAME_MESSAGE = "A tag must be a single word, without spaces or commas.";
-
-function usageLabel(count: number): string {
-  return count === 1 ? "1 record" : `${count} records`;
-}
 
 /**
  * Everything the tags page needs: the live list, the multi-selection the app
  * bar reflects, and the rename / delete writes behind it.
  */
 export function useTagsScreen() {
-  const query = useDbQuery(() => getTagUsageCounts(), ["tags"]);
+  const query = useDbQuery(() => getAllTags(), ["tags"]);
 
   const [selected, setSelected] = useState<string[]>([]);
   const [renameVisible, setRenameVisible] = useState(false);
@@ -35,10 +30,7 @@ export function useTagsScreen() {
   const [renameError, setRenameError] = useState<string | null>(null);
 
   const tags = useMemo<TagRowModel[]>(
-    () => (query.data ?? []).map((usage) => ({
-      name: usage.tag,
-      usageLabel: usageLabel(usage.recordCount),
-    })),
+    () => (query.data ?? []).map((name) => ({ name })),
     [query.data],
   );
 
@@ -111,10 +103,10 @@ export function useTagsScreen() {
     if (names.length === 0) return;
 
     Alert.alert(
-      names.length === 1 ? "Delete tag" : "Delete tags",
+      "Delete tags",
       names.length === 1
-        ? "Are you sure you want to delete this tag? The records keep their other tags."
-        : `Are you sure you want to delete these ${names.length} tags? The records keep their other tags.`,
+        ? "Are you sure you want to delete this tag?"
+        : `Are you sure you want to delete these ${names.length} tags?`,
       [
         { text: "Cancel", style: "cancel" },
         {

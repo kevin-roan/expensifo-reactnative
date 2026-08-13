@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { AppText } from "@/components/ui";
 import { useThemedStyles } from "@/theme";
@@ -10,10 +10,15 @@ export type ChartLegendItem = {
   label: string;
   /** Optional trailing figure — printed in the mono, right-aligned column. */
   valueLabel?: string;
-  /** Swatch fill; defaults to the accent. Monochrome only. */
+  /** Swatch fill; defaults to the accent. Always a resolved theme token. */
   tint?: string;
-  /** Draw the swatch in the muted tone instead of the accent. */
+  /** Draw the entry in the muted tone — a de-emphasised series, or a slice
+   *  dimmed because another one is selected. */
   muted?: boolean;
+  /** The selected slice: full-strength ink against its dimmed siblings. */
+  selected?: boolean;
+  /** When set the row is a control — the pie's slice selector. */
+  onPress?: () => void;
 };
 
 type ChartLegendProps = {
@@ -30,32 +35,53 @@ export function ChartLegend({ items, layout = "stack" }: ChartLegendProps) {
   const styles = useThemedStyles(createStyles);
   const stacked = layout === "stack";
 
+  const renderBody = (item: ChartLegendItem) => {
+    const inkColor = item.selected ? "text" : item.muted ? "textTertiary" : "textSecondary";
+    return (
+      <>
+        <View
+          style={[
+            styles.swatch,
+            item.tint ? { backgroundColor: item.tint } : null,
+            item.muted && styles.muted,
+          ]}
+        />
+        <AppText
+          variant="caption"
+          color={inkColor}
+          numberOfLines={1}
+          style={stacked ? styles.label : null}
+        >
+          {item.label}
+        </AppText>
+        {item.valueLabel ? (
+          <AppText variant="amountSmall" color={inkColor} style={styles.value}>
+            {item.valueLabel}
+          </AppText>
+        ) : null}
+      </>
+    );
+  };
+
   return (
     <View style={stacked ? styles.stack : styles.inline}>
-      {items.map((item) => (
-        <View key={item.key} style={styles.item}>
-          <View
-            style={[
-              styles.swatch,
-              item.muted && styles.muted,
-              item.tint ? { backgroundColor: item.tint } : null,
-            ]}
-          />
-          <AppText
-            variant="caption"
-            color={item.muted ? "textTertiary" : "textSecondary"}
-            numberOfLines={1}
-            style={stacked ? styles.label : null}
+      {items.map((item) =>
+        item.onPress ? (
+          <Pressable
+            key={item.key}
+            accessibilityRole="button"
+            accessibilityState={{ selected: item.selected === true }}
+            onPress={item.onPress}
+            style={({ pressed }) => [styles.item, pressed && styles.pressed]}
           >
-            {item.label}
-          </AppText>
-          {item.valueLabel ? (
-            <AppText variant="amountSmall" color="textSecondary" style={styles.value}>
-              {item.valueLabel}
-            </AppText>
-          ) : null}
-        </View>
-      ))}
+            {renderBody(item)}
+          </Pressable>
+        ) : (
+          <View key={item.key} style={styles.item}>
+            {renderBody(item)}
+          </View>
+        ),
+      )}
     </View>
   );
 }

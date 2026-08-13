@@ -15,6 +15,7 @@ export const createStyles = (theme: Theme) =>
       width: theme.layout.iconTile,
       height: theme.layout.iconTile,
       borderRadius: theme.radius.md,
+      borderCurve: theme.borderCurve,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.colors.surfaceAlt,

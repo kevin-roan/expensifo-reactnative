@@ -50,12 +50,6 @@ export function CsvPreviewScreen() {
       footer={
         <WizardFooter>
           <Button
-            label="Back"
-            variant="secondary"
-            onPress={() => router.back()}
-            style={styles.action}
-          />
-          <Button
             label="Continue to mapping"
             onPress={continueToMapping}
             style={styles.action}

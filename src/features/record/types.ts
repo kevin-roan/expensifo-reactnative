@@ -22,9 +22,6 @@ export type RecordDraft = {
   /** False while the record is dated to a bare day, with no time of day. */
   hasTime: boolean;
   tags: string[];
-  walletId: number | null;
-  /** Set only on a transfer, and only ever for an expense category. */
-  destinationWalletId: number | null;
   period: RecurrentPeriod | null;
   customIntervalValue: number | null;
   customIntervalUnit: CustomIntervalUnit | null;
@@ -38,8 +35,6 @@ export const emptyDraft = (): RecordDraft => ({
   date: new Date(),
   hasTime: true,
   tags: [],
-  walletId: null,
-  destinationWalletId: null,
   period: null,
   customIntervalValue: null,
   customIntervalUnit: null,

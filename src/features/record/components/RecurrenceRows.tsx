@@ -1,11 +1,10 @@
-import { Pressable, View } from "react-native";
-import { CalendarX, Repeat, X } from "phosphor-react-native";
+import { View } from "react-native";
+import { X } from "phosphor-react-native";
 
-import { AppText, Divider, IconButton } from "@/components/ui";
-import { useTheme, useThemedStyles } from "@/theme";
+import { Divider, FieldRow, FieldValue, IconButton } from "@/components/ui";
+import { useTheme } from "@/theme";
 
 import { editorCopy } from "../copy";
-import { createStyles } from "./RecordFields.styles";
 
 type RecurrenceRowsProps = {
   periodLabel: string;
@@ -14,6 +13,11 @@ type RecurrenceRowsProps = {
   hasEndDate: boolean;
   /** A record that already exists cannot become — or stop being — recurring. */
   editable: boolean;
+  /**
+   * The reference hides the end-date row on a pattern-generated record that
+   * has no end date, instead of printing "Not set".
+   */
+  showEndDate?: boolean;
   onPressPeriod: () => void;
   onClearPeriod: () => void;
   onPressEndDate: () => void;
@@ -27,72 +31,48 @@ export function RecurrenceRows({
   hasPeriod,
   hasEndDate,
   editable,
+  showEndDate = true,
   onPressPeriod,
   onClearPeriod,
   onPressEndDate,
   onClearEndDate,
 }: RecurrenceRowsProps) {
   const theme = useTheme();
-  const styles = useThemedStyles(createStyles);
+
+  const clearButton = (onPress: () => void) => (
+    <IconButton variant="plain" size="sm" onPress={onPress}>
+      <X size={theme.iconSize.sm} color={theme.colors.icon} weight="bold" />
+    </IconButton>
+  );
 
   return (
     <View>
-      <View style={styles.row}>
-        <View style={styles.leading}>
-          <Repeat size={theme.iconSize.md} color={theme.colors.icon} />
-        </View>
-        <Pressable
-          disabled={!editable}
-          onPress={onPressPeriod}
-          style={({ pressed }) => [styles.half, pressed && styles.pressed]}
-        >
-          <AppText variant="caption" color="textTertiary">
-            {editorCopy.repeatLabel}
-          </AppText>
-          <AppText
-            variant="bodyMedium"
-            color={hasPeriod ? "text" : "textTertiary"}
-            numberOfLines={1}
-          >
-            {periodLabel}
-          </AppText>
-        </Pressable>
-        {hasPeriod && editable ? (
-          <IconButton variant="plain" size="sm" onPress={onClearPeriod}>
-            <X size={theme.iconSize.sm} color={theme.colors.icon} weight="bold" />
-          </IconButton>
-        ) : null}
-      </View>
+      <FieldRow
+        icon="recurring"
+        right={hasPeriod && editable ? clearButton(onClearPeriod) : undefined}
+      >
+        <FieldValue
+          label={editorCopy.repeatLabel}
+          value={periodLabel}
+          empty={!hasPeriod}
+          onPress={editable ? onPressPeriod : undefined}
+        />
+      </FieldRow>
 
-      {hasPeriod ? (
+      {hasPeriod && showEndDate ? (
         <>
-          <Divider />
-          <View style={styles.row}>
-            <View style={styles.leading}>
-              <CalendarX size={theme.iconSize.md} color={theme.colors.icon} />
-            </View>
-            <Pressable
-              disabled={!editable}
-              onPress={onPressEndDate}
-              style={({ pressed }) => [styles.half, pressed && styles.pressed]}
-            >
-              <AppText variant="caption" color="textTertiary">
-                {editorCopy.endDateLabel}
-              </AppText>
-              <AppText
-                variant="bodyMedium"
-                color={hasEndDate ? "text" : "textTertiary"}
-                numberOfLines={1}
-              >
-                {endDateLabel}
-              </AppText>
-            </Pressable>
-            {hasEndDate && editable ? (
-              <IconButton variant="plain" size="sm" onPress={onClearEndDate}>
-                <X size={theme.iconSize.sm} color={theme.colors.icon} weight="bold" />
-              </IconButton>
-            ) : null}
-          </View>
+          <Divider inset />
+          <FieldRow
+            icon="calendarEnd"
+            right={hasEndDate && editable ? clearButton(onClearEndDate) : undefined}
+          >
+            <FieldValue
+              label={editorCopy.endDateLabel}
+              value={endDateLabel}
+              empty={!hasEndDate}
+              onPress={editable ? onPressEndDate : undefined}
+            />
+          </FieldRow>
         </>
       ) : null}
     </View>

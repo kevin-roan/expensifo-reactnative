@@ -29,13 +29,14 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       justifyContent: "center",
       borderRadius: theme.radius.md,
+      borderCurve: theme.borderCurve,
       backgroundColor: theme.colors.surface,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.border,
     },
     /**
-     * Operator and utility keys read as secondary through their border, not a
-     * second fill: the fill is whatever the keypad-colour preference resolved to.
+     * Utility keys read as secondary through their border, not a second fill:
+     * the fill is whatever the keypad-colour preference resolved to.
      */
     keySecondary: {
       borderColor: theme.colors.borderStrong,
@@ -47,8 +48,8 @@ export const createStyles = (theme: Theme) =>
     keyDisabled: {
       opacity: theme.opacity.disabled,
     },
-    /** The equals key takes the height of the two rows it replaces. */
-    submit: {
+    /** The dismiss key takes the height of the two rows it closes the column on. */
+    dismiss: {
       flex: 2,
     },
     pressed: {

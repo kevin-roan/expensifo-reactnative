@@ -17,8 +17,6 @@ import { roundTo } from "./number";
 export type AmountInputOptions = {
   /** Explicit fraction-digit count, overriding the global preference. */
   decimalDigits?: number;
-  /** Currency whose per-currency digit override applies. */
-  currencyCode?: string;
 };
 
 const OPERATORS = "+-*/%";
@@ -66,7 +64,7 @@ export function applyAutoDecimalShift(
   settings: FormatSettings,
   opts: AmountInputOptions = {},
 ): string {
-  const digits = resolveDecimalDigits(settings, opts.decimalDigits, opts.currencyCode);
+  const digits = resolveDecimalDigits(settings, opts.decimalDigits);
   if (digits <= 0 || text.length === 0) return text;
 
   const trimmed = text.replace(/^\s+/, "");
@@ -204,7 +202,7 @@ export function evaluateExpression(
   settings: FormatSettings,
   opts: AmountInputOptions = {},
 ): number | null {
-  const digits = resolveDecimalDigits(settings, opts.decimalDigits, opts.currencyCode);
+  const digits = resolveDecimalDigits(settings, opts.decimalDigits);
 
   let expression = stripSeparator(text.trim(), settings.groupSeparator);
   if (settings.decimalSeparator !== "" && settings.decimalSeparator !== ".") {

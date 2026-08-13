@@ -11,14 +11,18 @@ export const createStyles = (theme: Theme) =>
     content: {
       gap: theme.layout.sectionGap,
     },
-    /** Tile and its name are one unit — same tile→label gap as a grid cell. */
-    preview: {
-      alignItems: "center",
+    /** Label over its control — the same `sm` gap `TextField` uses. */
+    nameSection: {
       gap: theme.spacing.sm,
     },
-    /** Field rows: uniform gap; each field owns its own label→input spacing. */
-    form: {
+    /** Preview tile beside the name field, one row, as in the reference. */
+    nameRow: {
+      flexDirection: "row",
+      alignItems: "center",
       gap: theme.layout.itemGap,
+    },
+    nameField: {
+      flex: 1,
     },
     /** Label over its control — the same `sm` gap `TextField` uses. */
     iconSection: {

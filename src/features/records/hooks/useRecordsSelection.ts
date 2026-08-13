@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 
 import { deleteRecordsInBatch, duplicateRecordsInBatch } from "@/db/repositories/records";
-import { updateRecordWalletInBatch } from "@/db/repositories/wallets";
 
 export type RecordsSelection = {
   active: boolean;
@@ -14,11 +13,10 @@ export type RecordsSelection = {
   exit: () => void;
   deleteSelected: () => Promise<void>;
   duplicateSelected: () => Promise<void>;
-  moveSelectedToWallet: (walletId: number) => Promise<void>;
 };
 
 /**
- * Select mode and its three batch actions.
+ * Select mode and its two batch actions.
  *
  * Each action leaves select mode immediately and then runs against the
  * repository — the list refreshes on its own, because every repository write
@@ -61,7 +59,5 @@ export function useRecordsSelection(): RecordsSelection {
     exit,
     deleteSelected: () => run(deleteRecordsInBatch),
     duplicateSelected: () => run(duplicateRecordsInBatch),
-    moveSelectedToWallet: (walletId: number) =>
-      run((selected) => updateRecordWalletInBatch(selected, walletId)),
   };
 }

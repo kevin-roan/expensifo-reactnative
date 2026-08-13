@@ -24,6 +24,11 @@ export const createStyles = (theme: Theme) =>
     xAxis: {
       flexDirection: "row",
     },
+    /** The annotation's end label, hugging the plot's right edge. */
+    annotationLabel: {
+      position: "absolute",
+      right: 0,
+    },
     /** The nudge keeps neighbouring month labels from touching. */
     xAxisCell: {
       flex: 1,

@@ -6,10 +6,13 @@ import {
   evaluateExpression,
   formatAmount,
   parseAmount,
+  resolveDecimalDigits,
   sanitizeAmountInput,
   type FormatSettings,
 } from "@/lib/format";
 import { usePreferences, useFormatSettings } from "@/store/preferences";
+
+import { capDecimalDigits, normalizeTypedOperators, trimLeadingZeros } from "../amountRules";
 
 const OPERATORS = "+-*/%";
 const AUTO_SOLVE_DELAY = 2000;
@@ -41,22 +44,25 @@ const hasOperator = (text: string) =>
   text.length > 1 && [...text.slice(1)].some(isOperator);
 
 /**
- * The whole text transform, in the order the reference's formatters run: strip
- * anything that is not a digit, an operator or a separator, fill the fraction
- * from the right when cash-register entry is on, then regroup the integer part.
- * Returns null when the result would be malformed, meaning "keep what we had".
+ * The whole text transform, in the order the reference's formatters run:
+ * normalize friendly glyphs, strip anything that is not a digit, an operator or
+ * a separator, trim leading zeros, then EITHER fill the fraction from the right
+ * (cash-register entry) OR regroup the integer part and cap the fraction.
+ * Returns null when the keystroke would be malformed, meaning "keep what we had".
  */
 function runPipeline(
   raw: string,
   settings: FormatSettings,
   autoShift: boolean,
-  currencyCode?: string,
 ): string | null {
-  const sanitized = sanitizeAmountInput(raw, settings);
-  const shifted = autoShift
-    ? applyAutoDecimalShift(sanitized, settings, { currencyCode })
-    : sanitized;
-  return applyGroupSeparators(shifted, settings);
+  const sanitized = sanitizeAmountInput(normalizeTypedOperators(raw), settings);
+  const trimmed = trimLeadingZeros(sanitized, settings);
+  // The reference swaps the group-separator formatter out for the shift: a
+  // shifted amount is never regrouped while it is being typed.
+  if (autoShift) return applyAutoDecimalShift(trimmed, settings);
+  const grouped = applyGroupSeparators(trimmed, settings);
+  if (grouped === null) return null;
+  return capDecimalDigits(grouped, resolveDecimalDigits(settings), settings);
 }
 
 /**
@@ -66,38 +72,46 @@ function runPipeline(
  * An expression left untouched for two seconds solves itself, exactly as the
  * reference does — the user never has to press equals.
  */
-export function useAmountInput(currencyCode?: string | null): AmountInput {
+export function useAmountInput(): AmountInput {
   const settings = useFormatSettings();
   const {
     autoDecimalShift: autoShift,
     overwriteDotWithComma,
     overwriteCommaWithDot,
   } = usePreferences();
-  const code = currencyCode ?? undefined;
   const [text, setTextState] = useState("");
 
   const apply = useCallback(
     (raw: string) => {
-      // The separator-swap preferences act on the characters as they arrive,
-      // before anything is sanitized — a dot typed on a comma locale becomes a
-      // comma, and vice versa. The two are mutually exclusive by construction.
-      let typed = raw;
-      if (overwriteDotWithComma) typed = typed.split(".").join(",");
-      else if (overwriteCommaWithDot) typed = typed.split(",").join(".");
+      // The separator-swap preferences act on the character as it arrives — a
+      // dot typed on a comma locale becomes a comma, and vice versa — so they
+      // apply to the keystroke only, never to the text already in the field.
+      // Applying them to the whole string re-read the group separators the
+      // pipeline itself had inserted as typed decimal points (`1,000` + `0`
+      // became `1.0000`), which the decimal cap then rejected: the field froze
+      // at four digits and no amount above 9 999 could be entered.
+      const swap = (char: string) =>
+        overwriteDotWithComma && char === "."
+          ? ","
+          : overwriteCommaWithDot && char === ","
+            ? "."
+            : char;
+      const typed =
+        raw.length === 0 ? raw : raw.slice(0, -1) + swap(raw[raw.length - 1]);
 
-      const next = runPipeline(typed, settings, autoShift, code);
+      const next = runPipeline(typed, settings, autoShift);
       if (next !== null) setTextState(next);
     },
-    [settings, autoShift, code, overwriteDotWithComma, overwriteCommaWithDot],
+    [settings, autoShift, overwriteDotWithComma, overwriteCommaWithDot],
   );
 
   const solve = useCallback(
     (source: string) => {
-      const result = evaluateExpression(source, settings, { currencyCode: code });
+      const result = evaluateExpression(source, settings);
       if (result === null) return;
-      setTextState(formatAmount(Math.abs(result), settings, { currencyCode: code }));
+      setTextState(formatAmount(Math.abs(result), settings));
     },
-    [settings, code],
+    [settings],
   );
 
   // Auto-solve: the reference waits two seconds of stillness, then collapses
@@ -138,18 +152,16 @@ export function useAmountInput(currencyCode?: string | null): AmountInput {
   const reset = useCallback(
     (value: number | null) => {
       setTextState(
-        value === null || value === 0
-          ? ""
-          : formatAmount(Math.abs(value), settings, { currencyCode: code }),
+        value === null || value === 0 ? "" : formatAmount(Math.abs(value), settings),
       );
     },
-    [settings, code],
+    [settings],
   );
 
   const value = useMemo(() => {
-    const parsed = parseAmount(text, settings, { currencyCode: code });
+    const parsed = parseAmount(text, settings);
     return parsed === null ? 0 : Math.abs(parsed);
-  }, [text, settings, code]);
+  }, [text, settings]);
 
   const decimalUsed = useMemo(() => {
     const operand = text.split(new RegExp(`[${OPERATORS.replace("-", "\\-")}]`)).pop();

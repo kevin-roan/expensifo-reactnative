@@ -16,6 +16,7 @@ export const createStyles = (theme: Theme) =>
       gap: theme.layout.itemGap,
       paddingVertical: theme.spacing.md,
       borderRadius: theme.radius.md,
+      borderCurve: theme.borderCurve,
     },
     rowSelected: {
       backgroundColor: theme.colors.surfaceAlt,
@@ -23,15 +24,8 @@ export const createStyles = (theme: Theme) =>
     rowPressed: {
       opacity: theme.opacity.pressed,
     },
-    /** Name over its caption — one unit, so `sm`. */
     body: {
       flex: 1,
-      gap: theme.spacing.sm,
       justifyContent: "center",
-    },
-    /** Usage counts right-align, so the numbers stack in one column. */
-    usage: {
-      flexShrink: 0,
-      alignItems: "flex-end",
     },
   });

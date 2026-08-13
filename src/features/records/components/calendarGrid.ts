@@ -22,9 +22,9 @@ export function monthGrid(month: Date, firstDayOfWeek: number): (Date | null)[] 
   return cells;
 }
 
-/** Weekday initials starting on `firstDayOfWeek`, in the device's locale. */
-export function weekdayInitials(firstDayOfWeek: number): string[] {
-  const formatter = new Intl.DateTimeFormat(undefined, { weekday: "narrow" });
+/** Weekday initials starting on `firstDayOfWeek`, in the given locale. */
+export function weekdayInitials(firstDayOfWeek: number, locale?: string): string[] {
+  const formatter = new Intl.DateTimeFormat(locale, { weekday: "narrow" });
   // 2024-01-01 was a Monday, so ISO weekday n is the 1st + (n - 1) days.
   return Array.from({ length: 7 }, (_, offset) => {
     const iso = ((firstDayOfWeek - 1 + offset) % 7) + 1;
@@ -32,9 +32,9 @@ export function weekdayInitials(firstDayOfWeek: number): string[] {
   });
 }
 
-/** The twelve short month names of the device's locale, January first. */
-export function monthNames(): string[] {
-  const formatter = new Intl.DateTimeFormat(undefined, { month: "short" });
+/** The twelve short month names of the given locale, January first. */
+export function monthNames(locale?: string): string[] {
+  const formatter = new Intl.DateTimeFormat(locale, { month: "short" });
   return Array.from({ length: 12 }, (_, index) => formatter.format(new Date(2024, index, 1)));
 }
 

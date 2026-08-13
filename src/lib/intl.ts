@@ -134,27 +134,3 @@ export function localeSeparators(): { decimal: string; group: string } {
   }
   return { decimal: ".", group: "," };
 }
-
-/**
- * The symbol for a currency code, read by formatting zero and stripping the
- * number away. Returns the code itself when the platform does not know it.
- */
-export function currencySymbol(currencyCode: string): string {
-  for (const currencyDisplay of ["narrowSymbol", "symbol"] as const) {
-    try {
-      const text = new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: currencyCode,
-        currencyDisplay,
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
-      }).format(0);
-      // Strip the digits, the separators they carry, and the spacing around them.
-      const symbol = text.replace(/[\d\s .,]/g, "").trim();
-      if (symbol) return symbol;
-    } catch {
-      // Unknown code or unsupported display mode — try the next strategy.
-    }
-  }
-  return currencyCode;
-}

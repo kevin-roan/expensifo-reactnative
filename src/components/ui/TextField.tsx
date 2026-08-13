@@ -37,6 +37,10 @@ export function TextField({
         <TextInput
           {...rest}
           placeholderTextColor={theme.colors.textTertiary}
+          // Left alone, the caret and the selection band are the platform's own
+          // blue — the one colour in the app nobody chose.
+          selectionColor={theme.colors.accent}
+          cursorColor={theme.colors.accent}
           style={[styles.input, theme.typography.body, style]}
         />
         {right}

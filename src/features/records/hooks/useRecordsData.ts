@@ -1,24 +1,14 @@
-import { getRates } from "@/db/repositories/currencies";
 import { getRecordsInInterval, type Record as DomainRecord } from "@/db/repositories/records";
 import { materialisePatterns } from "@/db/repositories/recurring";
-import { getAllWallets, getWalletCurrencyMap, type Wallet } from "@/db/repositories/wallets";
 import { useDbQuery } from "@/hooks/useDbQuery";
 import type { DateInterval } from "@/lib/format";
 import { isWithinLocalInterval } from "@/lib/recordFilters";
 
 export type RecordsData = {
   records: DomainRecord[];
-  wallets: Wallet[];
-  currencyByWallet: Record<number, string | null>;
-  ratesByCode: Record<string, number>;
 };
 
-const EMPTY: RecordsData = {
-  records: [],
-  wallets: [],
-  currencyByWallet: {},
-  ratesByCode: {},
-};
+const EMPTY: RecordsData = { records: [] };
 
 /**
  * Everything the screen reads from the database for one interval.
@@ -29,24 +19,15 @@ const EMPTY: RecordsData = {
  * re-filtered against the interval in each record's OWN zone, so a record
  * entered abroad does not bleed into a neighbouring period.
  */
-async function load(
-  profileId: number,
-  interval: DateInterval,
-  showFuture: boolean,
-): Promise<RecordsData> {
-  const projected = showFuture ? await materialisePatterns(profileId, interval.to) : [];
-  const [stored, wallets, currencyByWallet, ratesByCode] = await Promise.all([
-    getRecordsInInterval(interval.from, interval.to, profileId),
-    getAllWallets(profileId),
-    getWalletCurrencyMap(profileId),
-    getRates(),
-  ]);
+async function load(interval: DateInterval, showFuture: boolean): Promise<RecordsData> {
+  const projected = showFuture ? await materialisePatterns(interval.to) : [];
+  const stored = await getRecordsInInterval(interval.from, interval.to);
 
   const future = projected.filter((record) =>
     isWithinLocalInterval(record, interval.from, interval.to),
   );
 
-  return { records: [...stored, ...future], wallets, currencyByWallet, ratesByCode };
+  return { records: [...stored, ...future] };
 }
 
 export type RecordsDataState = {
@@ -56,17 +37,15 @@ export type RecordsDataState = {
 
 /** Reactive read of the interval's records; refreshes after any write. */
 export function useRecordsData(
-  profileId: number | null,
   interval: DateInterval,
   showFuture: boolean,
+  /** False keeps the query idle — the overview widget only reads when pinned. */
+  enabled = true,
 ): RecordsDataState {
   const { data, loading } = useDbQuery(
-    () =>
-      profileId === null
-        ? Promise.resolve(EMPTY)
-        : load(profileId, interval, showFuture),
-    ["records", "wallets", "currencies", "recurring"],
-    [profileId, interval.from.getTime(), interval.to.getTime(), showFuture],
+    () => (enabled ? load(interval, showFuture) : Promise.resolve(EMPTY)),
+    ["records", "recurring"],
+    [interval.from.getTime(), interval.to.getTime(), showFuture, enabled],
   );
 
   return { data: data ?? EMPTY, loading: loading && data === undefined };

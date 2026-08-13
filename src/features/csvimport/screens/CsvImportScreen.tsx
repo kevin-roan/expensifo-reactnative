@@ -16,7 +16,7 @@ import { createStyles } from "./CsvImportScreen.styles";
  */
 export function CsvImportScreen() {
   const styles = useThemedStyles(createStyles);
-  const { text, error, setText, clear, submit } = useCsvSource();
+  const { text, error, setText, submit } = useCsvSource();
 
   return (
     <Screen
@@ -24,14 +24,6 @@ export function CsvImportScreen() {
       contentContainerStyle={styles.content}
       footer={
         <WizardFooter>
-          {text === "" ? null : (
-            <Button
-              label="Clear"
-              variant="secondary"
-              onPress={clear}
-              style={styles.action}
-            />
-          )}
           <Button label="Continue" onPress={submit} style={styles.action} />
         </WizardFooter>
       }

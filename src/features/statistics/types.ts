@@ -37,13 +37,3 @@ export type BucketView = {
   incomeValue: number;
   expenseValue: number;
 };
-
-/** A record line inside the "Records" grouping. */
-export type RecordRowView = {
-  id: number;
-  title: string;
-  icon: string;
-  subtitleLabel: string;
-  amountLabel: string;
-  direction: "income" | "expense" | "neutral";
-};

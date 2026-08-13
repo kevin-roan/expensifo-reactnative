@@ -4,6 +4,7 @@ import { CaretLeft, CaretRight } from "phosphor-react-native";
 
 import { AppText, BottomSheet, IconButton } from "@/components/ui";
 import { useSeedOnOpen } from "@/hooks/useSeededState";
+import { useAppLocale } from "@/store/preferences";
 import { endOfMonth, endOfYear, startOfMonth, startOfYear } from "@/lib/format";
 import type { DateInterval } from "@/lib/format";
 import { useTheme, useThemedStyles } from "@/theme";
@@ -31,6 +32,7 @@ export function MonthYearSheet({
 }: MonthYearSheetProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
+  const locale = useAppLocale();
   const [year, setYear] = useState(() => anchor.getFullYear());
 
   // Re-open on the period the list is showing, not wherever it was left.
@@ -43,7 +45,7 @@ export function MonthYearSheet({
 
   const cells =
     mode === "month"
-      ? monthNames().map((label, index) => ({
+      ? monthNames(locale).map((label, index) => ({
           key: `${year}-${index}`,
           label,
           selected: year === anchor.getFullYear() && index === anchor.getMonth(),

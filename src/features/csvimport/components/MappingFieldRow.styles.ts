@@ -28,6 +28,7 @@ export const createStyles = (theme: Theme) =>
       justifyContent: "center",
       paddingHorizontal: theme.spacing.md,
       borderRadius: theme.radius.md,
+      borderCurve: theme.borderCurve,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.border,
     },

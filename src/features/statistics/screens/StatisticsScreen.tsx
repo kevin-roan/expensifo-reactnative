@@ -81,6 +81,9 @@ export function StatisticsScreen({ from, to, title }: StatisticsScreenProps) {
         <BalanceTabBody records={records} {...shared} />
       ) : (
         <StatisticsTabBody
+          // Remounting on tab change gives each tab its own grouping and pie
+          // selection, as the reference's per-tab widgets do.
+          key={tab}
           records={tab === "income" ? income : expenses}
           direction={tab === "income" ? "income" : "expense"}
           {...shared}

@@ -1,12 +1,6 @@
 import type { Record as DomainRecord } from "@/db/repositories/records";
 import {
-  computeConvertedTotal,
-  type ConvertedTotal,
-  type CurrencyAmount,
-  type RateTable,
-} from "@/lib/currency";
-import {
-  formatCurrency,
+  formatAmount,
   formatDate,
   formatDateRange,
   formatMonthYear,
@@ -21,60 +15,29 @@ import {
 
 import type { OverviewView } from "./types";
 
-/**
- * Domain records → the pre-formatted strings the statistics components print.
- *
- * CARDS convert: every total here runs through {@link computeConvertedTotal} so
- * a period spanning several wallet currencies still adds up to one figure in
- * the main currency. CHARTS do not — they sum raw values, as the reference does.
- */
+/** Domain records → the pre-formatted strings the statistics components print. */
 
 export type StatsContext = {
   settings: FormatSettings;
-  rates: RateTable;
-  /** Wallet id → its currency code. */
-  currencyByWallet: Record<number, string | null>;
 };
 
-/* ------------------------------------------------------------- currency */
+/* ---------------------------------------------------------------- totals */
 
-/** The currency an amount is denominated in — its wallet's, else the main one. */
-export function currencyOf(record: DomainRecord, context: StatsContext): string | null {
-  const own = record.walletId === null ? undefined : context.currencyByWallet[record.walletId];
-  return own ?? context.settings.mainCurrency;
-}
-
-const pairsOf = (
-  records: readonly DomainRecord[],
-  context: StatsContext,
-  absolute: boolean,
-): CurrencyAmount[] =>
-  records.map((record) => ({
-    currency: currencyOf(record, context),
-    amount: absolute ? Math.abs(record.value) : record.value,
-  }));
-
-/** The converted total of `records`, with the currency it ended up in. */
-export function convertedTotal(
-  records: readonly DomainRecord[],
-  context: StatsContext,
-  absolute = false,
-): ConvertedTotal {
-  return computeConvertedTotal(
-    pairsOf(records, context, absolute),
-    context.settings.mainCurrency,
-    context.rates,
+/** The plain sum of `records`, magnitudes only when `absolute`. */
+export function sumOf(records: readonly DomainRecord[], absolute = false): number {
+  return records.reduce(
+    (total, record) => total + (absolute ? Math.abs(record.value) : record.value),
+    0,
   );
 }
 
-/** The converted total of `records`, formatted. */
+/** The total of `records`, formatted. */
 export function totalLabel(
   records: readonly DomainRecord[],
   context: StatsContext,
   absolute = false,
 ): string {
-  const { total, currency } = convertedTotal(records, context, absolute);
-  return formatCurrency(total, currency, context.settings);
+  return formatAmount(sumOf(records, absolute), context.settings);
 }
 
 /* ------------------------------------------------------------- overview */
@@ -104,13 +67,13 @@ export function buildOverview(
   isBalance = false,
 ): OverviewView {
   const list = [...records];
-  const { total, currency } = convertedTotal(list, context, !isBalance);
+  const total = sumOf(list, !isBalance);
   const average = computeAverage(list, method, from, to, isBalance);
   const median = computeMedian(list, method, from, to, isBalance);
-  const money = (value: number) => formatCurrency(value, currency, context.settings);
+  const money = (value: number) => formatAmount(value, context.settings);
 
   return {
-    totalLabel: formatCurrency(total, currency, context.settings),
+    totalLabel: formatAmount(total, context.settings),
     averageLabel: AVERAGE_LABEL[method].replace("%s", money(average)),
     medianLabel: MEDIAN_LABEL[method].replace("%s", money(median)),
   };

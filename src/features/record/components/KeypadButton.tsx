@@ -10,6 +10,8 @@ import { createStyles } from "./InAppKeypad.styles";
 type KeypadButtonProps = {
   label?: string;
   icon?: ReactNode;
+  /** What the key is called out loud — required when it draws only a glyph. */
+  accessibilityLabel?: string;
   variant?: "main" | "secondary" | "submit";
   disabled?: boolean;
   /** The persisted keypad appearance; keys follow it instead of the surface tokens. */
@@ -22,6 +24,7 @@ type KeypadButtonProps = {
 export function KeypadButton({
   label,
   icon,
+  accessibilityLabel,
   variant = "main",
   disabled = false,
   appearance,
@@ -39,6 +42,9 @@ export function KeypadButton({
       disabled={disabled}
       onPress={onPress}
       onLongPress={onLongPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled }}
       style={({ pressed }) => [
         styles.key,
         { minHeight: keyHeight },

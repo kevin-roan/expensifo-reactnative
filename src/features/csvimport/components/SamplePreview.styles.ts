@@ -12,6 +12,7 @@ export const createStyles = (theme: Theme) =>
     },
     table: {
       borderRadius: theme.radius.md,
+      borderCurve: theme.borderCurve,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.border,
       paddingHorizontal: theme.spacing.md,

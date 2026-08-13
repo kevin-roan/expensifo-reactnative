@@ -9,6 +9,7 @@ export const createStyles = (theme: Theme) =>
       overflow: "hidden",
       backgroundColor: theme.colors.surface,
       borderRadius: theme.radius.lg,
+      borderCurve: theme.borderCurve,
       paddingHorizontal: theme.layout.cardPadding,
     },
   });

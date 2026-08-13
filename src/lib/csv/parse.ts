@@ -161,8 +161,8 @@ function toNumber(clean: string): number | null {
 /**
  * Reads a monetary cell, guessing which separator is decimal.
  *
- * Accounting notation wraps a negative amount in parentheses. Currency symbols
- * and spaces are discarded. When both separators appear the LAST one is the
+ * Accounting notation wraps a negative amount in parentheses. Any non-numeric
+ * glyphs and spaces are discarded. When both separators appear the LAST one is the
  * decimal point; when only one appears the decision falls to how many digits
  * follow it and how often it occurs, which is what tells "1,50" (one and a
  * half) from "1,500" (fifteen hundred).

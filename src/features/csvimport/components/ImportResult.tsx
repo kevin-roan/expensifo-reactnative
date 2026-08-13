@@ -56,7 +56,6 @@ export function ImportResult({ result }: ImportResultProps) {
           label="Skipped (errors)"
           valueLabel={String(result.skippedErrors)}
         />
-        <SummaryStatRow label="Rows read" valueLabel={String(result.totalRows)} />
       </Card>
     </Animated.View>
   );

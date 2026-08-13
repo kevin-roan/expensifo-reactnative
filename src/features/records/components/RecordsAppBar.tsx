@@ -1,18 +1,16 @@
-import { Pressable, View } from "react-native";
-import { CalendarBlank, ChartPieSlice, MagnifyingGlass, User } from "phosphor-react-native";
+import { View } from "react-native";
+import { CalendarBlank, ChartPieSlice, MagnifyingGlass } from "phosphor-react-native";
 
-import { AppText, IconButton } from "@/components/ui";
+import { IconButton } from "@/components/ui";
 import { useTheme, useThemedStyles } from "@/theme";
 import { PeriodTitleRow } from "./PeriodTitleRow";
 import { createStyles } from "./RecordsAppBar.styles";
 
 type RecordsAppBarProps = {
-  profileName: string;
   periodLabel: string;
   canShift: boolean;
   /** `simplifyHomeAppBar`: a plain bar instead of the raised header panel. */
   simplified: boolean;
-  onProfilePress: () => void;
   onShiftBack: () => void;
   onShiftForward: () => void;
   onPeriodPress: () => void;
@@ -21,15 +19,13 @@ type RecordsAppBarProps = {
 };
 
 /**
- * The home app bar: the active profile on the left, the period picker,
- * statistics and search on the right, and the shiftable period underneath.
+ * The home app bar: the period picker, statistics and search on the right, and
+ * the shiftable period underneath.
  */
 export function RecordsAppBar({
-  profileName,
   periodLabel,
   canShift,
   simplified,
-  onProfilePress,
   onShiftBack,
   onShiftForward,
   onPeriodPress,
@@ -42,20 +38,6 @@ export function RecordsAppBar({
   const content = (
     <>
       <View style={styles.topRow}>
-        <Pressable
-          onPress={onProfilePress}
-          hitSlop={theme.layout.hitSlop}
-          style={({ pressed }) => [
-            styles.profile,
-            pressed && { opacity: theme.opacity.pressed },
-          ]}
-        >
-          <User size={theme.iconSize.sm} color={theme.colors.icon} weight="bold" />
-          <AppText variant="labelStrong" numberOfLines={1}>
-            {profileName}
-          </AppText>
-        </Pressable>
-
         <View style={styles.actions}>
           <IconButton variant="plain" onPress={onPeriodPress}>
             <CalendarBlank

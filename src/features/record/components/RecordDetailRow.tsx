@@ -1,29 +1,46 @@
-import { AppText, IconTile, ListRow } from "@/components/ui";
+import { CaretRight } from "phosphor-react-native";
+
+import { FieldRow, FieldValue } from "@/components/ui";
 import type { IconName } from "@/components/ui";
+import { useTheme } from "@/theme";
 
 type RecordDetailRowProps = {
-  /** A registry key; an unknown one falls back inside `IconTile`. */
+  /** A registry key; an unknown one falls back inside the tile. */
   icon: IconName | string;
   label: string;
-  value?: string;
-  onPress: () => void;
+  value: string;
+  /** True when the value is a prompt rather than a choice already made. */
+  empty?: boolean;
+  /** Absent in the read-only view — the row renders inert, without a chevron. */
+  onPress?: () => void;
 };
 
-/** Navigation-style detail row: icon tile, label, current value, chevron. */
-export function RecordDetailRow({ icon, label, value, onPress }: RecordDetailRowProps) {
+/**
+ * A field row that opens a screen of its own — the category picker.
+ *
+ * It stacks its label over its value like every other row of the form rather
+ * than hanging the value on the right, so the group reads as one list; the
+ * chevron is what says this one leaves the screen.
+ */
+export function RecordDetailRow({
+  icon,
+  label,
+  value,
+  empty = false,
+  onPress,
+}: RecordDetailRowProps) {
+  const theme = useTheme();
+
   return (
-    <ListRow
-      title={label}
-      left={<IconTile name={icon} size="sm" variant="surface" />}
+    <FieldRow
+      icon={icon}
       right={
-        value ? (
-          <AppText variant="label" color="textSecondary" numberOfLines={1}>
-            {value}
-          </AppText>
+        onPress ? (
+          <CaretRight size={theme.iconSize.sm} color={theme.colors.iconMuted} weight="bold" />
         ) : undefined
       }
-      showChevron
-      onPress={onPress}
-    />
+    >
+      <FieldValue label={label} value={value} empty={empty} onPress={onPress} />
+    </FieldRow>
   );
 }

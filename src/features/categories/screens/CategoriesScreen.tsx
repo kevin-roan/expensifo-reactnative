@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { Archive, BoxArrowUp, DotsThreeVertical, SortAscending } from "phosphor-react-native";
@@ -6,13 +6,13 @@ import { Archive, BoxArrowUp, DotsThreeVertical, SortAscending } from "phosphor-
 import {
   ActionSheet,
   EmptyState,
-  FloatingAddButton,
   IconButton,
   Screen,
   ScreenHeader,
   SegmentedControl,
 } from "@/components/ui";
 import type { CategoryKind } from "@/db/enums";
+import { useTabFab, useTabFabStore } from "@/store/tabFab";
 import { useTheme, useThemedStyles } from "@/theme";
 
 import { CategoryList } from "../components/CategoryList";
@@ -32,6 +32,7 @@ export function CategoriesScreen() {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
   const list = useCategoryList();
+  const bumpFabSpin = useTabFabStore((state) => state.bumpSpin);
 
   const [sortVisible, setSortVisible] = useState(false);
   const [overflowVisible, setOverflowVisible] = useState(false);
@@ -41,6 +42,15 @@ export function CategoriesScreen() {
       pathname: "/categories/edit",
       params: { name: row.name, kind: row.kind },
     });
+
+  useTabFab(
+    "categories",
+    !list.showArchived,
+    useCallback(
+      () => router.push({ pathname: "/categories/edit", params: { kind: list.kind } }),
+      [list.kind],
+    ),
+  );
 
   return (
     <Screen padded={false}>
@@ -71,7 +81,10 @@ export function CategoriesScreen() {
         <SegmentedControl
           segments={KIND_SEGMENTS}
           value={list.kind}
-          onChange={(key) => list.setKind(key as CategoryKind)}
+          onChange={(key) => {
+            if (key !== list.kind) bumpFabSpin();
+            list.setKind(key as CategoryKind);
+          }}
         />
       </View>
 
@@ -96,14 +109,6 @@ export function CategoriesScreen() {
         />
       ) : (
         <CategoryList rows={list.rows} onSelect={openEditor} />
-      )}
-
-      {list.showArchived ? null : (
-        <FloatingAddButton
-          onPress={() =>
-            router.push({ pathname: "/categories/edit", params: { kind: list.kind } })
-          }
-        />
       )}
 
       <SortSheet

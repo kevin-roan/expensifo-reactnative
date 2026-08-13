@@ -33,12 +33,6 @@ export function HomepageSection() {
       />
       <Divider />
       <PreferenceToggleRow
-        preference="showWalletInRecordList"
-        title="Visualise wallet name in the main page"
-        subtitle="Show or hide the wallet name in the record list"
-      />
-      <Divider />
-      <PreferenceToggleRow
         preference="showFutureRecords"
         title="Show future recurrent records"
         subtitle="Upcoming recurrent records are generated and counted in statistics"

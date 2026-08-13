@@ -14,9 +14,14 @@ export const createStyles = (theme: Theme) =>
     card: {
       backgroundColor: theme.colors.surface,
       borderRadius: theme.radius.lg,
+      borderCurve: theme.borderCurve,
       paddingHorizontal: theme.layout.cardPadding,
     },
-    /** Title and its caption are one unit: the `sm` step, never a nudge. */
-    body: { flex: 1, gap: theme.spacing.sm },
+    /**
+     * Title over its caption is one object, so it takes `labelGap` — the
+     * stacked-text step — not the `sm` that separates a label from a control.
+     * Every row in the app that stacks two lines uses this same gap.
+     */
+    body: { flex: 1, gap: theme.layout.labelGap },
     pressed: { opacity: theme.opacity.pressed },
   });

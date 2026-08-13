@@ -11,7 +11,11 @@ type AmountTextProps = {
   value: string;
   direction?: "income" | "expense" | "neutral";
   variant?: TypographyVariant;
-  /** Monochrome cannot signal sign — an arrow glyph does. */
+  /**
+   * The sign is carried by a glyph, not by colour: a monochrome skin has no
+   * hue to spend on it, and a colour skin must still read for anyone who
+   * cannot tell its green from its red.
+   */
   showArrow?: boolean;
   tint?: string;
 };

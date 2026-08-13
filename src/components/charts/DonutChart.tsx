@@ -5,7 +5,7 @@ import { AppText } from "@/components/ui";
 import type { PieSlice } from "@/models";
 import { useTheme, useThemedStyles } from "@/theme";
 
-import { greyRamp } from "./chartScale";
+import { colorRamp } from "./chartScale";
 import { createStyles } from "./DonutChart.styles";
 
 type DonutChartProps = {
@@ -34,12 +34,12 @@ export function DonutChart({
   const circumference = 2 * Math.PI * radius;
   const total = slices.reduce((sum, slice) => sum + Math.max(0, slice.share), 0);
   /**
-   * The ramp stops at `textTertiary`, not at the track colour: walking all the
-   * way to `surfaceSunken` makes the smallest slice — the aggregated "Others"
-   * tail, always drawn last — the same grey as the ring it sits on, so the
-   * chart silently loses its final segment.
+   * The ramp ends at `seriesTo`, which stops well short of the track colour:
+   * walking all the way to `surfaceSunken` makes the smallest slice — the
+   * aggregated "Others" tail, always drawn last — the same tone as the ring it
+   * sits on, so the chart silently loses its final segment.
    */
-  const ramp = greyRamp(theme.colors.text, theme.colors.textTertiary, slices.length);
+  const ramp = colorRamp(theme.colors.seriesFrom, theme.colors.seriesTo, slices.length);
   const gap = slices.length > 1 ? theme.spacing.xxs : 0;
 
   // Each arc starts where its predecessors ended, so the offsets are the
@@ -75,7 +75,7 @@ export function DonutChart({
                 cy={size / 2}
                 r={radius}
                 fill="none"
-                stroke={ramp[index] ?? theme.colors.text}
+                stroke={ramp[index] ?? theme.colors.seriesFrom}
                 strokeWidth={thickness}
                 strokeLinecap="butt"
                 strokeDasharray={`${length},${circumference}`}

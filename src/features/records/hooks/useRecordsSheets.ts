@@ -7,8 +7,6 @@ export type RecordsSheetName =
   | "year"
   | "range"
   | "filter"
-  | "walletFilter"
-  | "moveToWallet"
   | "selectionMenu";
 
 export type RecordsSheets = {

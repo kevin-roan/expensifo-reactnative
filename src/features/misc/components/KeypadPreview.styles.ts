@@ -9,6 +9,7 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing.sm,
       padding: theme.spacing.sm,
       borderRadius: theme.radius.lg,
+      borderCurve: theme.borderCurve,
     },
     grid: {
       flex: 3,
@@ -24,6 +25,7 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       justifyContent: "center",
       borderRadius: theme.radius.md,
+      borderCurve: theme.borderCurve,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.border,
     },
@@ -31,7 +33,10 @@ export const createStyles = (theme: Theme) =>
       width: "30%",
       flexGrow: 1,
     },
-    operatorKey: {
+    utilityKey: {
       alignSelf: "stretch",
+    },
+    keyInverse: {
+      borderColor: theme.colors.inverseSurface,
     },
   });

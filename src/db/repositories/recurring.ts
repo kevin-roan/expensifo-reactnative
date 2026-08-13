@@ -55,16 +55,12 @@ export type RecurringPattern = {
   customIntervalValue: number | null;
   customIntervalUnit: CustomIntervalUnit | null;
   tags: string[];
-  walletId: number | null;
-  transferWalletId: number | null;
-  transferValue: number | null;
-  profileId: number | null;
 };
 
-/** The fields a caller supplies; `id`, `lastUpdate` and scoping are ours. */
+/** The fields a caller supplies; `id` and `lastUpdate` are ours. */
 export type RecurringPatternInput = Omit<
   RecurringPattern,
-  "id" | "hasCategory" | "categoryIcon" | "categoryIconEmoji" | "lastUpdate" | "profileId"
+  "id" | "hasCategory" | "categoryIcon" | "categoryIconEmoji" | "lastUpdate"
 >;
 
 type PatternRow = RecurrentPatternRow & {
@@ -114,17 +110,13 @@ function mapPattern(row: PatternRow): RecurringPattern {
     customIntervalValue: row.custom_interval_value,
     customIntervalUnit: customIntervalUnitFromCode(row.custom_interval_unit),
     tags: splitTags(row.tags),
-    walletId: row.wallet_id,
-    transferWalletId: row.transfer_wallet_id,
-    transferValue: row.transfer_value,
-    profileId: row.profile_id,
   };
 }
 
-export function getPatterns(profileId: number): Promise<RecurringPattern[]> {
+export function getPatterns(): Promise<RecurringPattern[]> {
   return queryAll<PatternRow, RecurringPattern>(
-    `${SELECT_PATTERNS} WHERE p.profile_id = ? ORDER BY p.datetime`,
-    [profileId],
+    `${SELECT_PATTERNS} ORDER BY p.datetime`,
+    [],
     mapPattern,
   );
 }
@@ -163,9 +155,6 @@ function patternValues(input: RecurringPatternInput): (string | number | null)[]
     input.period === null ? null : RecurrentPeriodValue[input.period],
     joinTags(input.tags),
     input.endDate === null ? null : input.endDate.getTime(),
-    input.walletId,
-    input.transferWalletId,
-    input.transferValue,
     input.customIntervalValue,
     input.customIntervalUnit === null
       ? null
@@ -173,18 +162,14 @@ function patternValues(input: RecurringPatternInput): (string | number | null)[]
   ];
 }
 
-export async function addPattern(
-  input: RecurringPatternInput,
-  profileId: number,
-): Promise<string> {
+export async function addPattern(input: RecurringPatternInput): Promise<string> {
   const id = createPatternId();
   await execute(
     `INSERT INTO recurrent_record_patterns
        (id, datetime, timezone, value, title, description, category_name, category_type,
-        recurrent_period, tags, end_date, wallet_id, transfer_wallet_id, transfer_value,
-        custom_interval_value, custom_interval_unit, profile_id)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [id, ...patternValues(input), profileId],
+        recurrent_period, tags, end_date, custom_interval_value, custom_interval_unit)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [id, ...patternValues(input)],
   );
   invalidateWithCascade("recurring");
   return id;
@@ -212,8 +197,7 @@ export async function updatePattern(
       `UPDATE recurrent_record_patterns
           SET datetime = ?, timezone = ?, value = ?, title = ?, description = ?,
               category_name = ?, category_type = ?, recurrent_period = ?, tags = ?,
-              end_date = ?, wallet_id = ?, transfer_wallet_id = ?, transfer_value = ?,
-              custom_interval_value = ?, custom_interval_unit = ?
+              end_date = ?, custom_interval_value = ?, custom_interval_unit = ?
         WHERE id = ?`,
       [...patternValues(input), id],
     );
@@ -250,7 +234,6 @@ function toRecordInput(
   pattern: RecurringPattern,
   category: RecordCategory,
   utcDate: Date,
-  profileId: number,
 ): RecordInput {
   return {
     amount: pattern.value,
@@ -261,10 +244,6 @@ function toRecordInput(
     utcDate,
     timezone: pattern.timezone ?? undefined,
     recurrenceId: pattern.id,
-    walletId: pattern.walletId,
-    transferWalletId: pattern.transferWalletId,
-    transferValue: pattern.transferValue,
-    profileId,
   };
 }
 
@@ -288,10 +267,6 @@ function toFutureRecord(
     utcDate,
     timezone: pattern.timezone ?? deviceTimezone(),
     recurrenceId: pattern.id,
-    walletId: pattern.walletId,
-    transferWalletId: pattern.transferWalletId,
-    transferValue: pattern.transferValue,
-    profileId: pattern.profileId,
     isFutureRecord: true,
   };
 }
@@ -303,9 +278,9 @@ function endOfToday(): Date {
 }
 
 /**
- * The lazy generator behind the records screen: expands every pattern of the
- * profile up to `viewEndDate`, writes the occurrences that have already come
- * due and returns the rest as in-memory projections.
+ * The lazy generator behind the records screen: expands every pattern up to
+ * `viewEndDate`, writes the occurrences that have already come due and returns
+ * the rest as in-memory projections.
  *
  * Occurrences after the end of TODAY (device time, not UTC — otherwise a record
  * still dated tomorrow locally would be committed early) are never persisted;
@@ -315,11 +290,8 @@ function endOfToday(): Date {
  * A pattern whose period integer is unknown, or whose category has been
  * deleted, is skipped rather than allowed to take the whole load down.
  */
-export async function materialisePatterns(
-  profileId: number,
-  viewEndDate: Date,
-): Promise<AppRecord[]> {
-  const patterns = await getPatterns(profileId);
+export async function materialisePatterns(viewEndDate: Date): Promise<AppRecord[]> {
+  const patterns = await getPatterns();
   const cutoff = endOfToday().getTime();
   const future: AppRecord[] = [];
   let persisted = false;
@@ -340,7 +312,7 @@ export async function materialisePatterns(
 
     if (past.length > 0) {
       await addRecordsInBatch(
-        past.map((date) => toRecordInput(pattern, category, date, profileId)),
+        past.map((date) => toRecordInput(pattern, category, date)),
       );
       const last = past[past.length - 1];
       await execute("UPDATE recurrent_record_patterns SET last_update = ? WHERE id = ?", [

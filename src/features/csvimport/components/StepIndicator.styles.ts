@@ -12,11 +12,16 @@ export const createStyles = (theme: Theme) =>
       flexDirection: "row",
       gap: theme.spacing.xs,
     },
+    /** Not yet reached. */
     segment: {
       flex: 1,
       height: theme.spacing.xs,
       borderRadius: theme.radius.pill,
       backgroundColor: theme.colors.surfaceAlt,
+    },
+    /** Behind the wizard: the accent's quiet wash, so progress is visible. */
+    segmentDone: {
+      backgroundColor: theme.colors.accentSoft,
     },
     segmentActive: {
       backgroundColor: theme.colors.accent,

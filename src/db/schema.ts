@@ -8,9 +8,6 @@
  * - `category_type` is 0 = expense, 1 = income.
  * - `records.value` is signed: expenses are stored negative, income positive.
  * - Booleans are INTEGER 0/1.
- * - A transfer is ONE row: `wallet_id` is the source, `transfer_wallet_id` the
- *   destination, `value` the (negative) amount leaving the source and
- *   `transfer_value` the (positive) amount arriving at the destination.
  */
 
 export const SCHEMA_VERSION = 1;
@@ -40,28 +37,7 @@ const CREATE_RECORDS = `
     description        TEXT,
     category_name      TEXT,
     category_type      INTEGER,
-    recurrence_id      TEXT,
-    wallet_id          INTEGER,
-    transfer_wallet_id INTEGER,
-    transfer_value     REAL,
-    profile_id         INTEGER
-  );
-`;
-
-const CREATE_WALLETS = `
-  CREATE TABLE IF NOT EXISTS wallets (
-    id             INTEGER PRIMARY KEY AUTOINCREMENT,
-    name           TEXT    NOT NULL,
-    color          TEXT,
-    icon           TEXT,
-    icon_emoji     TEXT,
-    initial_amount REAL    NOT NULL DEFAULT 0,
-    is_archived    INTEGER NOT NULL DEFAULT 0,
-    is_default     INTEGER NOT NULL DEFAULT 0,
-    is_predefined  INTEGER NOT NULL DEFAULT 0,
-    sort_order     INTEGER NOT NULL DEFAULT 0,
-    currency       TEXT,
-    profile_id     INTEGER
+    recurrence_id      TEXT
   );
 `;
 
@@ -70,15 +46,6 @@ const CREATE_RECORDS_TAGS = `
     record_id INTEGER NOT NULL,
     tag_name  TEXT    NOT NULL,
     PRIMARY KEY (record_id, tag_name)
-  );
-`;
-
-const CREATE_PROFILES = `
-  CREATE TABLE IF NOT EXISTS profiles (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    name       TEXT    NOT NULL,
-    is_default INTEGER NOT NULL DEFAULT 0,
-    color      TEXT
   );
 `;
 
@@ -98,10 +65,6 @@ const CREATE_RECURRENT_PATTERNS = `
     date_str              TEXT,
     tags                  TEXT,
     end_date              INTEGER,
-    wallet_id             INTEGER,
-    transfer_wallet_id    INTEGER,
-    transfer_value        REAL,
-    profile_id            INTEGER,
     custom_interval_value INTEGER,
     custom_interval_unit  INTEGER
   );
@@ -112,33 +75,6 @@ const CREATE_PREFERENCES = `
   CREATE TABLE IF NOT EXISTS preferences (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
-  );
-`;
-
-/** User-defined currencies, on top of the built-in list. */
-const CREATE_CUSTOM_CURRENCIES = `
-  CREATE TABLE IF NOT EXISTS custom_currencies (
-    code           TEXT PRIMARY KEY,
-    name           TEXT    NOT NULL,
-    symbol         TEXT    NOT NULL,
-    decimal_digits INTEGER NOT NULL DEFAULT 2
-  );
-`;
-
-/** Manual conversion rates, expressed as: 1 unit of `code` = `rate` main units. */
-const CREATE_CURRENCY_RATES = `
-  CREATE TABLE IF NOT EXISTS currency_rates (
-    code       TEXT PRIMARY KEY,
-    rate       REAL NOT NULL,
-    updated_at INTEGER
-  );
-`;
-
-/** Currencies the user has enabled, in display order. */
-const CREATE_ENABLED_CURRENCIES = `
-  CREATE TABLE IF NOT EXISTS enabled_currencies (
-    code       TEXT PRIMARY KEY,
-    sort_order INTEGER NOT NULL DEFAULT 0
   );
 `;
 
@@ -159,14 +95,9 @@ const CREATE_BACKUPS = `
 
 const CREATE_INDEXES = `
   CREATE INDEX IF NOT EXISTS idx_records_datetime      ON records (datetime);
-  CREATE INDEX IF NOT EXISTS idx_records_profile       ON records (profile_id, datetime);
-  CREATE INDEX IF NOT EXISTS idx_records_wallet        ON records (wallet_id);
-  CREATE INDEX IF NOT EXISTS idx_records_transfer      ON records (transfer_wallet_id);
   CREATE INDEX IF NOT EXISTS idx_records_category      ON records (category_name, category_type);
   CREATE INDEX IF NOT EXISTS idx_records_recurrence    ON records (recurrence_id);
   CREATE INDEX IF NOT EXISTS idx_records_tags_tag      ON records_tags (tag_name);
-  CREATE INDEX IF NOT EXISTS idx_wallets_profile       ON wallets (profile_id, sort_order);
-  CREATE INDEX IF NOT EXISTS idx_patterns_profile      ON recurrent_record_patterns (profile_id);
 `;
 
 /**
@@ -226,14 +157,9 @@ const CREATE_TRIGGERS = `
 export const SCHEMA_STATEMENTS = [
   CREATE_CATEGORIES,
   CREATE_RECORDS,
-  CREATE_WALLETS,
   CREATE_RECORDS_TAGS,
-  CREATE_PROFILES,
   CREATE_RECURRENT_PATTERNS,
   CREATE_PREFERENCES,
-  CREATE_CUSTOM_CURRENCIES,
-  CREATE_CURRENCY_RATES,
-  CREATE_ENABLED_CURRENCIES,
   CREATE_BACKUPS,
   CREATE_INDEXES,
   CREATE_TRIGGERS,
@@ -241,15 +167,10 @@ export const SCHEMA_STATEMENTS = [
 
 /** Tables wiped by "delete all data" and captured by a backup, in write order. */
 export const DATA_TABLES = [
-  "profiles",
-  "wallets",
   "categories",
   "records",
   "records_tags",
   "recurrent_record_patterns",
-  "custom_currencies",
-  "currency_rates",
-  "enabled_currencies",
   "preferences",
 ] as const;
 

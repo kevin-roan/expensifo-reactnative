@@ -9,13 +9,9 @@ import { ensureCategoryExists } from "./categories";
 /**
  * Every read and write of the `records` table.
  *
- * Three invariants hold everywhere below:
- * - `value` is signed and the sign comes from the CATEGORY KIND, never from
- *   the caller. `signedValue` is applied on every write.
- * - A transfer is ONE row: the source wallet in `wallet_id` with a negative
- *   `value`, the destination in `transfer_wallet_id`, and `transfer_value`
- *   only when the two wallets hold different currencies.
- * - Rows are scoped by `profile_id` on every read and stamped on every write.
+ * One invariant holds everywhere below: `value` is signed and the sign comes
+ * from the CATEGORY KIND, never from the caller. `signedValue` is applied on
+ * every write.
  */
 
 /** The category as a record carries it — keyed by `(name, kind)`, no id. */
@@ -39,14 +35,8 @@ export type Record = {
   /** The IANA zone captured when the record was entered. */
   timezone: string;
   recurrenceId: string | null;
-  walletId: number | null;
-  transferWalletId: number | null;
-  transferValue: number | null;
-  profileId: number | null;
   /** Set on generated occurrences that are not persisted yet. */
   isFutureRecord?: boolean;
-  /** Set on the copy a transfer shows to its destination wallet. */
-  isDestinationTransferView?: boolean;
 };
 
 /** What a caller supplies to create or rewrite a record. */
@@ -60,11 +50,6 @@ export type RecordInput = {
   utcDate: Date;
   timezone?: string;
   recurrenceId?: string | null;
-  walletId?: number | null;
-  transferWalletId?: number | null;
-  /** The arriving amount, only when the two wallets differ in currency. */
-  transferValue?: number | null;
-  profileId: number;
 };
 
 /**
@@ -93,7 +78,7 @@ const RECORD_SELECT = `
 
 const WRITE_COLUMNS =
   "title, value, datetime, timezone, category_name, category_type, description, " +
-  "recurrence_id, wallet_id, transfer_wallet_id, transfer_value, profile_id";
+  "recurrence_id";
 
 function mapRecord(row: RecordJoinRow): Record {
   return {
@@ -114,31 +99,20 @@ function mapRecord(row: RecordJoinRow): Record {
     utcDate: new Date(row.datetime),
     timezone: row.timezone ?? deviceTimezone(),
     recurrenceId: row.recurrence_id,
-    walletId: row.wallet_id,
-    transferWalletId: row.transfer_wallet_id,
-    transferValue: row.transfer_value,
-    profileId: row.profile_id,
   };
 }
 
 /** The bound values for `WRITE_COLUMNS`, with the sign already derived. */
 function writeValues(input: RecordInput, recurrenceId: string | null) {
-  const transferWalletId = input.transferWalletId ?? null;
-  const value = signedValue(input.amount, input.category.kind);
   return [
     input.title,
-    // Money always leaves the source wallet of a transfer.
-    transferWalletId === null ? value : -Math.abs(value),
+    signedValue(input.amount, input.category.kind),
     input.utcDate.getTime(),
     input.timezone ?? deviceTimezone(),
     input.category.name,
     CategoryTypeValue[input.category.kind],
     input.description ?? null,
     recurrenceId,
-    input.walletId ?? null,
-    transferWalletId,
-    input.transferValue ?? null,
-    input.profileId,
   ];
 }
 
@@ -164,11 +138,10 @@ export function getRecordById(id: number): Promise<Record | null> {
   );
 }
 
-export function getAllRecords(profileId?: number): Promise<Record[]> {
-  const filter = profileId === undefined ? "" : "WHERE m.profile_id = ?";
+export function getAllRecords(): Promise<Record[]> {
   return queryAll<RecordJoinRow, Record>(
-    `${RECORD_SELECT} ${filter} GROUP BY m.id`,
-    profileId === undefined ? [] : [profileId],
+    `${RECORD_SELECT} GROUP BY m.id`,
+    [],
     mapRecord,
   );
 }
@@ -190,41 +163,24 @@ const shiftDays = (date: Date, days: number): Date =>
  * (a record's own zone can push it up to a day either side of the UTC bounds),
  * then an exact re-filter in JS against each row's own timezone.
  */
-export async function getRecordsInInterval(
-  from: Date,
-  to: Date,
-  profileId?: number,
-): Promise<Record[]> {
-  const filter = profileId === undefined ? "" : "AND m.profile_id = ?";
-  const params: (number | string)[] = [
-    shiftDays(from, -1).getTime(),
-    shiftDays(to, 1).getTime(),
-  ];
-  if (profileId !== undefined) params.push(profileId);
-
+export async function getRecordsInInterval(from: Date, to: Date): Promise<Record[]> {
   const widened = await queryAll<RecordJoinRow, Record>(
-    `${RECORD_SELECT} WHERE m.datetime >= ? AND m.datetime <= ? ${filter} GROUP BY m.id`,
-    params,
+    `${RECORD_SELECT} WHERE m.datetime >= ? AND m.datetime <= ? GROUP BY m.id`,
+    [shiftDays(from, -1).getTime(), shiftDays(to, 1).getTime()],
     mapRecord,
   );
   return widened.filter((record) => isWithinLocalInterval(record, from, to));
 }
 
-export function countRecords(profileId?: number): Promise<number> {
-  const filter = profileId === undefined ? "" : "WHERE profile_id = ?";
-  return queryValue<number>(
-    `SELECT COUNT(*) AS count FROM records ${filter}`,
-    profileId === undefined ? [] : [profileId],
-    0,
-  );
+export function countRecords(): Promise<number> {
+  return queryValue<number>("SELECT COUNT(*) AS count FROM records", [], 0);
 }
 
 /** The instant of the oldest record, which bounds the "all records" view. */
-export async function getFirstRecordDate(profileId?: number): Promise<Date | null> {
-  const filter = profileId === undefined ? "" : "WHERE profile_id = ?";
+export async function getFirstRecordDate(): Promise<Date | null> {
   const first = await queryFirst<{ datetime: number }, number>(
-    `SELECT datetime FROM records ${filter} ORDER BY datetime ASC LIMIT 1`,
-    profileId === undefined ? [] : [profileId],
+    "SELECT datetime FROM records ORDER BY datetime ASC LIMIT 1",
+    [],
     (row) => row.datetime,
   );
   return first === null ? null : new Date(first);
@@ -266,7 +222,7 @@ export async function suggestRecordTitles(
 async function insertRecord(input: RecordInput): Promise<number> {
   await ensureCategoryExists(input.category.name, input.category.kind);
   const result = await execute(
-    `INSERT INTO records (${WRITE_COLUMNS}) VALUES (${placeholders(12)})`,
+    `INSERT INTO records (${WRITE_COLUMNS}) VALUES (${placeholders(8)})`,
     writeValues(input, input.recurrenceId ?? null),
   );
   const id = result.lastInsertRowId;
@@ -315,28 +271,9 @@ export async function updateRecord(id: number, input: RecordInput): Promise<void
   invalidateWithCascade("records");
 }
 
-/**
- * Deletes a record. With `restoreAmountOnDelete` false the wallet keeps the
- * balance it had: the record's value is folded into the wallet's initial
- * amount, so removing the row does not move the balance.
- */
-export async function deleteRecord(
-  id: number,
-  restoreAmountOnDelete: boolean,
-): Promise<void> {
-  const record = await getRecordById(id);
-  if (record === null) return;
-
-  await transaction(async (db) => {
-    // Tags go with it: a trigger deletes them.
-    await db.runAsync("DELETE FROM records WHERE id = ?", [id]);
-    if (!restoreAmountOnDelete && record.walletId !== null) {
-      await db.runAsync(
-        "UPDATE wallets SET initial_amount = initial_amount + ? WHERE id = ?",
-        [record.value, record.walletId],
-      );
-    }
-  });
+/** Deletes a record. Tags go with it: a trigger removes them. */
+export async function deleteRecord(id: number): Promise<void> {
+  await execute("DELETE FROM records WHERE id = ?", [id]);
   invalidateWithCascade("records");
 }
 
@@ -352,7 +289,7 @@ export async function duplicateRecordsInBatch(ids: readonly number[]): Promise<v
   const now = new Date();
   for (const id of ids) {
     const record = await getRecordById(id);
-    if (record === null || record.category === null || record.profileId === null) continue;
+    if (record === null || record.category === null) continue;
     await insertRecord({
       amount: record.value,
       title: record.title,
@@ -362,10 +299,6 @@ export async function duplicateRecordsInBatch(ids: readonly number[]): Promise<v
       utcDate: now,
       timezone: record.timezone,
       recurrenceId: record.recurrenceId,
-      walletId: record.walletId,
-      transferWalletId: record.transferWalletId,
-      transferValue: record.transferValue,
-      profileId: record.profileId,
     });
   }
   invalidateWithCascade("records");
@@ -378,8 +311,6 @@ const DUPLICATE_MATCH = `
   AND title IS ?
   AND category_name = ?
   AND category_type = ?
-  AND wallet_id IS ?
-  AND (profile_id IS NULL OR profile_id = ?)
   AND COALESCE(description, '') = COALESCE(?, '')
 `;
 
@@ -389,8 +320,6 @@ const duplicateMatchValues = (input: RecordInput) => [
   input.title,
   input.category.name,
   CategoryTypeValue[input.category.kind],
-  input.walletId ?? null,
-  input.profileId,
   input.description ?? null,
 ];
 
@@ -408,7 +337,7 @@ async function attachTagsToMatch(input: RecordInput): Promise<void> {
 
 /**
  * Import path: inserts every record that is not already there, matching on
- * date, amount, title, category, wallet, profile and description, then walks
+ * date, amount, title, category and description, then walks
  * the list a second time to attach tags to the rows that ended up stored.
  */
 export async function addRecordsInBatch(inputs: readonly RecordInput[]): Promise<void> {
@@ -418,7 +347,7 @@ export async function addRecordsInBatch(inputs: readonly RecordInput[]): Promise
     await ensureCategoryExists(input.category.name, input.category.kind);
     await execute(
       `INSERT OR IGNORE INTO records (${WRITE_COLUMNS})
-       SELECT ${placeholders(12)}
+       SELECT ${placeholders(8)}
        WHERE NOT EXISTS (SELECT 1 FROM records WHERE ${DUPLICATE_MATCH})`,
       [
         ...writeValues(input, input.recurrenceId ?? null),

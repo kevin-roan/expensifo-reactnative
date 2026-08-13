@@ -1,12 +1,19 @@
 import { Divider, SettingGroup } from "@/components/ui";
 
 import { PreferenceOptionRow, PreferenceToggleRow } from "./PreferenceRows";
+import { ThemeColorRow } from "./ThemeColorRow";
 
-/** Theme style and the two presentation switches. */
+/** Theme skin, style, font and motion choices, then the presentation switches. */
 export function AppearanceSection() {
   return (
     <SettingGroup title="Appearance">
+      <ThemeColorRow />
+      <Divider />
       <PreferenceOptionRow preference="themeMode" title="Theme style" />
+      <Divider />
+      <PreferenceOptionRow preference="appFont" title="Font" />
+      <Divider />
+      <PreferenceOptionRow preference="animationLevel" title="Animations" />
       <Divider />
       <PreferenceToggleRow
         preference="colorizeAmounts"

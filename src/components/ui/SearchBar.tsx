@@ -31,6 +31,8 @@ export function SearchBar({
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={theme.colors.textTertiary}
+        selectionColor={theme.colors.accent}
+        cursorColor={theme.colors.accent}
         style={[styles.input, theme.typography.body]}
       />
       {value.length > 0 ? (

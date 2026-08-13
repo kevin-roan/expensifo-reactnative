@@ -1,9 +1,11 @@
-import { useCallback } from "react";
-import { View } from "react-native";
+import { useCallback, useEffect } from "react";
+import { Alert, BackHandler, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { router } from "expo-router";
 
-import { FloatingAddButton, Screen } from "@/components/ui";
+import { Screen } from "@/components/ui";
+import { getAllCategories } from "@/db/repositories/categories";
+import { useTabFab } from "@/store/tabFab";
 import { useThemedStyles } from "@/theme";
 
 import { DaySummaryCard } from "../components/DaySummaryCard";
@@ -39,12 +41,73 @@ export function RecordsScreen() {
         if (!record.isFuture) selection.toggle(record.id);
         return;
       }
-      // Projected occurrences of a pattern have no row to open.
-      if (record.isFuture) return;
+      // A projected occurrence has no row of its own: the reference opens it
+      // read-only from its pattern instead of blocking the tap.
+      if (record.isFuture) {
+        if (record.patternId === null) return;
+        router.push({
+          pathname: "/record/[id]",
+          params: {
+            id: String(record.id),
+            patternId: record.patternId,
+            occurrence: String(record.utcMillis),
+            readOnly: "1",
+          },
+        });
+        return;
+      }
       router.push(`/record/${record.id}`);
     },
     [selection],
   );
+
+  useTabFab(
+    "records",
+    !selection.active,
+    // The reference refuses to open the add-record flow while no category
+    // exists — it shows the "No Category is set yet." dialog instead.
+    useCallback(() => {
+      void getAllCategories().then((categories) => {
+        if (categories.length > 0) {
+          router.push("/record/select-category");
+          return;
+        }
+        Alert.alert(
+          "No Category is set yet.",
+          "You need to set a category first. Go to Category tab and add a new category.",
+          [{ text: "OK" }],
+        );
+      });
+    }, []),
+  );
+
+  /** The reference confirms before a batch delete ever touches the database. */
+  const handleDelete = useCallback(() => {
+    Alert.alert(
+      "Delete records?",
+      `Are you sure you want to delete ${selection.count} record(s)?`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => void selection.deleteSelected(),
+        },
+      ],
+    );
+  }, [selection]);
+
+  // The system back gesture leaves select mode before it can leave the screen,
+  // as the reference's PopScope does.
+  const { active: selectionActive, exit: exitSelection } = selection;
+  useEffect(() => {
+    if (!selectionActive) return;
+    const subscription = BackHandler.addEventListener("hardwareBackPress", () => {
+      exitSelection();
+      return true;
+    });
+    return () => subscription.remove();
+  }, [selectionActive, exitSelection]);
 
   const handleLongPress = useCallback(
     (record: RecordRowView) => {
@@ -67,10 +130,7 @@ export function RecordsScreen() {
 
   const header = (
     <View style={styles.listHeader}>
-      <DaySummaryCard
-        summary={model.summary}
-        onWalletPress={() => sheets.show("walletFilter")}
-      />
+      <DaySummaryCard summary={model.summary} />
     </View>
   );
 
@@ -80,7 +140,7 @@ export function RecordsScreen() {
         <SelectionAppBar
           count={selection.count}
           onClose={selection.exit}
-          onDelete={() => void selection.deleteSelected()}
+          onDelete={handleDelete}
           onMenuPress={() => sheets.show("selectionMenu")}
         />
       ) : filters.searching ? (
@@ -96,11 +156,9 @@ export function RecordsScreen() {
         />
       ) : (
         <RecordsAppBar
-          profileName={model.profileName}
           periodLabel={period.headerLabel}
           canShift={period.canShift}
           simplified={model.simplifyAppBar}
-          onProfilePress={() => router.push("/profiles")}
           onShiftBack={() => period.shift(-1)}
           onShiftForward={() => period.shift(1)}
           onPeriodPress={() => sheets.show("period")}
@@ -123,10 +181,6 @@ export function RecordsScreen() {
           />
         </View>
       </GestureDetector>
-
-      {selection.active ? null : (
-        <FloatingAddButton onPress={() => router.push("/record/select-category")} />
-      )}
 
       <RecordsSheets model={model} sheets={sheets} />
     </Screen>

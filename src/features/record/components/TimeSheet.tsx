@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 
-import { AppText, BottomSheet, Button, Chip } from "@/components/ui";
+import { AppText, BottomSheet, Button } from "@/components/ui";
 import { useSeedOnOpen } from "@/hooks/useSeededState";
 import { useThemedStyles } from "@/theme";
 
 import { editorCopy } from "../copy";
+import { WheelPicker } from "./WheelPicker";
 import { createStyles } from "./TimeSheet.styles";
 
 type TimeSheetProps = {
@@ -52,40 +53,29 @@ export function TimeSheet({ visible, value, onSelect, onClose }: TimeSheetProps)
       }
     >
       <View style={styles.container}>
-        <AppText variant="title" align="center">
+        {/* The chosen time, at hero-symbol scale: it is what the sheet is about. */}
+        <AppText variant="amountHeroSymbol" align="center">
           {`${pad(hour)}:${pad(minute)}`}
         </AppText>
 
-        <AppText variant="caption" color="textTertiary">
-          {editorCopy.timeLabel}
-        </AppText>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.chips}>
-            {HOURS.map((candidate) => (
-              <Chip
-                key={candidate}
-                size="sm"
-                label={pad(candidate)}
-                selected={candidate === hour}
-                onPress={() => setHour(candidate)}
-              />
-            ))}
-          </View>
-        </ScrollView>
-
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          <View style={styles.chips}>
-            {MINUTES.map((candidate) => (
-              <Chip
-                key={candidate}
-                size="sm"
-                label={pad(candidate)}
-                selected={candidate === minute}
-                onPress={() => setMinute(candidate)}
-              />
-            ))}
-          </View>
-        </ScrollView>
+        {/* Both wheels are labelled. One naked column of numbers beside another
+            is unreadable — nothing on screen says which is the minute. */}
+        <View style={styles.wheels}>
+          <WheelPicker
+            label={editorCopy.hourLabel}
+            values={HOURS}
+            format={pad}
+            value={hour}
+            onChange={setHour}
+          />
+          <WheelPicker
+            label={editorCopy.minuteLabel}
+            values={MINUTES}
+            format={pad}
+            value={minute}
+            onChange={setMinute}
+          />
+        </View>
       </View>
     </BottomSheet>
   );

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { currencySymbolFor, formatDate, formatTime } from "@/lib/format";
+import { formatDate, formatTime } from "@/lib/format";
 import { periodLabel } from "@/lib/recurrence";
 import { useFormatSettings } from "@/store/preferences";
 
@@ -11,12 +11,8 @@ import type { RecordEditor } from "./useRecordEditor";
 export type EditorView = {
   title: string;
   sign: "-" | "+";
-  currencySymbol: string;
-  amountCaption: string;
   categoryLabel: string;
   categoryIcon: string;
-  walletLabel: string;
-  destinationLabel: string;
   dateLabel: string;
   timeLabel: string;
   hasTime: boolean;
@@ -34,22 +30,17 @@ const HEADER_TITLES = {
 /** Maps the editor's domain state onto the strings the rows render. */
 export function useEditorView(editor: RecordEditor): EditorView {
   const settings = useFormatSettings();
-  const { draft, wallets, mode } = editor;
+  const { draft, mode, readOnly } = editor;
 
   return useMemo(() => {
     const category = draft.category ?? null;
-    const currency = wallets.source?.currency ?? settings.mainCurrency ?? "";
     const date = draft.date instanceof Date ? draft.date : new Date();
 
     return {
-      title: HEADER_TITLES[mode],
+      title: readOnly ? editorCopy.viewTitle : HEADER_TITLES[mode],
       sign: category?.kind === "income" ? "+" : "-",
-      currencySymbol: currency ? currencySymbolFor(currency) : "",
-      amountCaption: wallets.source?.name ?? "",
       categoryLabel: category?.name ?? editorCopy.categoryPlaceholder,
       categoryIcon: category?.icon ?? "other",
-      walletLabel: wallets.source?.name ?? editorCopy.walletLabel,
-      destinationLabel: wallets.destination?.name ?? editorCopy.noDestination,
       dateLabel: formatDate(date, settings),
       timeLabel: draft.hasTime ? formatTime(date, settings) : editorCopy.addTime,
       hasTime: draft.hasTime === true,
@@ -63,5 +54,5 @@ export function useEditorView(editor: RecordEditor): EditorView {
           : formatDate(draft.endDate, settings),
       hasEndDate: draft.endDate !== null,
     };
-  }, [draft, wallets.source, wallets.destination, settings, mode]);
+  }, [draft, settings, mode, readOnly]);
 }

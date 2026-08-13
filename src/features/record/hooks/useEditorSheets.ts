@@ -2,8 +2,6 @@ import { useCallback, useState } from "react";
 
 /** The overlays the editor can raise. Only one is ever open at a time. */
 export type EditorSheet =
-  | "wallet"
-  | "destination"
   | "date"
   | "time"
   | "endDate"

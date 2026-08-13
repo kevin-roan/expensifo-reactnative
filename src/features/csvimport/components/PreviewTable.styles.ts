@@ -8,6 +8,7 @@ export const createStyles = (theme: Theme) =>
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.colors.border,
       borderRadius: theme.radius.lg,
+      borderCurve: theme.borderCurve,
       overflow: "hidden",
     },
     /** Header and body rows differ only in fill — never in column geometry. */

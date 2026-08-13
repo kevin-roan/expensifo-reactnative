@@ -25,7 +25,6 @@ export {
   mapRow,
   mapRows,
   normaliseMapping,
-  setMappedColumn,
   splitTags,
   UNCATEGORIZED,
   type CsvDateRange,

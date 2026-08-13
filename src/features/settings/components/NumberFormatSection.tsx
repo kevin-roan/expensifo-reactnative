@@ -14,7 +14,7 @@ function autoDecimalExample(decimalDigits: number, separator: string): string {
   return `Typing 5 becomes ${prefix}5`;
 }
 
-/** Separators, decimal digits and how the currency symbol is placed. */
+/** Separators and decimal digits for every amount the app prints. */
 export function NumberFormatSection() {
   const preferences = usePreferences();
   const { decimalSeparator, groupSeparator, decimalDigits } = preferences;
@@ -55,22 +55,6 @@ export function NumberFormatSection() {
         preference="autoDecimalShift"
         title="Auto decimal input"
         subtitle={autoDecimalExample(decimalDigits, decimalSeparator)}
-      />
-      <Divider />
-      <PreferenceOptionRow
-        preference="currencySymbolPosition"
-        title="Currency symbol position"
-      />
-      <Divider />
-      <PreferenceOptionRow
-        preference="currencySymbolSpacing"
-        title="Currency symbol spacing"
-      />
-      <Divider />
-      <PreferenceToggleRow
-        preference="showCurrencySymbol"
-        title="Show currency symbol"
-        subtitle="Display the currency symbol next to amounts"
       />
     </SettingGroup>
   );

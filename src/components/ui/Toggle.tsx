@@ -8,7 +8,7 @@ type ToggleProps = {
   disabled?: boolean;
 };
 
-/** Native platform switch, tinted monochrome. */
+/** Native platform switch, tinted with the theme's accent. */
 export function Toggle({ value, onValueChange, disabled = false }: ToggleProps) {
   const theme = useTheme();
 

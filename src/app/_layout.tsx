@@ -4,35 +4,26 @@ import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { getDatabase } from "@/db/client";
 import { runAutomaticBackupIfDue } from "@/db/repositories/backup";
-import { usePreference, usePreferencesStore } from "@/store/preferences";
-import { useSessionStore } from "@/store/session";
+import { usePreferencesStore } from "@/store/preferences";
 import { ThemeProvider, useTheme } from "@/theme";
 
 SplashScreen.preventAutoHideAsync();
 
+/**
+ * One flat stack for the whole app. Every pushed screen — a settings page, the
+ * record editor, statistics — is a direct child of this navigator, never of a
+ * nested per-group stack: a nested stack's first screen has no back stack of
+ * its own, so the native iOS header could not show its chevron there and the
+ * pop gesture had nothing to pop. Screens declare their own header through
+ * `ScreenHeader`, which fills in the native bar's options on iOS and draws the
+ * row itself on Android, so the stack defaults to no header at all.
+ */
 function RootNavigator() {
   const theme = useTheme();
-  /**
-   * The first-run gate. `hydrate()` runs inside the bootstrap below, so this
-   * preference is already resolved on the very first render of the navigator —
-   * the tabs are never mounted and then redirected away from, and the splash is
-   * still up while it is decided. Completing onboarding flips the guard, which
-   * drops the flow from the navigator and lands the user on the tabs.
-   *
-   * The gate only ever opens. Customization's "restore all the default
-   * configurations" DELETEs every preference row, `onboardingCompleted`
-   * included, so an unlatched guard would tear the tabs out from under a
-   * settled user and drop them back into the first-run flow mid-session. The
-   * latch is per process: it cannot repair the erased row, only refuse to act
-   * on it. The durable fix belongs in `resetAllPreferences`, which should
-   * preserve the first-run and active-profile keys.
-   */
-  const stored = usePreference("onboardingCompleted");
-  const [onboarded, setOnboarded] = useState(stored);
-  if (stored && !onboarded) setOnboarded(true);
 
   return (
     <>
@@ -43,13 +34,7 @@ function RootNavigator() {
           contentStyle: { backgroundColor: theme.colors.background },
         }}
       >
-        {/* Declared first, so it is the screen an ungated launch falls back to. */}
-        <Stack.Protected guard={!onboarded}>
-          <Stack.Screen name="onboarding" />
-        </Stack.Protected>
-        <Stack.Protected guard={onboarded}>
-          <Stack.Screen name="(tabs)" />
-        </Stack.Protected>
+        <Stack.Screen name="(tabs)" />
       </Stack>
     </>
   );
@@ -72,12 +57,11 @@ export default function RootLayout() {
 
   /**
    * Opening the database runs migrations and first-run seeding, so preferences
-   * and the active profile can only be read once it resolves.
+   * can only be read once it resolves.
    */
   const bootstrap = useCallback(async () => {
     await getDatabase();
     await usePreferencesStore.getState().hydrate();
-    await useSessionStore.getState().initialise();
     // Deliberately not awaited: an automatic backup must never delay first paint,
     // and the call swallows its own failures.
     void runAutomaticBackupIfDue();
@@ -110,11 +94,16 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <ThemeProvider>
-          <RootNavigator />
-        </ThemeProvider>
-      </SafeAreaProvider>
+      {/* Every screen that holds a text field gets the keyboard's real height
+          and its animation, so a field can lift out from under it instead of
+          being covered — see `KeyboardAwareScrollView` in the record editor. */}
+      <KeyboardProvider>
+        <SafeAreaProvider>
+          <ThemeProvider>
+            <RootNavigator />
+          </ThemeProvider>
+        </SafeAreaProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

@@ -2,11 +2,6 @@
  * Pure aggregation over records for the statistics screens. No DB, no React,
  * no formatting beyond the percentage label the pie legend needs.
  *
- * TRANSFERS ARE EXCLUDED FROM EVERY STATISTIC. A transfer is a single row that
- * moves money between two wallets, so counting it as income or expense would
- * double-count it. Every exported function filters them out at its entry point
- * (`excludeTransfers`), so callers never have to remember to.
- *
  * A record is bucketed by its local calendar date in ITS OWN timezone, never
  * the viewer's — same rule the day headers use.
  *
@@ -16,12 +11,7 @@
 
 import type { CategoryKind } from "@/db/enums";
 import type { Record } from "@/db/repositories/records";
-import {
-  isTransfer,
-  localFieldsOf,
-  summariseRecords,
-  type RecordsSummary,
-} from "@/lib/recordFilters";
+import { localFieldsOf, summariseRecords, type RecordsSummary } from "@/lib/recordFilters";
 
 import {
   bucketKey,
@@ -67,11 +57,6 @@ export type BalancePoint = {
 /** The stand-in for the aggregated tail of a pie chart. Never a user-facing string. */
 export const OTHER_BUCKET = "__other__";
 
-/** Drops transfers. Applied at the entry point of every exported function. */
-export function excludeTransfers(records: Record[]): Record[] {
-  return records.filter((record) => !isTransfer(record));
-}
-
 /** The record's wall-clock date in its own zone, as a local `Date`. */
 export function localDateOf(record: Record): Date {
   const fields = localFieldsOf(record);
@@ -114,7 +99,7 @@ export function bucketTotals(
     totals.set(date.getTime(), { key: bucketKey(date, method), date, total: amount });
   };
 
-  for (const record of excludeTransfers(records)) {
+  for (const record of records) {
     add(truncateToBucket(localDateOf(record), method), amountOf(record, signed));
   }
   for (const start of bucketStarts(from, to, method, options.now)) {
@@ -136,7 +121,7 @@ export function computeAverage(
   to: Date,
   isBalance = false,
 ): number {
-  const relevant = excludeTransfers(records);
+  const relevant = records;
   if (relevant.length === 0) return 0;
 
   if (method === "week") {
@@ -160,7 +145,7 @@ export function computeMedian(
   to: Date,
   isBalance = false,
 ): number {
-  const relevant = excludeTransfers(records);
+  const relevant = records;
   if (relevant.length === 0) return 0;
 
   // Zeros are dropped below, so padding empty daily buckets would be a no-op.
@@ -199,7 +184,7 @@ const byAbsoluteTotalDesc = (a: { total: number }, b: { total: number }): number
 /** Signed totals per category, keyed by `name + "_" + kind` (categories have no id). */
 export function aggregateByCategory(records: Record[]): CategoryTotal[] {
   const totals = new Map<string, CategoryTotal>();
-  for (const record of excludeTransfers(records)) {
+  for (const record of records) {
     const category = record.category;
     if (!category) continue;
     const key = `${category.name}_${category.kind}`;
@@ -226,7 +211,7 @@ export function aggregateByCategory(records: Record[]): CategoryTotal[] {
  */
 export function aggregateByTag(records: Record[]): TagTotal[] {
   const totals = new Map<string, number>();
-  for (const record of excludeTransfers(records)) {
+  for (const record of records) {
     for (const tag of record.tags) {
       totals.set(tag, (totals.get(tag) ?? 0) + record.value);
     }
@@ -293,7 +278,7 @@ export function balanceComparison(
     }
   }
 
-  for (const record of excludeTransfers(records)) {
+  for (const record of records) {
     const point = points.get(bucketKey(localDateOf(record), method));
     if (!point) continue;
     const amount = Math.abs(record.value);

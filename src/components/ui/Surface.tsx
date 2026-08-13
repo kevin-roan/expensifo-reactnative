@@ -24,6 +24,9 @@ export function Surface({
 }: SurfaceProps) {
   const theme = useTheme();
   const borderRadius = theme.radius[radiusKey];
+  // A pill is already a semicircle — the continuous curve only applies to a
+  // real corner, so it is left off there.
+  const borderCurve = radiusKey === "pill" ? "circular" : theme.borderCurve;
 
   if (Platform.OS === "ios") {
     return (
@@ -32,7 +35,7 @@ export function Surface({
         tint={theme.isDark ? "dark" : "light"}
         style={[
           styles.base,
-          { borderRadius, borderColor: theme.colors.border },
+          { borderRadius, borderCurve, borderColor: theme.colors.border },
           style,
         ]}
       >
@@ -47,6 +50,7 @@ export function Surface({
         styles.base,
         {
           borderRadius,
+          borderCurve,
           borderColor: theme.colors.border,
           backgroundColor: theme.colors.surface,
         },

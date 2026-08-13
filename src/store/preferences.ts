@@ -10,12 +10,11 @@ import {
   type Preferences,
 } from "@/db/repositories/preferences";
 import type {
-  CurrencySymbolPosition,
-  CurrencySymbolSpacing,
   DateFormatPreference,
   FirstDayOfWeekPreference,
   FormatSettings,
 } from "@/lib/format";
+import { resolveLocale } from "@/lib/locale";
 
 export type PreferencesState = {
   preferences: Preferences;
@@ -29,8 +28,8 @@ export type PreferencesState = {
 /**
  * The preference cache the whole app reads from.
  *
- * Preferences are read on nearly every render (formatting alone touches five of
- * them), so they live in memory rather than behind a query. Writes go through
+ * Preferences are read on nearly every render (formatting alone touches several
+ * of them), so they live in memory rather than behind a query. Writes go through
  * the repository first — it owns the cross-preference invariants — and the
  * state is then refreshed from what was actually persisted, never from the
  * value that was requested.
@@ -65,6 +64,12 @@ export const usePreferences = (): Preferences =>
 export const usePreference = <K extends PreferenceKey>(key: K): Preferences[K] =>
   usePreferencesStore((state) => state.preferences[key]);
 
+/**
+ * The effective BCP-47 locale: the `language` preference, falling back to the
+ * device locale. Every Intl formatter a hook builds should use this tag.
+ */
+export const useAppLocale = (): string => resolveLocale(usePreference("language"));
+
 /** The preferences `@/lib/format` needs, in the shape it expects. */
 export function useFormatSettings(): FormatSettings {
   const preferences = usePreferences();
@@ -72,8 +77,6 @@ export function useFormatSettings(): FormatSettings {
 }
 
 /** Persisted indices → the named unions the formatting layer speaks in. */
-const SYMBOL_POSITIONS: readonly CurrencySymbolPosition[] = ["locale", "left", "right"];
-const SYMBOL_SPACINGS: readonly CurrencySymbolSpacing[] = ["space", "none"];
 const DATE_FORMATS: readonly DateFormatPreference[] = [
   "system",
   "dd/MM/yyyy",
@@ -94,16 +97,12 @@ const asFirstDayOfWeek = (value: number): FirstDayOfWeekPreference =>
 /** The same mapping, for callers outside React (repositories, backups). */
 export function toFormatSettings(preferences: Preferences): FormatSettings {
   return {
+    locale: resolveLocale(preferences.language),
     decimalSeparator: preferences.decimalSeparator,
     groupSeparator: preferences.groupSeparator,
     decimalDigits: preferences.decimalDigits,
-    showCurrencySymbol: preferences.showCurrencySymbol,
-    currencySymbolPosition:
-      SYMBOL_POSITIONS[preferences.currencySymbolPosition] ?? "locale",
-    currencySymbolSpacing: SYMBOL_SPACINGS[preferences.currencySymbolSpacing] ?? "space",
     dateFormat: asDateFormat(preferences.dateFormat),
     firstDayOfWeek: asFirstDayOfWeek(preferences.firstDayOfWeek),
-    mainCurrency: preferences.defaultCurrency === "" ? null : preferences.defaultCurrency,
   };
 }
 

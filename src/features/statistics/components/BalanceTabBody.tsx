@@ -13,12 +13,12 @@ import {
   useRecordsInBucket,
   useTabControls,
 } from "../hooks/useStatisticsTab";
-import { openDrillBalance, openNestedStatistics, openRecord } from "../navigation";
+import { openDrillRecords, openNestedStatistics, openRecord } from "../navigation";
 import type { GroupBy } from "../types";
-import { buildCategoryRows, buildRecordRows, buildTagRows } from "../breakdown";
+import { buildCategoryRows, buildTagRows } from "../breakdown";
 import { buildOverview, totalLabel, type StatsContext } from "../viewModel";
-import { BalanceLineChart } from "./BalanceLineChart";
 import { BreakdownCard } from "./BreakdownCard";
+import { BreakdownSections, type BreakdownSection } from "./BreakdownSections";
 import { BucketBarChart } from "./BucketBarChart";
 import { ChartBlock } from "./ChartBlock";
 import { GroupByTokens } from "./GroupByTokens";
@@ -65,17 +65,32 @@ export function BalanceTabBody({
   const periodFrom = selectedBucket ?? from;
   const periodTo = selectedBucket ? endOfBucket(selectedBucket, method) : to;
 
+  // The reference feeds the selection-filtered records into the overview but
+  // keeps the WHOLE period as denominator, so a selected bar narrows the
+  // figure without changing what "a month" means.
   const overview = useMemo(
-    () => buildOverview(visible, method, periodFrom, periodTo, context, true),
-    [visible, method, periodFrom, periodTo, context],
+    () => buildOverview(visible, method, from, to, context, true),
+    [visible, method, from, to, context],
   );
-  const rows = useMemo(
-    () =>
-      controls.groupBy === "tag"
-        ? buildTagRows(visible, context)
-        : buildCategoryRows(visible, context),
-    [visible, controls.groupBy, context],
-  );
+  const sections = useMemo<BreakdownSection[]>(() => {
+    const incomeRecords = visible.filter((record) => record.category?.kind === "income");
+    const expenseRecords = visible.filter((record) => record.category?.kind === "expense");
+    return [
+      {
+        key: "income",
+        title: "Income",
+        totalLabel: totalLabel(incomeRecords, context, true),
+        rows: buildCategoryRows(incomeRecords, context),
+      },
+      {
+        key: "expense",
+        title: "Expenses",
+        totalLabel: totalLabel(expenseRecords, context, true),
+        rows: buildCategoryRows(expenseRecords, context),
+      },
+    ];
+  }, [visible, context]);
+  const tagRows = useMemo(() => buildTagRows(visible, context), [visible, context]);
   const tagCount = useMemo(
     () => new Set(visible.flatMap((record) => record.tags)).size,
     [visible],
@@ -88,6 +103,24 @@ export function BalanceTabBody({
   const rangeLabel = formatDateRange(periodFrom, periodTo, context.settings);
   const isTagGroup = controls.groupBy === "tag";
   const series = showNet ? net : buckets;
+
+  const drillRow = (row: (typeof tagRows)[number]) =>
+    openDrillRecords({
+      name: row.name,
+      kind: isTagGroup ? "tag" : "category",
+      categoryKind: row.categoryKind,
+      from: periodFrom,
+      to: periodTo,
+      title: `${rangeLabel}: ${row.label}`,
+    });
+
+  const viewAll = selectedBucket
+    ? {
+        label: isTagGroup ? "All tags" : "All categories",
+        amountLabel: totalLabel(visible, context),
+        onPress: () => openNestedStatistics(periodFrom, periodTo, rangeLabel),
+      }
+    : undefined;
 
   return (
     <View style={styles.section}>
@@ -124,10 +157,15 @@ export function BalanceTabBody({
           />
         }
       >
-        <BucketBarChart buckets={series} selected={selectedBucket} onSelect={onSelectBucket} />
+        {/* The cumulative balance rides on the bars as an overlaid line — the
+            reference's combo chart — never as a second chart below them. */}
+        <BucketBarChart
+          buckets={series}
+          selected={selectedBucket}
+          onSelect={onSelectBucket}
+          overlayValues={showCumulative ? cumulative : undefined}
+        />
       </ChartBlock>
-
-      {showCumulative ? <BalanceLineChart buckets={series} cumulative={cumulative} /> : null}
 
       <View style={styles.group}>
         <GroupByTokens
@@ -140,33 +178,24 @@ export function BalanceTabBody({
 
         {controls.groupBy === "records" ? (
           <RecordsList
-            records={buildRecordRows(visible, context)}
+            records={visible}
+            context={context}
             emptyTitle="No entries found"
             onSelectRecord={openRecord}
           />
-        ) : (
+        ) : isTagGroup ? (
           <BreakdownCard
-            rows={rows}
-            emptyTitle={isTagGroup ? "No tags found" : "No entries found"}
-            onSelectRow={(row) =>
-              openDrillBalance({
-                name: row.name,
-                kind: isTagGroup ? "tag" : "category",
-                categoryKind: row.categoryKind,
-                from: periodFrom,
-                to: periodTo,
-                title: `${rangeLabel}: ${row.label}`,
-              })
-            }
-            viewAll={
-              selectedBucket
-                ? {
-                    label: isTagGroup ? "All tags" : "All categories",
-                    amountLabel: totalLabel(visible, context),
-                    onPress: () => openNestedStatistics(periodFrom, periodTo, rangeLabel),
-                  }
-                : undefined
-            }
+            rows={tagRows}
+            emptyTitle="No tags found"
+            onSelectRow={drillRow}
+            viewAll={viewAll}
+          />
+        ) : (
+          <BreakdownSections
+            sections={sections}
+            emptyTitle="No entries found"
+            onSelectRow={drillRow}
+            viewAll={viewAll}
           />
         )}
       </View>

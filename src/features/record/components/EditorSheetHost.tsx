@@ -1,13 +1,11 @@
 import { editorCopy } from "../copy";
 import type { EditorSheets } from "../hooks/useEditorSheets";
 import type { RecordEditor } from "../hooks/useRecordEditor";
-import { withDayOf } from "./calendar";
 import { CustomIntervalSheet } from "./CustomIntervalSheet";
 import { DateSheet } from "./DateSheet";
 import { RecurrenceSheet } from "./RecurrenceSheet";
 import { TagPickerSheet } from "./TagPickerSheet";
 import { TimeSheet } from "./TimeSheet";
-import { WalletPickerSheet } from "./WalletPickerSheet";
 
 type EditorSheetHostProps = {
   editor: RecordEditor;
@@ -16,7 +14,7 @@ type EditorSheetHostProps = {
 
 /** Every overlay the editor can raise, wired to the draft. */
 export function EditorSheetHost({ editor, sheets }: EditorSheetHostProps) {
-  const { draft, patch, wallets } = editor;
+  const { draft, patch } = editor;
   const { close, isOpen, open } = sheets;
 
   const toggleTag = (tag: string) =>
@@ -28,43 +26,17 @@ export function EditorSheetHost({ editor, sheets }: EditorSheetHostProps) {
 
   return (
     <>
-      <WalletPickerSheet
-        visible={isOpen("wallet")}
-        title={editorCopy.walletSheetTitle}
-        wallets={wallets.wallets}
-        selectedId={draft.walletId ?? null}
-        onSelect={(walletId) => {
-          patch({
-            walletId,
-            // A wallet can never be both ends of the same transfer.
-            destinationWalletId:
-              draft.destinationWalletId === walletId ? null : draft.destinationWalletId,
-          });
-          close();
-        }}
-        onClose={close}
-      />
-
-      <WalletPickerSheet
-        visible={isOpen("destination")}
-        title={editorCopy.destinationSheetTitle}
-        wallets={wallets.wallets}
-        selectedId={draft.destinationWalletId ?? null}
-        excludeId={draft.walletId ?? null}
-        allowNone
-        onSelect={(destinationWalletId) => {
-          patch({ destinationWalletId });
-          close();
-        }}
-        onClose={close}
-      />
-
       <DateSheet
         visible={isOpen("date")}
         title={editorCopy.dateSheetTitle}
         value={draft.date ?? null}
         onSelect={(day) => {
-          patch({ date: withDayOf(draft.date, day) });
+          // Picking a date resets the record to a bare day — the reference
+          // drops the time of day along with it.
+          patch({
+            date: new Date(day.getFullYear(), day.getMonth(), day.getDate()),
+            hasTime: false,
+          });
           close();
         }}
         onClose={close}

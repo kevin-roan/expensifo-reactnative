@@ -24,7 +24,6 @@ export const CSV_TARGET_FIELDS = [
   "category",
   "description",
   "tags",
-  "wallet",
 ] as const;
 
 export type CsvTargetField = (typeof CSV_TARGET_FIELDS)[number];
@@ -43,7 +42,6 @@ export const CSV_FIELD_LABELS: Record<CsvTargetField, string> = {
   category: "Category",
   description: "Description",
   tags: "Tags",
-  wallet: "Wallet",
 };
 
 /** A column header per field, or null while the field is unmapped. */
@@ -52,7 +50,7 @@ export type CsvMapping = Record<CsvTargetField, string | null>;
 /** The name a row without a category is filed under. */
 export const UNCATEGORIZED = "Uncategorized";
 
-/** What one CSV row would become. The wallet is still a name, not an id. */
+/** What one CSV row would become. */
 export type CsvDraftRecord = {
   title: string | null;
   /** Signed as the CSV had it; the sign decides the category kind. */
@@ -62,7 +60,6 @@ export type CsvDraftRecord = {
   categoryKind: CategoryKind;
   description: string | null;
   tags: string[];
-  walletName: string | null;
 };
 
 export type CsvDateRange = { earliest: Date; latest: Date };
@@ -72,7 +69,6 @@ export type CsvPreview = {
   unparseableRows: number;
   uniqueCategories: string[];
   uniqueTags: string[];
-  uniqueWallets: string[];
   dateRange: CsvDateRange | null;
   warnings: string[];
 };
@@ -85,7 +81,6 @@ export function emptyMapping(): CsvMapping {
     category: null,
     description: null,
     tags: null,
-    wallet: null,
   };
 }
 
@@ -103,22 +98,6 @@ export function normaliseMapping(value: unknown): CsvMapping {
 
 export function hasRequiredMapping(mapping: CsvMapping): boolean {
   return CSV_REQUIRED_FIELDS.every((field) => mapping[field] !== null);
-}
-
-/** Drops a column from whichever field held it — a column maps to one field. */
-export function setMappedColumn(
-  mapping: CsvMapping,
-  field: CsvTargetField,
-  column: string | null,
-): CsvMapping {
-  const next = { ...mapping };
-  if (column !== null) {
-    for (const other of CSV_TARGET_FIELDS) {
-      if (other !== field && next[other] === column) next[other] = null;
-    }
-  }
-  next[field] = column;
-  return next;
 }
 
 /* ---------------------------------------------------------------- automap */
@@ -159,7 +138,6 @@ export function autoMap(headers: readonly string[]): CsvMapping {
     category: findExact(["category", "categoria"]),
     description: findContaining(["description", "note", "memo"]),
     tags: findContaining(["tags", "tag", "labels"]),
-    wallet: findContaining(["wallet", "account"]),
   };
 }
 
@@ -207,7 +185,6 @@ export function mapRow(
     categoryKind: value < 0 ? "expense" : "income",
     description: cell(row, mapping.description),
     tags: splitTags(cell(row, mapping.tags)),
-    walletName: cell(row, mapping.wallet),
   };
 }
 
@@ -235,7 +212,6 @@ export function buildPreview(
 ): CsvPreview {
   const categories = new Set<string>();
   const tags = new Set<string>();
-  const wallets = new Set<string>();
 
   let parsable = 0;
   let unparseable = 0;
@@ -252,7 +228,6 @@ export function buildPreview(
     parsable += 1;
     categories.add(draft.categoryName);
     for (const tag of draft.tags) tags.add(tag);
-    if (draft.walletName !== null) wallets.add(draft.walletName);
 
     const instant = draft.utcDate.getTime();
     if (earliest === null || instant < earliest) earliest = instant;
@@ -275,7 +250,6 @@ export function buildPreview(
     unparseableRows: unparseable,
     uniqueCategories: [...categories].sort(byName),
     uniqueTags: [...tags].sort(byName),
-    uniqueWallets: [...wallets].sort(byName),
     dateRange:
       earliest === null || latest === null
         ? null

@@ -10,9 +10,8 @@ import type { RecordEditor } from "../hooks/useRecordEditor";
 import { DateTimeRow } from "./DateTimeRow";
 import { RecordDetailRow } from "./RecordDetailRow";
 import { RecurrenceRows } from "./RecurrenceRows";
-import { TagsSection } from "./TagsSection";
+import { TagSuggestions, TagsRow } from "./TagsSection";
 import { TitleField } from "./TitleField";
-import { WalletTransferRow } from "./WalletTransferRow";
 import { createStyles } from "./RecordDetailList.styles";
 
 type RecordDetailListProps = {
@@ -30,7 +29,7 @@ export function RecordDetailList({
   onOpenCategoryPicker,
 }: RecordDetailListProps) {
   const styles = useThemedStyles(createStyles);
-  const { draft, patch, wallets } = editor;
+  const { draft, patch, readOnly } = editor;
 
   const toggleTag = (tag: string) =>
     patch({
@@ -40,12 +39,15 @@ export function RecordDetailList({
     });
 
   const showRecurrence = editor.canEditRecurrence || draft.period !== null;
+  // The reference drops the note field entirely from an empty read-only view.
+  const showNote = !readOnly || draft.note.trim().length > 0;
 
   return (
     <View style={styles.container}>
       <TitleField
         value={draft.title}
         category={draft.category}
+        editable={!readOnly}
         onChange={(title) => patch({ title })}
       />
 
@@ -54,35 +56,31 @@ export function RecordDetailList({
           icon={view.categoryIcon}
           label={editorCopy.categoryLabel}
           value={view.categoryLabel}
-          onPress={onOpenCategoryPicker}
+          empty={draft.category === null}
+          onPress={readOnly ? undefined : onOpenCategoryPicker}
         />
-        <Divider />
-        <WalletTransferRow
-          sourceLabel={view.walletLabel}
-          destinationLabel={view.destinationLabel}
-          showTransfer={wallets.canTransfer}
-          hasDestination={wallets.destination !== null}
-          onPressSource={() => sheets.open("wallet")}
-          onPressDestination={() => sheets.open("destination")}
-        />
-        <Divider />
+        {/* Every row in this group leads with the same 36pt tile, so the rules
+            between them start where the labels do. */}
+        <Divider inset />
         <DateTimeRow
           dateLabel={view.dateLabel}
           timeLabel={view.timeLabel}
           hasTime={view.hasTime}
+          editable={!readOnly}
           onPressDate={() => sheets.open("date")}
           onPressTime={() => sheets.open("time")}
           onClearTime={() => patch({ hasTime: false })}
         />
         {showRecurrence ? (
           <>
-            <Divider />
+            <Divider inset />
             <RecurrenceRows
               periodLabel={view.periodLabel}
               endDateLabel={view.endDateLabel}
               hasPeriod={draft.period !== null}
               hasEndDate={view.hasEndDate}
               editable={editor.canEditRecurrence}
+              showEndDate={!readOnly || view.hasEndDate}
               onPressPeriod={() => sheets.open("period")}
               onClearPeriod={() =>
                 patch({
@@ -97,23 +95,30 @@ export function RecordDetailList({
             />
           </>
         ) : null}
+        <Divider inset />
+        <TagsRow
+          tags={draft.tags}
+          editable={!readOnly}
+          onToggle={toggleTag}
+          onOpenPicker={() => sheets.open("tags")}
+        />
       </SettingGroup>
 
-      <TagsSection
-        tags={draft.tags}
-        suggested={editor.suggestedTags}
-        onToggle={toggleTag}
-        onOpenPicker={() => sheets.open("tags")}
-      />
+      {!readOnly && editor.suggestedTags.length > 0 ? (
+        <TagSuggestions suggested={editor.suggestedTags} onToggle={toggleTag} />
+      ) : null}
 
-      <TextField
-        label={editorCopy.noteLabel}
-        placeholder={editorCopy.notePlaceholder}
-        value={draft.note}
-        onChangeText={(note) => patch({ note })}
-        multiline
-        style={styles.note}
-      />
+      {showNote ? (
+        <TextField
+          label={editorCopy.noteLabel}
+          placeholder={editorCopy.notePlaceholder}
+          value={draft.note}
+          onChangeText={(note) => patch({ note })}
+          editable={!readOnly}
+          multiline
+          style={styles.note}
+        />
+      ) : null}
     </View>
   );
 }

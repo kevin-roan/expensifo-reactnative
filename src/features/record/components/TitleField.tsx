@@ -11,13 +11,15 @@ import { createStyles } from "./RecordFields.styles";
 type TitleFieldProps = {
   value: string;
   category: RecordCategory | null;
+  /** False in the read-only view of a projected future record. */
+  editable?: boolean;
   onChange: (value: string) => void;
 };
 
 /** The record's name, with autocomplete over titles already used here. */
-export function TitleField({ value, category, onChange }: TitleFieldProps) {
+export function TitleField({ value, category, editable = true, onChange }: TitleFieldProps) {
   const styles = useThemedStyles(createStyles);
-  const suggestions = useTitleSuggestions(category, value);
+  const suggestions = useTitleSuggestions(category, editable ? value : "");
 
   return (
     <View style={styles.field}>
@@ -27,9 +29,10 @@ export function TitleField({ value, category, onChange }: TitleFieldProps) {
         value={value}
         onChangeText={onChange}
         autoCapitalize="sentences"
+        editable={editable}
       />
       {suggestions.length > 0 ? (
-        <View style={styles.suggestions}>
+        <View style={styles.field}>
           {suggestions.map((suggestion) => (
             <Pressable
               key={suggestion}

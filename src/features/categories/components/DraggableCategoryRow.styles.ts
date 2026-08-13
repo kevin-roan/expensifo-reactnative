@@ -15,6 +15,7 @@ export const createStyles = (theme: Theme) =>
     lifted: {
       zIndex: 1,
       borderRadius: theme.radius.md,
+      borderCurve: theme.borderCurve,
       backgroundColor: theme.colors.backgroundElevated,
       ...(theme.elevation.medium as object),
     },

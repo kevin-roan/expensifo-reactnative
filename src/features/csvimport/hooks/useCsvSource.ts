@@ -16,7 +16,6 @@ export type CsvSourceState = {
   text: string;
   error: string | null;
   setText: (next: string) => void;
-  clear: () => void;
   submit: () => void;
 };
 
@@ -31,11 +30,6 @@ export function useCsvSource(): CsvSourceState {
 
   const setText = useCallback((next: string) => {
     setTextValue(next);
-    setError(null);
-  }, []);
-
-  const clear = useCallback(() => {
-    setTextValue("");
     setError(null);
   }, []);
 
@@ -70,5 +64,5 @@ export function useCsvSource(): CsvSourceState {
     router.push("/settings/csv-import/preview");
   }, [setSource, text]);
 
-  return { text, error, setText, clear, submit };
+  return { text, error, setText, submit };
 }

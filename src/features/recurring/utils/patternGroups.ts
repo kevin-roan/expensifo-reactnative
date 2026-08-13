@@ -1,9 +1,7 @@
 import type { CustomIntervalUnit, RecurrentPeriod } from "@/db/enums";
 import type { RecurringPattern } from "@/db/repositories/recurring";
-import type { CurrencyAmount, RateTable } from "@/lib/currency";
-import { convertTotal } from "@/lib/currency";
 import type { FormatSettings } from "@/lib/format";
-import { formatAmount, formatCurrency } from "@/lib/format";
+import { formatAmount } from "@/lib/format";
 import { periodLabel } from "@/lib/recurrence";
 
 import { anchorSubtitle, compareByAnchor, unitBucketFor } from "./anchor";
@@ -29,10 +27,7 @@ export type RecurringGroupModel = {
 
 export type PatternGroupInput = {
   patterns: readonly RecurringPattern[];
-  /** Wallet id → currency, as stored (no fallback applied). */
-  walletCurrencies: Record<number, string | null>;
   settings: FormatSettings;
-  rates: RateTable;
 };
 
 type GroupKey = {
@@ -54,23 +49,12 @@ function groupKeyOf(pattern: RecurringPattern): string {
   ].join("|");
 }
 
-/** The currency an amount is denominated in: the wallet's, exactly as stored. */
-function currencyOf(
-  pattern: RecurringPattern,
-  walletCurrencies: Record<number, string | null>,
-): string | null {
-  if (pattern.walletId === null) return null;
-  const currency = walletCurrencies[pattern.walletId];
-  return currency && currency.length > 0 ? currency : null;
-}
-
 function buildRow(
   pattern: RecurringPattern,
   key: GroupKey,
   input: PatternGroupInput,
 ): RecurringRowModel {
-  const { settings, walletCurrencies } = input;
-  const currency = currencyOf(pattern, walletCurrencies);
+  const { settings } = input;
   const title = pattern.title?.trim();
 
   return {
@@ -82,48 +66,19 @@ function buildRow(
       unitBucketFor(key.period, key.customIntervalUnit),
       settings,
     ),
-    amountLabel: formatCurrency(pattern.value, currency, settings),
+    amountLabel: formatAmount(pattern.value, settings),
     direction: pattern.categoryKind ?? "neutral",
   };
 }
 
-/**
- * The group total, following the reference's multi-currency rule to the letter:
- *
- * - no wallet currency anywhere → a plain, symbol-less sum;
- * - exactly one currency        → the raw sum labelled in it;
- * - several currencies          → converted into the main currency (a missing
- *   rate contributes its amount unconverted, which is what `convertTotal` does);
- * - several currencies but no main currency set → the plain sum again.
- *
- * The currency of a wallet that has none falls back to the main currency here,
- * unlike the per-row amount, which shows only what the wallet actually stores.
- */
+/** The group total: the plain sum of every pattern's amount. */
 function totalLabel(patterns: readonly RecurringPattern[], input: PatternGroupInput): string {
-  const { settings, walletCurrencies, rates } = input;
-  const main = settings.mainCurrency && settings.mainCurrency.length > 0
-    ? settings.mainCurrency
-    : null;
-
-  const pairs: CurrencyAmount[] = patterns.map((pattern) => ({
-    currency: currencyOf(pattern, walletCurrencies) ?? main,
-    amount: pattern.value,
-  }));
-
-  const sum = pairs.reduce((running, pair) => running + pair.amount, 0);
-  const currencies: string[] = [];
-  for (const pair of pairs) {
-    if (pair.currency && !currencies.includes(pair.currency)) currencies.push(pair.currency);
-  }
-
-  if (currencies.length === 0) return formatAmount(sum, settings);
-  if (currencies.length === 1) return formatCurrency(sum, currencies[0], settings);
-  if (main === null) return formatAmount(sum, settings);
-  return formatCurrency(convertTotal(pairs, main, rates), main, settings);
+  const sum = patterns.reduce((running, pattern) => running + pattern.value, 0);
+  return formatAmount(sum, input.settings);
 }
 
 /**
- * Groups the profile's patterns for the list. Patterns without a period are
+ * Groups the patterns for the list. Patterns without a period are
  * dropped — they can never fire — and groups keep the order in which they were
  * first met, which is the patterns' own chronological order.
  */

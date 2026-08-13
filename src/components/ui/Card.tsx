@@ -38,6 +38,7 @@ export function Card({
   const composed: ViewStyle[] = [
     {
       borderRadius: theme.radius[radiusKey],
+      borderCurve: theme.borderCurve,
       padding: padded ? theme.layout.cardPadding : 0,
     },
     variantStyle,

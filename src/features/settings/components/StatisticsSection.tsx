@@ -4,8 +4,9 @@ import { PreferenceOptionRow } from "./PreferenceRows";
 
 /**
  * Pie chart shape on the statistics tab. The reference's "use category colours"
- * toggle has no meaning here — this theme is monochrome, so slices are told
- * apart by shade order alone and the setting would control nothing.
+ * toggle has no meaning here — a category carries no colour of its own in this
+ * app, so slices are told apart by their place on the theme's series ramp and
+ * the setting would control nothing.
  */
 export function StatisticsSection() {
   return (

@@ -17,6 +17,7 @@ export const createStyles = (theme: Theme) =>
       gap: theme.spacing.md,
       paddingVertical: theme.spacing.md,
       borderRadius: theme.radius.md,
+      borderCurve: theme.borderCurve,
     },
     rowSelected: {
       backgroundColor: theme.colors.surfaceAlt,

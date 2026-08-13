@@ -50,7 +50,6 @@ function draftPairs(
       value: mapped(mapping.description, draft.description),
     },
     { label: CSV_FIELD_LABELS.tags, value: mapped(mapping.tags, draft.tags.join(", ")) },
-    { label: CSV_FIELD_LABELS.wallet, value: mapped(mapping.wallet, draft.walletName) },
   ];
 }
 

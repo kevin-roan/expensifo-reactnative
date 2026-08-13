@@ -9,9 +9,7 @@ import { SCHEMA_STATEMENTS, SCHEMA_VERSION } from "./schema";
  *
  * A new PREFERENCE never needs one: `preferences` is a key/value table and the
  * catalogue in `repositories/preferences.ts` resolves a missing row to the
- * declared default, so an existing database picks the new key up on read. That
- * is how `onboardingCompleted` arrives — absent means "not onboarded yet",
- * which is the right answer for a database that predates the flow.
+ * declared default, so an existing database picks the new key up on read.
  */
 const migrations: Record<number, (db: SQLiteDatabase) => Promise<void>> = {
   1: async (db) => {

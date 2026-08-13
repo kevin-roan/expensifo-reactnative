@@ -3,20 +3,15 @@ import type { Record } from "@/db/repositories/records";
 import { zonedFields } from "@/lib/intl";
 
 /**
- * Pure predicates over records: searching, filtering, wallet-aware views,
+ * Pure predicates over records: searching, filtering,
  * day grouping and totals. Nothing here touches the database and nothing
  * formats for display — the callers turn these results into view models.
  *
- * Two rules run through the whole file:
- * - A record's day is its day in ITS OWN timezone, never the viewer's.
- * - Transfers are excluded from every income / expense / balance total,
- *   because the same money is already counted on the source wallet.
+ * One rule runs through the whole file: a record's day is its day in ITS OWN
+ * timezone, never the viewer's.
  */
 
 const WORD_SEPARATORS = /[\s\-_.,;:!?()]+/;
-
-/** True when the record moves money between two wallets. */
-export const isTransfer = (record: Record): boolean => record.transferWalletId !== null;
 
 /** The wall-clock fields of a UTC instant, seen from `timeZone`. */
 export type LocalFields = {
@@ -159,37 +154,6 @@ export function filterRecords(
   });
 }
 
-/**
- * Keeps the records that belong to the selected wallets, treating a transfer
- * as visible from both ends of the move:
- * - the source wallet sees the row unchanged (negative, money leaving);
- * - a destination-only match sees a copy carrying the amount that ARRIVED,
- *   flagged so the UI resolves its currency from the destination wallet;
- * - when both wallets are selected the row appears once, as the source.
- */
-export function applyWalletFilter(
-  records: Record[],
-  selectedWalletIds: readonly number[],
-): Record[] {
-  if (selectedWalletIds.length === 0) return records;
-  const selected = new Set(selectedWalletIds);
-  const result: Record[] = [];
-  for (const record of records) {
-    if (record.walletId !== null && selected.has(record.walletId)) {
-      result.push(record);
-      continue;
-    }
-    if (record.transferWalletId !== null && selected.has(record.transferWalletId)) {
-      result.push({
-        ...record,
-        value: record.transferValue ?? Math.abs(record.value),
-        isDestinationTransferView: true,
-      });
-    }
-  }
-  return result;
-}
-
 /** One day's worth of records, newest first. */
 export type RecordsPerDay = {
   /** `YYYYMMDD` in the records' own zone — stable across viewers. */
@@ -197,7 +161,7 @@ export type RecordsPerDay = {
   /** Local midnight of that calendar day, for date formatting. */
   date: Date;
   records: Record[];
-  /** Signed day total, transfers excluded. */
+  /** Signed day total. */
   total: number;
 };
 
@@ -227,10 +191,7 @@ export function groupRecordsByDay(records: Record[]): RecordsPerDay[] {
         key: String(key),
         date: new Date(group.fields.year, group.fields.month - 1, group.fields.day),
         records: sorted,
-        total: sorted.reduce(
-          (sum, record) => (isTransfer(record) ? sum : sum + record.value),
-          0,
-        ),
+        total: sorted.reduce((sum, record) => sum + record.value, 0),
       };
     });
 }
@@ -242,17 +203,15 @@ export type RecordsSummary = {
 };
 
 /**
- * Income, expenses and balance for a set of records, transfers excluded.
- * Income and expenses are magnitudes; the balance is the signed sum, so
- * `income - expenses === balance`. A record without a category is placed by
- * the sign of its value.
+ * Income, expenses and balance for a set of records. Income and expenses are
+ * magnitudes; the balance is the signed sum, so `income - expenses === balance`.
+ * A record without a category is placed by the sign of its value.
  */
 export function summariseRecords(records: Record[]): RecordsSummary {
   let income = 0;
   let expenses = 0;
   let balance = 0;
   for (const record of records) {
-    if (isTransfer(record)) continue;
     const kind = record.category?.kind ?? (record.value >= 0 ? "income" : "expense");
     if (kind === "income") income += Math.abs(record.value);
     else expenses += Math.abs(record.value);

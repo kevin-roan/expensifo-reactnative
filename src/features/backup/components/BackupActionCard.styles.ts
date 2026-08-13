@@ -27,6 +27,7 @@ export const createStyles = (theme: Theme) =>
       width: theme.layout.tile.lg,
       height: theme.layout.tile.lg,
       borderRadius: theme.radius.md,
+      borderCurve: theme.borderCurve,
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.colors.surfaceAlt,

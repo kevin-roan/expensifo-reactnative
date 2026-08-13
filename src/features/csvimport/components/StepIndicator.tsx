@@ -13,7 +13,11 @@ type StepIndicatorProps = {
   step: number;
 };
 
-/** Four monochrome segments; the active one is filled. */
+/**
+ * Four segments: the steps already walked carry the accent's wash, the active
+ * one is filled with the accent itself, and the rest are empty track — so the
+ * bar states how far in you are, not merely where you are.
+ */
 export function StepIndicator({ step }: StepIndicatorProps) {
   const styles = useThemedStyles(createStyles);
   const total = CSV_STEP_LABELS.length;
@@ -25,7 +29,11 @@ export function StepIndicator({ step }: StepIndicatorProps) {
         {CSV_STEP_LABELS.map((stepLabel, index) => (
           <View
             key={stepLabel}
-            style={[styles.segment, index === step - 1 && styles.segmentActive]}
+            style={[
+              styles.segment,
+              index < step - 1 && styles.segmentDone,
+              index === step - 1 && styles.segmentActive,
+            ]}
           />
         ))}
       </View>
