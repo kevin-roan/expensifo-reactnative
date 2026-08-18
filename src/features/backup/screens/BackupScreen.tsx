@@ -13,6 +13,7 @@ import {
 } from "@/components/ui";
 import { useThemedStyles } from "@/theme";
 import { BackupActionCard } from "../components/BackupActionCard";
+import { BackupFilesGroup } from "../components/BackupFilesGroup";
 import { BackupList } from "../components/BackupList";
 import { BackupSheets } from "../components/BackupSheets";
 import { backupCopy } from "../copy";
@@ -22,8 +23,9 @@ import { useBackupSettings } from "../hooks/useBackupSettings";
 import { createStyles } from "./BackupScreen.styles";
 
 /**
- * Backup page. A backup is a row in the app's own database, so the screen
- * creates, lists, restores and deletes rows — there is nothing to export.
+ * Backup page. A backup is a row in the app's own database — the screen
+ * creates, lists, restores and deletes those — and the Files group is the same
+ * payload as a document: exported to be shared or saved, or read back from one.
  */
 export function BackupScreen() {
   const styles = useThemedStyles(createStyles);
@@ -43,6 +45,8 @@ export function BackupScreen() {
           busy={actions.busy}
           onCreate={actions.create}
         />
+
+        <BackupFilesGroup files={actions.files} busy={actions.busy} />
 
         <SettingGroup title={backupCopy.automaticGroupTitle}>
           <SettingToggleRow

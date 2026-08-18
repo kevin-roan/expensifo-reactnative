@@ -7,6 +7,9 @@ import { createStyles } from "./RecordsPlaceholder.styles";
 
 type RecordsPlaceholderProps = {
   loading: boolean;
+  /** Set when the period could not be read at all. */
+  error?: Error | null;
+  onRetry?: () => void;
 };
 
 /**
@@ -14,9 +17,30 @@ type RecordsPlaceholderProps = {
  * start at the same `sectionGap` under the header that the first day group
  * would, so nothing jumps as the records arrive.
  */
-export function RecordsPlaceholder({ loading }: RecordsPlaceholderProps) {
+export function RecordsPlaceholder({
+  loading,
+  error = null,
+  onRetry,
+}: RecordsPlaceholderProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
+
+  // An unreadable database and an empty period look identical once the list is
+  // blank, and only one of them is the user's fault.
+  if (error !== null) {
+    return (
+      <View style={styles.wrapper}>
+        <EmptyState
+          icon="other"
+          title="Records could not be loaded"
+          description={error.message || "The database could not be read."}
+          actionLabel={onRetry ? "Try again" : undefined}
+          onActionPress={onRetry}
+          style={styles.empty}
+        />
+      </View>
+    );
+  }
 
   if (loading) {
     return (

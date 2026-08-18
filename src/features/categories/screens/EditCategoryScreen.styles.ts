@@ -28,12 +28,4 @@ export const createStyles = (theme: Theme) =>
     iconSection: {
       gap: theme.spacing.sm,
     },
-    footer: {
-      paddingHorizontal: theme.layout.screenPadding,
-      paddingVertical: theme.spacing.md,
-      gap: theme.spacing.sm,
-      backgroundColor: theme.colors.background,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.border,
-    },
   });

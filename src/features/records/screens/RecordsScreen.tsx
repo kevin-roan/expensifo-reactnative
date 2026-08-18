@@ -5,6 +5,7 @@ import { router } from "expo-router";
 
 import { Screen } from "@/components/ui";
 import { getAllCategories } from "@/db/repositories/categories";
+import { useFabTail } from "@/hooks/useFabTail";
 import { useTabFab } from "@/store/tabFab";
 import { useThemedStyles } from "@/theme";
 
@@ -14,6 +15,7 @@ import { RecordsList } from "../components/RecordsList";
 import { RecordsSheets } from "../components/RecordsSheets";
 import { SearchAppBar } from "../components/SearchAppBar";
 import { SelectionAppBar } from "../components/SelectionAppBar";
+import { useCsvExport } from "../hooks/useCsvExport";
 import { useRecordsScreen } from "../hooks/useRecordsScreen";
 import { useRecordsSheets } from "../hooks/useRecordsSheets";
 import type { RecordRowView } from "../types";
@@ -30,10 +32,12 @@ const SWIPE_VELOCITY = 500;
  */
 export function RecordsScreen() {
   const styles = useThemedStyles(createStyles);
+  const fabTail = useFabTail();
   const model = useRecordsScreen();
   const sheets = useRecordsSheets();
 
   const { period, filters, selection } = model;
+  const csv = useCsvExport(model.visibleRecords);
 
   const handlePress = useCallback(
     (record: RecordRowView) => {
@@ -67,17 +71,31 @@ export function RecordsScreen() {
     // The reference refuses to open the add-record flow while no category
     // exists — it shows the "No Category is set yet." dialog instead.
     useCallback(() => {
-      void getAllCategories().then((categories) => {
-        if (categories.length > 0) {
-          router.push("/record/select-category");
-          return;
-        }
-        Alert.alert(
-          "No Category is set yet.",
-          "You need to set a category first. Go to Category tab and add a new category.",
-          [{ text: "OK" }],
-        );
-      });
+      getAllCategories().then(
+        (categories) => {
+          if (categories.length > 0) {
+            router.push("/record/select-category");
+            return;
+          }
+          Alert.alert(
+            "No Category is set yet.",
+            "You need to set a category first. Go to Category tab and add a new category.",
+            [{ text: "OK" }],
+          );
+        },
+        // The add button is the only way into the editor. A read that threw
+        // used to reject an unawaited promise, so the button simply did
+        // nothing — the same as not being wired up at all.
+        (cause: unknown) => {
+          Alert.alert(
+            "The add button could not open",
+            cause instanceof Error && cause.message.length > 0
+              ? `The database could not be read.\n\n${cause.message}`
+              : "The database could not be read.",
+            [{ text: "OK" }],
+          );
+        },
+      );
     }, []),
   );
 
@@ -152,6 +170,7 @@ export function RecordsScreen() {
           onPeriodPress={() => sheets.show("period")}
           onStatisticsPress={() => router.push("/statistics")}
           onFilterPress={() => sheets.show("filter")}
+          onMenuPress={() => sheets.show("overflowMenu")}
           hasActiveFilters={filters.hasActiveFilters}
         />
       ) : (
@@ -164,6 +183,7 @@ export function RecordsScreen() {
           onPeriodPress={() => sheets.show("period")}
           onStatisticsPress={() => router.push("/statistics")}
           onSearchPress={filters.startSearch}
+          onMenuPress={() => sheets.show("overflowMenu")}
         />
       )}
 
@@ -172,17 +192,24 @@ export function RecordsScreen() {
           <RecordsList
             dayGroups={model.dayGroups}
             loading={model.loading}
+            error={model.error}
+            onRetry={model.retry}
             selectMode={selection.active}
             isSelected={selection.isSelected}
             onRecordPress={handlePress}
             onRecordLongPress={handleLongPress}
             header={header}
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={{ paddingBottom: fabTail }}
           />
         </View>
       </GestureDetector>
 
-      <RecordsSheets model={model} sheets={sheets} />
+      <RecordsSheets
+        model={model}
+        sheets={sheets}
+        onExportCsv={csv.exportCsv}
+        exportBusy={csv.busy}
+      />
     </Screen>
   );
 }

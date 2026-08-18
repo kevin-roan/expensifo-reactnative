@@ -8,9 +8,9 @@ export function LocalizationSection() {
     <SettingGroup title="Localization">
       <PreferenceOptionRow preference="language" title="Language" />
       <Divider />
-      <PreferenceOptionRow preference="dateFormat" title="Date format" />
-      <Divider />
       <PreferenceOptionRow preference="firstDayOfWeek" title="First day of week" />
+      <Divider />
+      <PreferenceOptionRow preference="dateFormat" title="Date format" />
     </SettingGroup>
   );
 }

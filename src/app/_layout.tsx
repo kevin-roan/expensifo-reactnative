@@ -9,7 +9,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { getDatabase } from "@/db/client";
 import { runAutomaticBackupIfDue } from "@/db/repositories/backup";
 import { usePreferencesStore } from "@/store/preferences";
-import { ThemeProvider, useTheme } from "@/theme";
+import { FONT_ASSETS, ThemeProvider, useTheme } from "@/theme";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -41,17 +41,11 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
-  // Inter for the interface, JetBrains Mono for money. Both are vendored under
-  // `assets/fonts` — see src/theme/typography.ts.
-  const [fontsLoaded] = useFonts({
-    "Inter-Regular": require("../../assets/fonts/Inter-Regular.ttf"),
-    "Inter-Medium": require("../../assets/fonts/Inter-Medium.ttf"),
-    "Inter-SemiBold": require("../../assets/fonts/Inter-SemiBold.ttf"),
-    "Inter-Bold": require("../../assets/fonts/Inter-Bold.ttf"),
-    "JetBrainsMono-Light": require("../../assets/fonts/JetBrainsMono-Light.ttf"),
-    "JetBrainsMono-Regular": require("../../assets/fonts/JetBrainsMono-Regular.ttf"),
-    "JetBrainsMono-Medium": require("../../assets/fonts/JetBrainsMono-Medium.ttf"),
-  });
+  // Every vendored face, in one map — the font catalogue in `src/theme/fonts.ts`
+  // owns which families exist, so adding one never touches this file. A face
+  // that fails to load is reported rather than thrown: the app still renders,
+  // in the system face, instead of holding the splash forever.
+  const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
 
   const [dataReady, setDataReady] = useState(false);
 
@@ -82,7 +76,7 @@ export default function RootLayout() {
     };
   }, [bootstrap]);
 
-  const ready = fontsLoaded && dataReady;
+  const ready = (fontsLoaded || fontError !== null) && dataReady;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();

@@ -1,5 +1,7 @@
 import { Divider, SettingGroup } from "@/components/ui";
+import { AMOUNT_FONTS, UI_FONTS } from "@/theme";
 
+import { FontRow } from "./FontRow";
 import { PreferenceOptionRow, PreferenceToggleRow } from "./PreferenceRows";
 import { ThemeColorRow } from "./ThemeColorRow";
 
@@ -11,7 +13,19 @@ export function AppearanceSection() {
       <Divider />
       <PreferenceOptionRow preference="themeMode" title="Theme style" />
       <Divider />
-      <PreferenceOptionRow preference="appFont" title="Font" />
+      <FontRow
+        preference="appFont"
+        title="Interface font"
+        fonts={UI_FONTS}
+        specimen="Aa"
+      />
+      <Divider />
+      <FontRow
+        preference="amountFont"
+        title="Amount font"
+        fonts={AMOUNT_FONTS}
+        specimen="1,234.50"
+      />
       <Divider />
       <PreferenceOptionRow preference="animationLevel" title="Animations" />
       <Divider />

@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { Pressable, View } from "react-native";
 
 import { AppText } from "@/components/ui";
-import { useTheme, useThemedStyles } from "@/theme";
+import { useThemedStyles } from "@/theme";
 
 import type { GroupBy } from "../types";
 import { createStyles } from "./GroupByTokens.styles";
@@ -29,7 +29,6 @@ export function GroupByTokens({
   hideCategories = false,
   hideTags = false,
 }: GroupByTokensProps) {
-  const theme = useTheme();
   const styles = useThemedStyles(createStyles);
 
   const tokens: { key: GroupBy; label: string; enabled: boolean }[] = [];
@@ -64,9 +63,8 @@ export function GroupByTokens({
               accessibilityRole="button"
               accessibilityState={{ selected, disabled: !token.enabled }}
               disabled={!token.enabled}
-              hitSlop={theme.layout.hitSlop}
               onPress={() => onChange(token.key)}
-              style={({ pressed }) => [pressed && styles.pressed]}
+              style={({ pressed }) => [styles.token, pressed && styles.pressed]}
             >
               <AppText
                 variant={selected ? "bodyStrong" : "body"}

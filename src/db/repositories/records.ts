@@ -335,17 +335,36 @@ async function attachTagsToMatch(input: RecordInput): Promise<void> {
   if (id !== null) await insertTags(id, tags);
 }
 
+/** How a batch insert behaves beyond the rows themselves. */
+export type BatchOptions = {
+  /**
+   * Suppresses the invalidation, for a caller that is ALREADY inside the read
+   * its own write would invalidate — pattern materialisation, which runs from
+   * the records query. Announcing there re-entered that query while it was
+   * still running, so every load with a due occurrence ran the whole thing
+   * twice. Such a caller announces once, itself, when it is done.
+   */
+  silent?: boolean;
+};
+
 /**
  * Import path: inserts every record that is not already there, matching on
  * date, amount, title, category and description, then walks
  * the list a second time to attach tags to the rows that ended up stored.
+ *
+ * Returns how many rows were actually written, so a caller can tell "nothing
+ * to do" from "the whole batch was new" instead of assuming.
  */
-export async function addRecordsInBatch(inputs: readonly RecordInput[]): Promise<void> {
-  if (inputs.length === 0) return;
+export async function addRecordsInBatch(
+  inputs: readonly RecordInput[],
+  options: BatchOptions = {},
+): Promise<number> {
+  if (inputs.length === 0) return 0;
 
+  let inserted = 0;
   for (const input of inputs) {
     await ensureCategoryExists(input.category.name, input.category.kind);
-    await execute(
+    const result = await execute(
       `INSERT OR IGNORE INTO records (${WRITE_COLUMNS})
        SELECT ${placeholders(8)}
        WHERE NOT EXISTS (SELECT 1 FROM records WHERE ${DUPLICATE_MATCH})`,
@@ -354,10 +373,12 @@ export async function addRecordsInBatch(inputs: readonly RecordInput[]): Promise
         ...duplicateMatchValues(input),
       ],
     );
+    inserted += result.changes;
   }
   for (const input of inputs) await attachTagsToMatch(input);
 
-  invalidateWithCascade("records");
+  if (!options.silent) invalidateWithCascade("records");
+  return inserted;
 }
 
 /** Same import path with the duplicate check off — every row is stored. */

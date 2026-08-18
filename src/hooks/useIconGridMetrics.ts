@@ -30,7 +30,22 @@ export function useIconGridMetrics(
 
   const gap = theme.layout.itemGap;
   const tileSize = theme.layout.tile[tile];
-  const available = width - theme.layout.screenPadding * 2 - gap * (columns - 1);
+  const minCell = theme.layout.tile.md;
+
+  const rowWidth = (count: number) =>
+    width - theme.layout.screenPadding * 2 - gap * (count - 1);
+
+  // A cell is a touch target, and the 44pt minimum is not negotiable against a
+  // column count: six 36pt tiles fit a 390pt window but not a 360pt one, where
+  // the cell would come out 43 wide. Rather than shrink the target, the grid
+  // gives up a column — the tiles keep their size and the lattice still lines
+  // up, because every cell is still measured from the same arithmetic.
+  let resolved = columns;
+  while (resolved > 1 && Math.floor(rowWidth(resolved) / resolved) < minCell) {
+    resolved -= 1;
+  }
+
+  const available = rowWidth(resolved);
 
   // A grid label is set in `caption` and sits `sm` under its tile; the height
   // for every line it is allowed is reserved whether it uses them or not, so a
@@ -41,10 +56,10 @@ export function useIconGridMetrics(
       : 0;
 
   return {
-    columns,
+    columns: resolved,
     gap,
-    cellWidth: Math.max(Math.floor(available / columns), tileSize),
+    cellWidth: Math.max(Math.floor(available / resolved), tileSize),
     // Never below the 44pt touch target, whatever the tile inside measures.
-    cellHeight: Math.max(tileSize, theme.layout.tile.md) + labelHeight,
+    cellHeight: Math.max(tileSize, minCell) + labelHeight,
   };
 }

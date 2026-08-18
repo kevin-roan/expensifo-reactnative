@@ -33,6 +33,9 @@ async function load(interval: DateInterval, showFuture: boolean): Promise<Record
 export type RecordsDataState = {
   data: RecordsData;
   loading: boolean;
+  /** Set when the period could not be read; the list says so and offers a retry. */
+  error: Error | null;
+  retry: () => void;
 };
 
 /** Reactive read of the interval's records; refreshes after any write. */
@@ -42,11 +45,16 @@ export function useRecordsData(
   /** False keeps the query idle — the overview widget only reads when pinned. */
   enabled = true,
 ): RecordsDataState {
-  const { data, loading } = useDbQuery(
+  const { data, loading, error, refetch } = useDbQuery(
     () => (enabled ? load(interval, showFuture) : Promise.resolve(EMPTY)),
     ["records", "recurring"],
     [interval.from.getTime(), interval.to.getTime(), showFuture, enabled],
   );
 
-  return { data: data ?? EMPTY, loading: loading && data === undefined };
+  return {
+    data: data ?? EMPTY,
+    loading: loading && data === undefined,
+    error: data === undefined ? error : null,
+    retry: refetch,
+  };
 }

@@ -23,9 +23,10 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       paddingVertical: theme.spacing.xxs,
     },
+    /** The same 44pt shape `DateSheet` draws — and the 44pt minimum target. */
     dayShape: {
-      width: theme.layout.iconTile - theme.spacing.sm,
-      height: theme.layout.iconTile - theme.spacing.sm,
+      width: theme.layout.iconTile,
+      height: theme.layout.iconTile,
       borderRadius: theme.radius.pill,
       alignItems: "center",
       justifyContent: "center",

@@ -1,5 +1,10 @@
 import { View } from "react-native";
-import { CalendarBlank, ChartPieSlice, MagnifyingGlass } from "phosphor-react-native";
+import {
+  CalendarBlank,
+  ChartPieSlice,
+  DotsThreeVertical,
+  MagnifyingGlass,
+} from "phosphor-react-native";
 
 import { IconButton } from "@/components/ui";
 import { useTheme, useThemedStyles } from "@/theme";
@@ -16,6 +21,8 @@ type RecordsAppBarProps = {
   onPeriodPress: () => void;
   onStatisticsPress: () => void;
   onSearchPress: () => void;
+  /** The overflow menu — one item, Export CSV, as in the reference. */
+  onMenuPress: () => void;
 };
 
 /**
@@ -31,6 +38,7 @@ export function RecordsAppBar({
   onPeriodPress,
   onStatisticsPress,
   onSearchPress,
+  onMenuPress,
 }: RecordsAppBarProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
@@ -55,6 +63,13 @@ export function RecordsAppBar({
           </IconButton>
           <IconButton variant="plain" onPress={onSearchPress}>
             <MagnifyingGlass
+              size={theme.iconSize.md}
+              color={theme.colors.icon}
+              weight="bold"
+            />
+          </IconButton>
+          <IconButton variant="plain" onPress={onMenuPress}>
+            <DotsThreeVertical
               size={theme.iconSize.md}
               color={theme.colors.icon}
               weight="bold"

@@ -71,6 +71,13 @@ export const editorCopy = {
   emptyCategories: "No categories yet",
   emptyCategoriesHint: "Add one from the Categories tab first.",
   loading: "Loading…",
+
+  saveFailedTitle: "The record was not saved",
+  deleteFailedTitle: "The record was not deleted",
+  writeFailed: "The database refused the change.",
+  loadFailedTitle: "This record could not be opened",
+  loadFailedHint: "The database could not be read.",
+  retry: "Try again",
 } as const;
 
 /** What the keypad's glyph keys are called out loud. */

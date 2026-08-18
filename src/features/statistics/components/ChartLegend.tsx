@@ -50,7 +50,7 @@ export function ChartLegend({ items, layout = "stack" }: ChartLegendProps) {
           variant="caption"
           color={inkColor}
           numberOfLines={1}
-          style={stacked ? styles.label : null}
+          style={stacked ? styles.label : styles.labelInline}
         >
           {item.label}
         </AppText>
@@ -72,7 +72,7 @@ export function ChartLegend({ items, layout = "stack" }: ChartLegendProps) {
             accessibilityRole="button"
             accessibilityState={{ selected: item.selected === true }}
             onPress={item.onPress}
-            style={({ pressed }) => [styles.item, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.item, styles.control, pressed && styles.pressed]}
           >
             {renderBody(item)}
           </Pressable>

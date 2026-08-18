@@ -1,59 +1,26 @@
 import type { TextStyle } from "react-native";
 
+import {
+  monoFontSet,
+  uiFontSet,
+  UI_FONT_DEFAULT,
+  AMOUNT_FONT_DEFAULT,
+  type MonoFontSet,
+  type UiFontSet,
+} from "./fonts";
+
 /**
- * Inter for the interface, JetBrains Mono for money.
+ * The type scale, in whichever families are in force.
  *
- * Both are vendored as OFL-licensed `.ttf` files under `assets/fonts` and loaded
- * in the root layout — no font package, no network fetch. Inter carries a much
- * tighter, more neutral texture than a geometric sans at UI sizes; the mono face
- * exists so digits sit in a true column when amounts stack in a list.
+ * Which family renders is a preference — see `fonts.ts` for the catalogue —
+ * but the sizes, weights and tracking below never change with it: the scale is
+ * the design, the family is a skin over it. Interface variants take the UI set,
+ * money variants the monospaced one, and the two are never mixed.
  */
-export const fontFamily = {
-  regular: "Inter-Regular",
-  medium: "Inter-Medium",
-  semibold: "Inter-SemiBold",
-  bold: "Inter-Bold",
-} as const;
-
-/** Tabular money face. Light only appears at hero scale, where it reads elegant. */
-export const monoFamily = {
-  light: "JetBrainsMono-Light",
-  regular: "JetBrainsMono-Regular",
-  medium: "JetBrainsMono-Medium",
-} as const;
 
 /**
- * The interface font is a preference. Only the two vendored families exist, so
- * the choice is Inter or JetBrains Mono; money variants stay mono either way.
- */
-export type InterfaceFont = "inter" | "mono";
-
-/** Persisted `appFont` indices, in the order the preference catalogue lists. */
-export const INTERFACE_FONTS: readonly InterfaceFont[] = ["inter", "mono"];
-
-export type InterfaceFontSet = {
-  regular: string;
-  medium: string;
-  semibold: string;
-  bold: string;
-};
-
-/** Mono ships no semibold/bold weight; medium is its heaviest and stands in. */
-const monoInterfaceSet: InterfaceFontSet = {
-  regular: monoFamily.regular,
-  medium: monoFamily.medium,
-  semibold: monoFamily.medium,
-  bold: monoFamily.medium,
-};
-
-/** The interface family set for a stored font choice. */
-export function interfaceFontSet(font: InterfaceFont): InterfaceFontSet {
-  return font === "mono" ? monoInterfaceSet : fontFamily;
-}
-
-/**
- * Digits must not reflow as an amount animates or a list scrolls. Inter and
- * JetBrains Mono both ship tabular figures; this opts into them explicitly.
+ * Digits must not reflow as an amount animates or a list scrolls. Every money face
+ * in the catalogue is monospaced with tabular figures; this opts into them explicitly.
  */
 const tabular: TextStyle = { fontVariant: ["tabular-nums"] };
 
@@ -78,14 +45,14 @@ export type TypographyVariant =
   | "button";
 
 /**
- * Optical tracking: Inter is drawn loose for small sizes and needs negative
+ * Optical tracking: a screen sans is drawn loose for small sizes and needs negative
  * tracking as it grows. The curve below is roughly −0.011em at display scale
  * easing to 0 at body, then positive again for the 11pt overline.
  */
 export function buildTypography(
-  font: InterfaceFont,
+  ui: UiFontSet,
+  mono: MonoFontSet,
 ): Record<TypographyVariant, TextStyle> {
-  const ui = interfaceFontSet(font);
   return {
     display: {
       fontFamily: ui.bold,
@@ -94,7 +61,7 @@ export function buildTypography(
       letterSpacing: -0.9,
     },
     amountHero: {
-      fontFamily: monoFamily.light,
+      fontFamily: mono.light,
       fontSize: 42,
       lineHeight: 50,
       letterSpacing: -1.6,
@@ -106,7 +73,7 @@ export function buildTypography(
      * a footnote pinned to a 42pt number.
      */
     amountHeroSymbol: {
-      fontFamily: monoFamily.light,
+      fontFamily: mono.light,
       fontSize: 32,
       lineHeight: 38,
       letterSpacing: -1.2,
@@ -185,21 +152,21 @@ export function buildTypography(
      * be outranked by the screen's own hero figure.
      */
     amountLarge: {
-      fontFamily: monoFamily.regular,
+      fontFamily: mono.regular,
       fontSize: 26,
       lineHeight: 34,
       letterSpacing: -1,
       ...tabular,
     },
     amount: {
-      fontFamily: monoFamily.medium,
+      fontFamily: mono.medium,
       fontSize: 15,
       lineHeight: 22,
       letterSpacing: -0.4,
       ...tabular,
     },
     amountSmall: {
-      fontFamily: monoFamily.regular,
+      fontFamily: mono.regular,
       fontSize: 12,
       lineHeight: 18,
       letterSpacing: -0.3,
@@ -214,6 +181,11 @@ export function buildTypography(
   };
 }
 
-/** The default (Inter) set — static consumers that cannot follow the preference. */
-export const typography: Record<TypographyVariant, TextStyle> =
-  buildTypography("inter");
+/**
+ * The default set — Inter over JetBrains Mono. Only for the handful of callers
+ * that cannot reach the provider; anything rendered goes through the theme.
+ */
+export const typography: Record<TypographyVariant, TextStyle> = buildTypography(
+  uiFontSet(UI_FONT_DEFAULT),
+  monoFontSet(AMOUNT_FONT_DEFAULT),
+);

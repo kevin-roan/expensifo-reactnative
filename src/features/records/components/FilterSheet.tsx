@@ -96,6 +96,7 @@ export function FilterSheet({
           />
         </View>
       }
+      scrollable={false}
     >
       <ScrollView
         showsVerticalScrollIndicator={false}

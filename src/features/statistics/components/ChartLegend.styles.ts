@@ -21,11 +21,27 @@ export const createStyles = (theme: Theme) =>
       alignItems: "center",
       gap: theme.spacing.sm,
     },
+    /**
+     * A legend row that selects a slice is a control, so it is padded up to the
+     * 44pt minimum. A caption line box is 16 tall — hitSlop alone cannot reach
+     * it, and the rows sit only `sm` apart, so their slop would overlap.
+     */
+    control: {
+      minHeight: theme.layout.tile.md,
+    },
     pressed: {
       opacity: theme.opacity.pressed,
     },
     label: {
       flex: 1,
+    },
+    /**
+     * Inline keys are centred, so the label may not claim the row — but it must
+     * still be allowed to give way, or `numberOfLines` has no width to truncate
+     * against and a long key runs past the card.
+     */
+    labelInline: {
+      flexShrink: 1,
     },
     swatch: {
       width: theme.spacing.md,

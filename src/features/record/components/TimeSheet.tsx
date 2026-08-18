@@ -43,6 +43,9 @@ export function TimeSheet({ visible, value, onSelect, onClose }: TimeSheetProps)
       visible={visible}
       onClose={onClose}
       title={editorCopy.timeSheetTitle}
+      // The two wheels are scrollers of a fixed height; the sheet must not put
+      // a third scroll view around them.
+      scrollable={false}
       footer={
         <Button
           label={editorCopy.done}

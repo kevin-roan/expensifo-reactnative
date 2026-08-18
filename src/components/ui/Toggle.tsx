@@ -14,6 +14,9 @@ export function Toggle({ value, onValueChange, disabled = false }: ToggleProps) 
 
   return (
     <Switch
+      // The platform switch is 31pt tall and `SettingToggleRow` is not itself
+      // pressable, so the slop is what carries it to the 44pt minimum.
+      hitSlop={theme.layout.hitSlop}
       value={value}
       onValueChange={onValueChange}
       disabled={disabled}

@@ -44,6 +44,22 @@ npm run android:bundle         # AAB,  android/app/build/outputs/bundle/release/
 Both are thin wrappers over `./gradlew` in `android/`. Use the APK to sideload
 and test; use the AAB for a Play Store upload.
 
+### Over-the-air updates are off, deliberately
+
+`app.json` sets `updates.enabled = false`. It used to carry an `updates.url`
+pointing at `u.expo.dev`, which put `expo.modules.updates.ENABLED=true` and
+`EXPO_UPDATES_CHECK_ON_LAUNCH=ALWAYS` into the generated manifest.
+
+That is actively wrong for this workflow. Builds here are local Gradle builds,
+so no EAS channel is ever baked into the binary — the release APK would phone
+home on every launch and could run a *published* bundle instead of the one that
+was just compiled into it. A release that behaves like an older, broken build
+while `expo start` is fine is the signature of this. It also put a network call
+in the launch path of an app that is otherwise entirely local.
+
+Turning it back on means committing to publishing a matching bundle for every
+build, which nothing in this workflow does.
+
 ### After changing app.json
 
 `app.json` is the source of truth for the native project, so anything touching

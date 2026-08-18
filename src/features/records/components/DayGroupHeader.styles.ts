@@ -17,9 +17,14 @@ export const createStyles = (theme: Theme) =>
       paddingTop: theme.layout.sectionGap,
       paddingBottom: theme.spacing.sm,
     },
-    /** Same width as a record's icon tile, so both text columns share an edge. */
+    /**
+     * Exactly the record row's leading `IconTile size="sm"`, so the weekday
+     * column here and every record title below it start on the same x. It was
+     * `tile.md`, which is not the tile the rows actually use — the header sat
+     * 8pt out of line with its own group.
+     */
     day: {
-      width: theme.layout.tile.md,
+      width: theme.layout.tile.sm,
     },
     labels: {
       flex: 1,

@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Alert } from "react-native";
 import { router } from "expo-router";
 
@@ -23,6 +23,8 @@ type CommandArgs = {
 export type RecordCommands = {
   save: () => void;
   remove: () => void;
+  /** True while a write is in flight, so the footer can refuse a second tap. */
+  busy: boolean;
 };
 
 /**
@@ -31,29 +33,49 @@ export type RecordCommands = {
  * A draft carrying a period becomes a recurring PATTERN rather than a row —
  * except when the record being edited already belongs to one, in which case the
  * row is what is being edited and the pattern is left alone.
+ *
+ * Every failure is reported. A write that threw used to reject an unawaited
+ * promise and stop there: the screen did not navigate, nothing appeared in the
+ * list, and the user was left tapping a Save button that looked alive and did
+ * nothing. A database that failed to open — which makes EVERY write throw —
+ * was indistinguishable from a button that was not wired up at all.
  */
 export function useRecordCommands(args: CommandArgs): RecordCommands {
   const { mode, recordId, patternId, draft, amount, recurrenceId } = args;
+  const [busy, setBusy] = useState(false);
+  // A ref as well as state: two taps in the same frame both read `busy` as
+  // false and would both write.
+  const inFlight = useRef(false);
 
   const save = useCallback(() => {
+    if (inFlight.current) return;
     if (draft === null || draft.category === null) return;
     if (amount <= 0) return;
 
     const writesPattern = draft.period !== null && recurrenceId === null;
 
+    inFlight.current = true;
+    setBusy(true);
     void (async () => {
-      if (writesPattern) {
-        const input = toPatternInput(draft, amount);
-        if (input === null) return;
-        if (mode === "pattern" && patternId !== null) await updatePattern(patternId, input);
-        else await addPattern(input);
-      } else {
-        const input = toRecordInput(draft, amount, recurrenceId);
-        if (input === null) return;
-        if (mode === "edit" && recordId !== null) await updateRecord(recordId, input);
-        else await addRecord(input);
+      try {
+        if (writesPattern) {
+          const input = toPatternInput(draft, amount);
+          if (input === null) return;
+          if (mode === "pattern" && patternId !== null) await updatePattern(patternId, input);
+          else await addPattern(input);
+        } else {
+          const input = toRecordInput(draft, amount, recurrenceId);
+          if (input === null) return;
+          if (mode === "edit" && recordId !== null) await updateRecord(recordId, input);
+          else await addRecord(input);
+        }
+        router.back();
+      } catch (cause) {
+        Alert.alert(editorCopy.saveFailedTitle, describe(cause));
+      } finally {
+        inFlight.current = false;
+        setBusy(false);
       }
-      router.back();
     })();
   }, [draft, amount, mode, recordId, patternId, recurrenceId]);
 
@@ -67,15 +89,31 @@ export function useRecordCommands(args: CommandArgs): RecordCommands {
         text: editorCopy.yes,
         style: "destructive",
         onPress: () => {
+          if (inFlight.current) return;
+          inFlight.current = true;
+          setBusy(true);
           void (async () => {
-            if (mode === "pattern" && patternId !== null) await deletePattern(patternId);
-            else if (recordId !== null) await deleteRecord(recordId);
-            router.back();
+            try {
+              if (mode === "pattern" && patternId !== null) await deletePattern(patternId);
+              else if (recordId !== null) await deleteRecord(recordId);
+              router.back();
+            } catch (cause) {
+              Alert.alert(editorCopy.deleteFailedTitle, describe(cause));
+            } finally {
+              inFlight.current = false;
+              setBusy(false);
+            }
           })();
         },
       },
     ]);
   }, [mode, patternId, recordId]);
 
-  return { save, remove };
+  return { save, remove, busy };
+}
+
+/** The message a failed write shows. Never an empty alert. */
+function describe(cause: unknown): string {
+  const detail = cause instanceof Error ? cause.message : String(cause ?? "");
+  return detail.length > 0 ? `${editorCopy.writeFailed}\n\n${detail}` : editorCopy.writeFailed;
 }

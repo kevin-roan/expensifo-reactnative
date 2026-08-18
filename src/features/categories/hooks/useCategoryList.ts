@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert } from "react-native";
 
 import type { CategoryKind } from "@/db/enums";
 import {
@@ -82,7 +83,16 @@ export function useCategoryList() {
 
   const reorder = useCallback(
     (orderedNames: readonly string[]) => {
-      void reorderCategories(orderedNames, kind);
+      reorderCategories(orderedNames, kind).catch((cause: unknown) => {
+        // The rows have already moved on screen; a silent failure would leave
+        // the list showing an order the database never took.
+        Alert.alert(
+          "The order was not saved",
+          cause instanceof Error && cause.message.length > 0
+            ? cause.message
+            : "The database refused the change.",
+        );
+      });
     },
     [kind],
   );

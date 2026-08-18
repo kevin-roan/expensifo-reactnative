@@ -35,7 +35,14 @@ export function ColumnPickerSheet({
   const tick = <Check size={theme.iconSize.sm} color={theme.colors.icon} weight="bold" />;
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title={`Column for ${fieldLabel}`}>
+    // This sheet owns its own ScrollView, so it opts out of the one the
+    // capped BottomSheet would otherwise wrap it in.
+    <BottomSheet
+      scrollable={false}
+      visible={visible}
+      onClose={onClose}
+      title={`Column for ${fieldLabel}`}
+    >
       <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
         <ListRow
           title="None"

@@ -2,16 +2,19 @@ import type { OptionSheetItem } from "@/components/ui";
 import type { BackupRetention } from "@/db/repositories/backup";
 
 /**
- * Every string the backup screen renders. Deliberately neutral: a backup is a
- * row in the app's own database, so the copy never mentions files, sharing,
- * folders or encryption — none of which exist here.
+ * Every string the backup screen renders.
+ *
+ * A backup exists in two forms and the copy must not blur them: the automatic
+ * one is a row inside the app that never leaves the device, and the exported
+ * one is a file the user chooses to share or save. Encryption is still never
+ * mentioned — this build has none.
  */
 export const backupCopy = {
   screenTitle: "Backup",
 
   heroTitle: "Create a backup",
   heroCaption:
-    "A backup holds everything: records, categories, tags, recurring patterns and every setting. It is stored inside the app, alongside your data, and nothing leaves this device.",
+    "A backup holds everything: records, categories, tags, recurring patterns and every setting. It is stored inside the app, alongside your data, and nothing leaves this device unless you export it.",
   heroActionLabel: "Create backup",
   heroBusyLabel: "Creating…",
   lastBackupPrefix: "Last backup: ",
@@ -23,6 +26,24 @@ export const backupCopy = {
   retentionRowTitle: "Keep backups for",
   retentionRowSubtitle: "Older automatic backups are removed",
   retentionSheetTitle: "Automatic backup retention",
+
+  filesGroupTitle: "Files",
+  exportBackupTitle: "Export backup",
+  exportBackupSubtitle: "Share the backup file",
+  saveBackupTitle: "Save backup to device",
+  saveBackupSubtitle: "Write the backup file to a folder you choose",
+  restoreFileTitle: "Restore from file",
+  restoreFileSubtitle: "Pick a backup file and merge it into your data",
+  exportCsvTitle: "Export records as CSV",
+  exportCsvSubtitle: "Share every record as a spreadsheet file",
+
+  shareBackupDialogTitle: "Share backup",
+  shareCsvDialogTitle: "Share records",
+  shareFailedBody: "The file could not be shared.",
+  saveDoneTitle: "Backup saved",
+  saveDoneBodySuffix: "was written to the folder you chose.",
+  csvEmptyTitle: "Nothing to export",
+  csvEmptyBody: "There are no records yet, so there is nothing to put in a CSV.",
 
   entriesSectionTitle: "Stored backups",
   emptyTitle: "No backups yet",

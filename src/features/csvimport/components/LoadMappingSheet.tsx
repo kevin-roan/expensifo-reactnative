@@ -39,7 +39,13 @@ export function LoadMappingSheet({
   const styles = useThemedStyles(createStyles);
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} title="Saved mappings">
+    // Owns its own ScrollView; see ColumnPickerSheet.
+    <BottomSheet
+      scrollable={false}
+      visible={visible}
+      onClose={onClose}
+      title="Saved mappings"
+    >
       <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
         {saved.length === 0 ? (
           <View style={styles.empty}>

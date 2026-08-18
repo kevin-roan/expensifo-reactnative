@@ -2,7 +2,7 @@ import { Platform, StyleSheet, View } from "react-native";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 
 import { FloatingAddButton } from "@/components/ui";
-import { useTabFabAction } from "@/store/tabFab";
+import { pressTabFab, useTabFabAction } from "@/store/tabFab";
 import { useTheme } from "@/theme";
 
 /**
@@ -20,7 +20,9 @@ function TabFab() {
   return (
     <FloatingAddButton
       visible={action?.visible ?? false}
-      onPress={() => action?.onPress()}
+      // Resolved from the store when it is pressed, never from this render's
+      // closure: the button outlives every screen that publishes to it.
+      onPress={pressTabFab}
       offsetBottom={theme.layout.tabBarHeight}
     />
   );

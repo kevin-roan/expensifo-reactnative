@@ -29,4 +29,11 @@ export const createStyles = (theme: Theme) =>
     },
     /** Title and its rule are one unit. */
     header: { gap: theme.spacing.sm },
+    /**
+     * The only part of the sheet that gives way once the cap is hit. `flexGrow`
+     * stays 0 so a short sheet is still only as tall as its content.
+     */
+    body: { flexGrow: 0, flexShrink: 1 },
+    /** Carries the sheet's own gap, so a multi-child body keeps its rhythm. */
+    bodyContent: { gap: theme.layout.sectionGap },
   });

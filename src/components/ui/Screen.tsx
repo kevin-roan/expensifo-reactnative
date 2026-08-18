@@ -10,6 +10,12 @@ type ScreenProps = {
   scroll?: boolean;
   /** Apply the standard horizontal gutter. */
   padded?: boolean;
+  /**
+   * Safe-area edges the screen pays for itself. The default pays both, because
+   * the app draws edge-to-edge on Android: with only `top`, a screen's last row
+   * sits under the navigation bar. Pass `["top"]` on a screen whose
+   * `ScreenFooter` pays the bottom inset, so it is counted exactly once.
+   */
   edges?: readonly Edge[];
   background?: "background" | "surface" | "inverseSurface";
   contentContainerStyle?: ViewStyle;
@@ -21,7 +27,7 @@ export function Screen({
   children,
   scroll = false,
   padded = true,
-  edges = ["top"],
+  edges = ["top", "bottom"],
   background = "background",
   contentContainerStyle,
   style,

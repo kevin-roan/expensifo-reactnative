@@ -1,5 +1,11 @@
 import type { ReactNode } from "react";
-import { Pressable, View, type ViewStyle } from "react-native";
+import {
+  Pressable,
+  View,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from "react-native";
 import { CaretRight } from "phosphor-react-native";
 
 import { useTheme, useThemedStyles } from "@/theme";
@@ -13,6 +19,10 @@ type ListRowProps = {
   left?: ReactNode;
   /** Trailing slot — amount, toggle, value text. */
   right?: ReactNode;
+  /** Overrides the title's face — a row whose choice IS a typeface. */
+  titleStyle?: StyleProp<TextStyle>;
+  /** Overrides the subtitle's face, for the same reason. */
+  subtitleStyle?: StyleProp<TextStyle>;
   showChevron?: boolean;
   onPress?: () => void;
   variant?: "plain" | "card";
@@ -24,6 +34,8 @@ export function ListRow({
   subtitle,
   left,
   right,
+  titleStyle,
+  subtitleStyle,
   showChevron = false,
   onPress,
   variant = "plain",
@@ -37,11 +49,16 @@ export function ListRow({
     <>
       {left}
       <View style={styles.body}>
-        <AppText variant="bodyStrong" numberOfLines={1}>
+        <AppText variant="bodyStrong" numberOfLines={1} style={titleStyle}>
           {title}
         </AppText>
         {subtitle ? (
-          <AppText variant="caption" color="textSecondary" numberOfLines={1}>
+          <AppText
+            variant="caption"
+            color="textSecondary"
+            numberOfLines={1}
+            style={subtitleStyle}
+          >
             {subtitle}
           </AppText>
         ) : null}

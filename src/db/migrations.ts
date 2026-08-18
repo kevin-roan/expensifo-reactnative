@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from "expo-sqlite";
 
-import { SCHEMA_STATEMENTS, SCHEMA_VERSION } from "./schema";
+import { RETIRED_STATEMENTS, SCHEMA_STATEMENTS, SCHEMA_VERSION } from "./schema";
 
 /**
  * Forward-only migrations keyed by the schema version they produce.
@@ -14,6 +14,29 @@ import { SCHEMA_STATEMENTS, SCHEMA_VERSION } from "./schema";
 const migrations: Record<number, (db: SQLiteDatabase) => Promise<void>> = {
   1: async (db) => {
     for (const statement of SCHEMA_STATEMENTS) {
+      await db.execAsync(statement);
+    }
+  },
+  /**
+   * Reconciles a database created by the build that still had wallets,
+   * profiles and currencies.
+   *
+   * Every `SCHEMA_STATEMENTS` entry is idempotent — `CREATE … IF NOT EXISTS`,
+   * and the trigger block drops each trigger before recreating it — so
+   * re-running the whole schema is how a database of ANY earlier shape is
+   * brought up to the current one: missing tables and indexes appear, and the
+   * triggers are rewritten to the definitions this build expects. The retired
+   * tables are then dropped. Columns the old `records` and
+   * `recurrent_record_patterns` tables carry (`wallet_id`, `profile_id` …) are
+   * left alone: they are all nullable, so they cost a few bytes and nothing
+   * else, and rebuilding those two tables to shed them would put every record
+   * the user owns at risk for no gain.
+   */
+  2: async (db) => {
+    for (const statement of SCHEMA_STATEMENTS) {
+      await db.execAsync(statement);
+    }
+    for (const statement of RETIRED_STATEMENTS) {
       await db.execAsync(statement);
     }
   },

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 
+import { useFabTail } from "@/hooks/useFabTail";
 import { useSeedOnChange } from "@/hooks/useSeededState";
 import { useTheme, useThemedStyles } from "@/theme";
 
@@ -29,6 +30,8 @@ export function ReorderableCategoryList({
 }: ReorderableCategoryListProps) {
   const theme = useTheme();
   const styles = useThemedStyles(createStyles);
+  // The floating add button hangs over this tab, so the tail clears it too.
+  const fabTail = useFabTail();
   // Must be at least what a `ListRow` with a title AND a caption measures —
   // its own `md` padding top and bottom around a `bodyStrong` line, an `sm`
   // gap and a `caption` line. `md` was enough while the row's body gap was a
@@ -67,7 +70,7 @@ export function ReorderableCategoryList({
     <ScrollView
       showsVerticalScrollIndicator={false}
       scrollEnabled={draggingName === null}
-      contentContainerStyle={styles.content}
+      contentContainerStyle={[styles.content, { paddingBottom: fabTail }]}
     >
       <View style={[styles.canvas, { height: order.length * rowHeight }]}>
         {order.map((row, index) => (

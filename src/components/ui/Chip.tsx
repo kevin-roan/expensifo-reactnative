@@ -42,6 +42,9 @@ export function Chip({ label, selected = false, onPress, icon, size = "md", styl
       <AppText
         variant={size === "sm" ? "caption" : "label"}
         tint={selected ? theme.colors.onAccent : theme.colors.textSecondary}
+        // A chip labels a tag or a category — the user's own words. Without
+        // this the pill sizes to the text and runs past the row that holds it.
+        numberOfLines={1}
       >
         {label}
       </AppText>
@@ -50,5 +53,5 @@ export function Chip({ label, selected = false, onPress, icon, size = "md", styl
 }
 
 const styles = StyleSheet.create({
-  base: { flexDirection: "row", alignItems: "center" },
+  base: { flexDirection: "row", alignItems: "center", flexShrink: 1 },
 });

@@ -8,7 +8,14 @@ import {
 } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Button, IconButton, Screen, ScreenFooter, ScreenHeader } from "@/components/ui";
+import {
+  Button,
+  EmptyState,
+  IconButton,
+  Screen,
+  ScreenFooter,
+  ScreenHeader,
+} from "@/components/ui";
 import { usePreference } from "@/store/preferences";
 import { useTheme, useThemedStyles } from "@/theme";
 
@@ -71,12 +78,25 @@ export function RecordEditorScreen({
   const useKeypad = keyboardType === IN_APP_KEYBOARD;
   const showKeypad = useKeypad && keypadShown && !editor.readOnly;
 
-  if (editor.loading) {
+  // A read that failed is not a read still running. The editor used to sit on
+  // this spinner forever when the database could not be opened, which is what
+  // "the app does nothing" looks like from the outside.
+  if (editor.loading || editor.error !== null) {
     return (
       <Screen>
         <ScreenHeader centered title={view.title} onBack={() => router.back()} />
         <View style={styles.loading}>
-          <ActivityIndicator color={theme.colors.icon} />
+          {editor.error === null ? (
+            <ActivityIndicator color={theme.colors.icon} />
+          ) : (
+            <EmptyState
+              icon="other"
+              title={editorCopy.loadFailedTitle}
+              description={editor.error.message || editorCopy.loadFailedHint}
+              actionLabel={editorCopy.retry}
+              onActionPress={editor.retry}
+            />
+          )}
         </View>
       </Screen>
     );
@@ -84,7 +104,7 @@ export function RecordEditorScreen({
 
   return (
     // The footer owns the bottom inset, so the screen claims only the top one.
-    <Screen padded={false}>
+    <Screen padded={false} edges={["top"]}>
       <View style={styles.gutter}>
         <ScreenHeader
           centered
@@ -163,6 +183,7 @@ export function RecordEditorScreen({
               size="lg"
               fullWidth
               disabled={!editor.canSave}
+              loading={editor.saving}
               onPress={editor.save}
             />
           </ScreenFooter>

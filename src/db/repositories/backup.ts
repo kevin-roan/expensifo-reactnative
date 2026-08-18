@@ -20,11 +20,16 @@ import { DATA_TABLES, SCHEMA_VERSION } from "@/db/schema";
 import { PREFERENCES } from "./preferences";
 
 /**
- * Backups live in the database, not on disk: the app ships without filesystem
- * access, so a backup is a row holding the JSON dump of every data table.
- * There is therefore no export, share or encryption step — restoring reads the
- * payload straight back out and MERGES it into the live tables, never wiping
- * what is already there.
+ * A backup is the JSON dump of every data table, and it lives in two places.
+ *
+ * The `backups` table is the automatic path: creating one is a row, so nothing
+ * needs a permission, a folder or a file the user has to keep track of, and the
+ * app-start runner can take one silently. `backupFile.ts` is the manual path
+ * on top of the same payload — the very same JSON written out to a file to be
+ * shared or saved, and read back from a file the user picked.
+ *
+ * Restoring MERGES into the live tables, from either source: nothing is
+ * deleted, ids are remapped and anything already present is skipped.
  */
 
 /**
@@ -142,18 +147,14 @@ async function dump<Row>(db: SQLiteDatabase, sql: string): Promise<Row[]> {
   return db.getAllAsync<Row>(sql, []);
 }
 
-/** Reads every data table and stores the JSON dump as a new row. */
-export async function createBackup(
-  options: { name?: string; isAuto: boolean } = { isAuto: false },
-): Promise<number> {
+/** Reads every data table into the payload shape. The one dump, shared. */
+export async function buildBackupPayload(now: Date = new Date()): Promise<BackupPayload> {
   const db = await getDatabase();
-  const now = new Date();
-
   const preferenceRows = await dump<PreferenceRow>(
     db,
     "SELECT * FROM preferences",
   );
-  const payload: BackupPayload = {
+  return {
     records: await dump<RecordRow>(db, "SELECT * FROM records ORDER BY id"),
     categories: await dump<CategoryRow>(db, "SELECT * FROM categories"),
     recurrent_record_patterns: await dump<RecurrentPatternRow>(
@@ -170,6 +171,14 @@ export async function createBackup(
     created_at: now.getTime(),
     schema_version: SCHEMA_VERSION,
   };
+}
+
+/** Reads every data table and stores the JSON dump as a new row. */
+export async function createBackup(
+  options: { name?: string; isAuto: boolean } = { isAuto: false },
+): Promise<number> {
+  const now = new Date();
+  const payload = await buildBackupPayload(now);
 
   const serialised = JSON.stringify(payload);
   const result = await execute(
@@ -214,8 +223,22 @@ export async function deleteAllBackups(): Promise<void> {
   invalidate("backups");
 }
 
-function parsePayload(serialised: string): BackupPayload {
-  const raw = JSON.parse(serialised) as Partial<BackupPayload>;
+/**
+ * Coerces anything claiming to be a payload into the shape the restore expects.
+ * Throws when the JSON holds no entity array at all — a file that is valid JSON
+ * but not a backup must fail loudly rather than restore nothing and say it won.
+ */
+export function parseBackupPayload(serialised: string): BackupPayload {
+  const raw = JSON.parse(serialised) as Partial<BackupPayload> | null;
+  if (raw === null || typeof raw !== "object") {
+    throw new Error("That file is not a backup.");
+  }
+  const hasEntities =
+    Array.isArray(raw.records) ||
+    Array.isArray(raw.categories) ||
+    Array.isArray(raw.recurrent_record_patterns);
+  if (!hasEntities) throw new Error("That file is not a backup.");
+
   return {
     records: raw.records ?? [],
     categories: raw.categories ?? [],
@@ -383,19 +406,14 @@ async function restoreSettings(
 }
 
 /**
- * Merges a backup into the live database inside one transaction: nothing is
+ * Merges a payload into the live database inside one transaction: nothing is
  * deleted, ids are remapped and duplicates are skipped, so a restore is safe
- * to run onto a database that already holds data.
+ * to run onto a database that already holds data. Both the stored-row restore
+ * and the restore-from-file go through here, so they cannot behave differently.
  */
-export async function restoreBackup(id: number): Promise<RestoreSummary> {
-  const serialised = await queryFirst<{ payload: string }, string>(
-    "SELECT payload FROM backups WHERE id = ?",
-    [id],
-    (row) => row.payload,
-  );
-  if (serialised === null) throw new Error("Backup not found.");
-
-  const payload = parsePayload(serialised);
+export async function applyBackupPayload(
+  payload: BackupPayload,
+): Promise<RestoreSummary> {
   const summary: RestoreSummary = {
     recordsAdded: 0,
     categoriesAdded: 0,
@@ -416,8 +434,19 @@ export async function restoreBackup(id: number): Promise<RestoreSummary> {
     summary.skipped = categories.skipped + records.skipped + patterns.skipped;
   });
 
-  invalidate("records", "categories", "tags", "preferences", "backups");
+  invalidate("records", "categories", "tags", "recurring", "preferences", "backups");
   return summary;
+}
+
+/** Restores one of the backups stored in the `backups` table. */
+export async function restoreBackup(id: number): Promise<RestoreSummary> {
+  const serialised = await queryFirst<{ payload: string }, string>(
+    "SELECT payload FROM backups WHERE id = ?",
+    [id],
+    (row) => row.payload,
+  );
+  if (serialised === null) throw new Error("Backup not found.");
+  return applyBackupPayload(parseBackupPayload(serialised));
 }
 
 /**

@@ -12,13 +12,14 @@ import {
 } from "./animations";
 import { buildColors, palette, type ColorTokens } from "./colors";
 import {
-  buildTypography,
-  INTERFACE_FONTS,
-  interfaceFontSet,
-  monoFamily,
-  type InterfaceFont,
-  type InterfaceFontSet,
-} from "./typography";
+  AMOUNT_FONT_DEFAULT,
+  monoFontSet,
+  uiFontSet,
+  UI_FONT_DEFAULT,
+  type MonoFontSet,
+  type UiFontSet,
+} from "./fonts";
+import { buildTypography } from "./typography";
 import {
   blur,
   borderCurve,
@@ -39,8 +40,10 @@ export type Theme = {
   colors: ColorTokens;
   palette: typeof palette;
   typography: ReturnType<typeof buildTypography>;
-  fontFamily: InterfaceFontSet;
-  monoFamily: typeof monoFamily;
+  /** The interface faces in force — the `appFont` preference, resolved. */
+  fontFamily: UiFontSet;
+  /** The money faces in force — the `amountFont` preference, resolved. */
+  monoFamily: MonoFontSet;
   spacing: typeof spacing;
   radius: typeof radius;
   /** Continuous corners on iOS, ignored on Android. Never applied to a pill. */
@@ -63,18 +66,23 @@ type ThemeContextValue = {
 const buildTheme = (
   scheme: Scheme,
   skinIndex: number,
-  font: InterfaceFont,
+  uiFont: string,
+  amountFont: string,
   motionLevel: MotionLevel,
 ): Theme => {
   const motionTokens = buildMotion(motionLevel);
+  // An unknown id — a preference written by a newer build, a family since
+  // removed — resolves to the default set rather than to a missing face.
+  const ui = uiFontSet(uiFont);
+  const mono = monoFontSet(amountFont);
   return {
     scheme,
     isDark: scheme === "dark",
     colors: buildColors(scheme, skinIndex),
     palette,
-    typography: buildTypography(font),
-    fontFamily: interfaceFontSet(font),
-    monoFamily,
+    typography: buildTypography(ui, mono),
+    fontFamily: ui,
+    monoFamily: mono,
     spacing,
     radius,
     borderCurve,
@@ -89,7 +97,7 @@ const buildTheme = (
 };
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: buildTheme("light", 0, "inter", "full"),
+  theme: buildTheme("light", 0, UI_FONT_DEFAULT, AMOUNT_FONT_DEFAULT, "full"),
   mode: "system",
   setMode: () => {},
 });
@@ -101,7 +109,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
   const storedMode = usePreference("themeMode");
   const storedSkin = usePreference("themeColor");
-  const storedFont = usePreference("appFont");
+  const storedUiFont = usePreference("appFont");
+  const storedAmountFont = usePreference("amountFont");
   const storedMotion = usePreference("animationLevel");
   const setPreference = usePreferencesStore((state) => state.set);
 
@@ -117,10 +126,21 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ThemeContextValue>(() => {
     const resolved: Scheme = systemScheme === "dark" ? "dark" : "light";
     const scheme: Scheme = mode === "system" ? resolved : mode;
-    const font = INTERFACE_FONTS[storedFont] ?? "inter";
     const motionLevel = MOTION_LEVELS[storedMotion] ?? "full";
-    return { theme: buildTheme(scheme, storedSkin, font, motionLevel), mode, setMode };
-  }, [mode, setMode, systemScheme, storedSkin, storedFont, storedMotion]);
+    return {
+      theme: buildTheme(scheme, storedSkin, storedUiFont, storedAmountFont, motionLevel),
+      mode,
+      setMode,
+    };
+  }, [
+    mode,
+    setMode,
+    systemScheme,
+    storedSkin,
+    storedUiFont,
+    storedAmountFont,
+    storedMotion,
+  ]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }

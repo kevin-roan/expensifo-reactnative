@@ -14,6 +14,8 @@ type ListItem =
 type RecordsListProps = {
   dayGroups: DayGroupView[];
   loading: boolean;
+  error?: Error | null;
+  onRetry?: () => void;
   selectMode: boolean;
   isSelected: (id: number) => boolean;
   onRecordPress: (record: RecordRowView) => void;
@@ -37,6 +39,8 @@ function flatten(dayGroups: DayGroupView[]): ListItem[] {
 export function RecordsList({
   dayGroups,
   loading,
+  error = null,
+  onRetry,
   selectMode,
   isSelected,
   onRecordPress,
@@ -52,7 +56,9 @@ export function RecordsList({
       keyExtractor={(item) => item.key}
       getItemType={(item) => item.kind}
       ListHeaderComponent={header}
-      ListEmptyComponent={<RecordsPlaceholder loading={loading} />}
+      ListEmptyComponent={
+        <RecordsPlaceholder loading={loading} error={error} onRetry={onRetry} />
+      }
       contentContainerStyle={contentContainerStyle}
       showsVerticalScrollIndicator={false}
       renderItem={({ item }) =>

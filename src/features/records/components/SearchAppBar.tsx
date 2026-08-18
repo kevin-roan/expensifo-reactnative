@@ -1,5 +1,11 @@
 import { View } from "react-native";
-import { ArrowLeft, CalendarBlank, ChartPieSlice, FunnelSimple } from "phosphor-react-native";
+import {
+  ArrowLeft,
+  CalendarBlank,
+  ChartPieSlice,
+  DotsThreeVertical,
+  FunnelSimple,
+} from "phosphor-react-native";
 
 import { AppText, IconButton, SearchBar } from "@/components/ui";
 import { useTheme, useThemedStyles } from "@/theme";
@@ -14,6 +20,8 @@ type SearchAppBarProps = {
   onPeriodPress: () => void;
   onStatisticsPress: () => void;
   onFilterPress: () => void;
+  /** The overflow menu — the same one the default bar carries. */
+  onMenuPress: () => void;
   /** Puts the badge on the filter button. */
   hasActiveFilters: boolean;
 };
@@ -27,6 +35,7 @@ export function SearchAppBar({
   onPeriodPress,
   onStatisticsPress,
   onFilterPress,
+  onMenuPress,
   hasActiveFilters,
 }: SearchAppBarProps) {
   const theme = useTheme();
@@ -46,6 +55,9 @@ export function SearchAppBar({
         </IconButton>
         <IconButton variant="surface" onPress={onStatisticsPress}>
           <ChartPieSlice size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
+        </IconButton>
+        <IconButton variant="plain" onPress={onMenuPress}>
+          <DotsThreeVertical size={theme.iconSize.md} color={theme.colors.icon} weight="bold" />
         </IconButton>
       </View>
 

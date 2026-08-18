@@ -113,7 +113,14 @@ export function useTagsScreen() {
           text: "Delete",
           style: "destructive",
           onPress: () => {
-            void deleteTags(names).then(clearSelection);
+            deleteTags(names).then(clearSelection, (cause: unknown) => {
+              Alert.alert(
+                "The tags were not deleted",
+                cause instanceof Error && cause.message.length > 0
+                  ? cause.message
+                  : "The database refused the change.",
+              );
+            });
           },
         },
       ],

@@ -19,6 +19,8 @@ export function Badge({ label, variant = "soft", style }: BadgeProps) {
       <AppText
         variant="caption"
         tint={variant === "solid" ? theme.colors.onAccent : theme.colors.textSecondary}
+        // A badge carries a tag name in the record list — the user's own words.
+        numberOfLines={1}
       >
         {label}
       </AppText>

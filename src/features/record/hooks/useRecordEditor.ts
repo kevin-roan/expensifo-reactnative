@@ -16,6 +16,9 @@ export type RecordEditor = {
   /** A projected future record: everything shown, nothing changeable. */
   readOnly: boolean;
   loading: boolean;
+  /** Set when the record could not be read; the screen offers `retry`. */
+  error: Error | null;
+  retry: () => void;
   draft: RecordDraft;
   patch: (changes: Partial<RecordDraft>) => void;
   setCategory: (category: RecordCategory) => void;
@@ -25,6 +28,8 @@ export type RecordEditor = {
   canEditRecurrence: boolean;
   canDelete: boolean;
   canSave: boolean;
+  /** True while a write is in flight. */
+  saving: boolean;
   save: () => void;
   remove: () => void;
 };
@@ -92,11 +97,13 @@ export function useRecordEditor(args: EditorArgs): RecordEditor {
     [category?.name, category?.kind, selectedTags.join(",")],
   );
 
-  const { save, remove } = useRecordCommands({
+  // `working`, not `draft`: the draft state is committed one render after the
+  // source resolves, so a Save pressed in that gap read null and did nothing.
+  const { save, remove, busy } = useRecordCommands({
     mode,
     recordId,
     patternId,
-    draft,
+    draft: working,
     amount: amount.value,
     recurrenceId: source.record?.recurrenceId ?? null,
   });
@@ -104,7 +111,9 @@ export function useRecordEditor(args: EditorArgs): RecordEditor {
   return {
     mode,
     readOnly,
-    loading: working === null,
+    loading: working === null && source.error === null,
+    error: working === null ? source.error : null,
+    retry: source.retry,
     draft: working ?? ({} as RecordDraft),
     patch,
     setCategory,
@@ -112,8 +121,10 @@ export function useRecordEditor(args: EditorArgs): RecordEditor {
     suggestedTags: suggestedTags ?? NO_TAGS,
     canEditRecurrence: !readOnly && mode !== "edit",
     canDelete: !readOnly && mode !== "create",
+    saving: busy,
     canSave:
       !readOnly &&
+      !busy &&
       working?.category != null &&
       amount.value > 0 &&
       // A pattern without a period is not a pattern any more.

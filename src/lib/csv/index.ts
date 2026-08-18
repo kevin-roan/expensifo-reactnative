@@ -1,9 +1,19 @@
 /**
- * CSV reading and column mapping. Pure logic only — the persistence side of an
- * import (saved mappings, the writes themselves) lives in
- * `src/db/repositories/csvImport.ts`, so a screen that only needs to parse a
- * paste never pulls the database in.
+ * CSV reading, column mapping and writing. Pure logic only — the persistence
+ * side of an import (saved mappings, the writes themselves) lives in
+ * `src/db/repositories/csvImport.ts` and the file side in `src/services`, so a
+ * module that only needs to parse or render CSV pulls in neither.
  */
+
+export {
+  buildRecordsCsv,
+  csvLine,
+  CSV_EXPORT_COLUMNS,
+  escapeCsvField,
+  type CsvExportRecord,
+} from "./serialize";
+
+export { isoInZone } from "./zone";
 
 export {
   detectDelimiter,

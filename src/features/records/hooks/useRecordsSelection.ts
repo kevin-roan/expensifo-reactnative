@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { Alert } from "react-native";
 
 import { deleteRecordsInBatch, duplicateRecordsInBatch } from "@/db/repositories/records";
 
@@ -35,7 +36,19 @@ export function useRecordsSelection(): RecordsSelection {
     async (action: (selected: number[]) => Promise<void>) => {
       const selected = ids;
       exit();
-      if (selected.length > 0) await action(selected);
+      if (selected.length === 0) return;
+      try {
+        await action(selected);
+      } catch (cause) {
+        // Select mode has already closed by now, so a failure that says
+        // nothing looks exactly like a batch that succeeded.
+        Alert.alert(
+          "The records were not changed",
+          cause instanceof Error && cause.message.length > 0
+            ? cause.message
+            : "The database refused the change.",
+        );
+      }
     },
     [ids, exit],
   );

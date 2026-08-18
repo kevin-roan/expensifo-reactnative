@@ -290,7 +290,26 @@ function endOfToday(): Date {
  * A pattern whose period integer is unknown, or whose category has been
  * deleted, is skipped rather than allowed to take the whole load down.
  */
-export async function materialisePatterns(viewEndDate: Date): Promise<AppRecord[]> {
+export function materialisePatterns(viewEndDate: Date): Promise<AppRecord[]> {
+  // Two screens read the records at once — the list and a pinned overview
+  // widget — and each asks for materialisation. Run concurrently, both pass
+  // the "does this occurrence already exist" check before either has written,
+  // and the pattern is committed twice. One run at a time removes the race;
+  // the second caller's window may be narrower than the first's, so it waits
+  // and then asks again rather than sharing the first run's answer.
+  const run = inFlightMaterialisation
+    .catch(() => undefined)
+    .then(() => materialiseNow(viewEndDate));
+  inFlightMaterialisation = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+let inFlightMaterialisation: Promise<void> = Promise.resolve();
+
+async function materialiseNow(viewEndDate: Date): Promise<AppRecord[]> {
   const patterns = await getPatterns();
   const cutoff = endOfToday().getTime();
   const future: AppRecord[] = [];
@@ -311,15 +330,20 @@ export async function materialisePatterns(viewEndDate: Date): Promise<AppRecord[
     }
 
     if (past.length > 0) {
-      await addRecordsInBatch(
+      // Silent: this runs INSIDE the records query, and announcing here made
+      // that query re-enter itself before it had returned — every load with a
+      // due occurrence did the whole job twice. One announcement is made at
+      // the end, and only if a row genuinely moved.
+      const inserted = await addRecordsInBatch(
         past.map((date) => toRecordInput(pattern, category, date)),
+        { silent: true },
       );
       const last = past[past.length - 1];
-      await execute("UPDATE recurrent_record_patterns SET last_update = ? WHERE id = ?", [
-        last.getTime(),
-        pattern.id,
-      ]);
-      persisted = true;
+      const advanced = await execute(
+        "UPDATE recurrent_record_patterns SET last_update = ? WHERE id = ? AND last_update IS NOT ?",
+        [last.getTime(), pattern.id, last.getTime()],
+      );
+      if (inserted > 0 || advanced.changes > 0) persisted = true;
     }
   }
 

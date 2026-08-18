@@ -5,49 +5,16 @@ import {
   deleteAllBackups,
   deleteBackup,
   restoreBackup,
-  type RestoreSummary,
 } from "@/db/repositories/backup";
 import { backupCopy } from "../copy";
+import { describeRestore, type BackupResult, type BackupRunner } from "./backupRun";
 import type { BackupListItem } from "./useBackupList";
+import { useBackupFiles } from "./useBackupFiles";
 
 /** Which sheet is on screen. Only one may be open at a time. */
 export type BackupDialog = "menu" | "restore" | "delete" | "deleteAll" | "retention";
 
-export type BackupResult = { title: string; body: string };
-
-const plural = (count: number, one: string, many: string): string =>
-  `${count} ${count === 1 ? one : many}`;
-
-/** Joins the non-empty buckets: "12 records and 3 categories". */
-function joinParts(parts: string[]): string {
-  if (parts.length === 1) return parts[0];
-  return `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
-}
-
-/** Turns the restore counts into the sentence the result sheet shows. */
-function describeRestore(summary: RestoreSummary): string {
-  const parts = [
-    summary.recordsAdded > 0 ? plural(summary.recordsAdded, "record", "records") : null,
-    summary.categoriesAdded > 0
-      ? plural(summary.categoriesAdded, "category", "categories")
-      : null,
-    summary.patternsAdded > 0
-      ? plural(summary.patternsAdded, "recurring pattern", "recurring patterns")
-      : null,
-  ].filter((part): part is string => part !== null);
-
-  const added =
-    parts.length === 0
-      ? "Nothing new was added — everything in this backup was already there."
-      : `Added ${joinParts(parts)}.`;
-
-  const skipped =
-    summary.skipped > 0
-      ? ` ${plural(summary.skipped, "entry was", "entries were")} already present and skipped.`
-      : "";
-
-  return `${added}${skipped}`;
-}
+export type { BackupResult, BackupRunner } from "./backupRun";
 
 const messageOf = (cause: unknown): string =>
   cause instanceof Error ? cause.message : String(cause);
@@ -73,20 +40,20 @@ export function useBackupActions() {
 
   const open = useCallback((next: BackupDialog) => setDialog(next), []);
 
-  const run = useCallback(
-    async (operation: () => Promise<BackupResult>) => {
-      setDialog(null);
-      setBusy(true);
-      try {
-        setResult(await operation());
-      } catch (cause) {
-        setResult({ title: backupCopy.failureTitle, body: messageOf(cause) });
-      } finally {
-        setBusy(false);
-      }
-    },
-    [],
-  );
+  const run = useCallback<BackupRunner>(async (operation) => {
+    setDialog(null);
+    setBusy(true);
+    try {
+      const outcome = await operation();
+      if (outcome !== null) setResult(outcome);
+    } catch (cause) {
+      setResult({ title: backupCopy.failureTitle, body: messageOf(cause) });
+    } finally {
+      setBusy(false);
+    }
+  }, []);
+
+  const files = useBackupFiles(run);
 
   const create = useCallback(
     () =>
@@ -132,6 +99,8 @@ export function useBackupActions() {
     selected,
     result,
     busy,
+    /** Share, save and restore-from-file — everything that touches a file. */
+    files,
     open,
     openMenu,
     close,

@@ -45,6 +45,7 @@ export const createStyles = (theme: Theme) =>
       width: theme.spacing.xxs,
       height: theme.spacing.xxxl,
       borderRadius: theme.radius.xs,
+      borderCurve: theme.borderCurve,
       backgroundColor: theme.colors.accent,
     },
   });

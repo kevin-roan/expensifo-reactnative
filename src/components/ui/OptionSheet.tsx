@@ -1,12 +1,11 @@
-import { ScrollView, View } from "react-native";
+import { View, type StyleProp, type TextStyle } from "react-native";
 import { Check } from "phosphor-react-native";
 
-import { useTheme, useThemedStyles } from "@/theme";
+import { useTheme } from "@/theme";
 import { BottomSheet } from "./BottomSheet";
 import { ColorSwatch } from "./ColorSwatch";
 import { Divider } from "./Divider";
 import { ListRow } from "./ListRow";
-import { createStyles } from "./OptionSheet.styles";
 
 export type OptionSheetItem<T> = {
   value: T;
@@ -14,6 +13,13 @@ export type OptionSheetItem<T> = {
   description?: string;
   /** Leading swatch, when the choice IS a colour — the theme picker's rows. */
   swatch?: string;
+  /**
+   * Face for this row's label, when the choice IS a typeface — the font
+   * pickers render every option in the family it names.
+   */
+  titleStyle?: StyleProp<TextStyle>;
+  /** Face for this row's description, for the same reason. */
+  subtitleStyle?: StyleProp<TextStyle>;
 };
 
 type OptionSheetProps<T> = {
@@ -39,17 +45,18 @@ export function OptionSheet<T extends string | number | boolean>({
   onClose,
 }: OptionSheetProps<T>) {
   const theme = useTheme();
-  const styles = useThemedStyles(createStyles);
 
   return (
     <BottomSheet visible={visible} onClose={onClose} title={title}>
-      <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
+      <View>
         {options.map((option, index) => (
           <View key={String(option.value)}>
             {index > 0 ? <Divider /> : null}
             <ListRow
               title={option.label}
               subtitle={option.description}
+              titleStyle={option.titleStyle}
+              subtitleStyle={option.subtitleStyle}
               left={option.swatch ? <ColorSwatch color={option.swatch} size="sm" /> : undefined}
               onPress={() => onSelect(option.value)}
               right={
@@ -60,7 +67,7 @@ export function OptionSheet<T extends string | number | boolean>({
             />
           </View>
         ))}
-      </ScrollView>
+      </View>
     </BottomSheet>
   );
 }

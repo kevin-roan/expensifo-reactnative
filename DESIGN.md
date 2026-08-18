@@ -131,38 +131,52 @@ one platform check governs the whole app, and it belongs beside every
 setting it there does nothing but suggest the two shapes differ. A rounded box
 without it is a bug.
 
-## 5. Typography — Inter + JetBrains Mono
+## 5. Typography — a sans for the interface, a mono for money
 
-Two families, vendored as OFL `.ttf` under `assets/fonts` and loaded once in the
-root layout. Access only through `<AppText variant="…" />`.
+Two roles, never more. Every face is vendored under `assets/fonts` as a static
+per-weight file and registered once in the root layout from the catalogue in
+`src/theme/fonts.ts` — never a variable font, which Android renders unreliably.
+Access only through `<AppText variant="…" />`.
 
-- **Inter** — the entire interface. Neutral, tightly fitted, drawn for screens.
-- **JetBrains Mono** — money only. Digits sit in a true column when amounts stack
-  in a list, which no proportional face can do.
+- **The interface face** — everything that is not an amount. Ships as Inter, the
+  default: neutral, tightly fitted, drawn for screens. IBM Plex Sans, Roboto,
+  Space Grotesk and Readex Pro are the alternatives, plus the mono face for
+  anyone who wants it everywhere.
+- **The money face** — amounts only. Ships as JetBrains Mono; IBM Plex Mono and
+  Source Code Pro are the alternatives. All three are monospaced, so digits sit
+  in a true column when amounts stack in a list, which no proportional face can.
 
-Never mix them: a mono variant is for an amount, an Inter variant for everything
-else. All numeric variants carry `fontVariant: ["tabular-nums"]` so a figure never
+Both are preferences (`appFont`, `amountFont`), resolved by the theme — a screen
+never names a family, and the table below is the same scale in whichever family
+is in force: a family is a skin over the scale, never a second one. Where a
+family draws no SemiBold, the catalogue points that role at its nearest weight,
+once, so no variant has to know.
+
+Never mix the roles: a mono variant is for an amount, an interface variant for
+everything else. All numeric variants carry `fontVariant: ["tabular-nums"]` so a figure never
 reflows as it changes.
+
+Below, "UI" is the interface family and "Mono" the money one.
 
 | Variant | Family | Size / line | Weight | Tracking |
 | --- | --- | --- | --- | --- |
 | `amountHero` | Mono | 42 / 50 | Light | −1.6 |
 | `amountHeroSymbol` | Mono | 32 / 38 | Light | −1.2 |
-| `display` | Inter | 32 / 38 | Bold | −0.9 |
-| `h1` | Inter | 26 / 32 | Bold | −0.7 |
-| `h2` | Inter | 21 / 28 | SemiBold | −0.5 |
-| `h3` | Inter | 17 / 24 | SemiBold | −0.35 |
-| `title` | Inter | 15 / 22 | SemiBold | −0.24 |
-| `body` / `bodyMedium` / `bodyStrong` | Inter | 15 / 22 | Regular / Medium / SemiBold | −0.15 |
-| `label` / `labelStrong` | Inter | 13 / 18 | Medium / SemiBold | −0.08 |
-| `caption` | Inter | 12 / 16 | Regular | 0 |
-| `overline` | Inter | 11 / 14, uppercase | SemiBold | +0.9 |
+| `display` | UI | 32 / 38 | Bold | −0.9 |
+| `h1` | UI | 26 / 32 | Bold | −0.7 |
+| `h2` | UI | 21 / 28 | SemiBold | −0.5 |
+| `h3` | UI | 17 / 24 | SemiBold | −0.35 |
+| `title` | UI | 15 / 22 | SemiBold | −0.24 |
+| `body` / `bodyMedium` / `bodyStrong` | UI | 15 / 22 | Regular / Medium / SemiBold | −0.15 |
+| `label` / `labelStrong` | UI | 13 / 18 | Medium / SemiBold | −0.08 |
+| `caption` | UI | 12 / 16 | Regular | 0 |
+| `overline` | UI | 11 / 14, uppercase | SemiBold | +0.9 |
 | `amountLarge` | Mono | 26 / 34 | Regular | −1.0 |
 | `amount` | Mono | 15 / 22 | Medium | −0.4 |
 | `amountSmall` | Mono | 12 / 18 | Regular | −0.3 |
-| `button` | Inter | 15 / 20 | SemiBold | −0.2 |
+| `button` | UI | 15 / 20 | SemiBold | −0.2 |
 
-**Optical tracking.** Inter is drawn loose for small sizes, so tracking tightens as
+**Optical tracking.** A screen sans is drawn loose for small sizes, so tracking tightens as
 type grows and opens again at `overline`. The values above are the curve — do not
 set `letterSpacing` in a screen or component style.
 
@@ -254,6 +268,15 @@ Disabled is opacity `0.4`.
 
 ## 11. Data & content
 
-All copy, amounts, dates and datasets come from `src/placeholders/**`. Types live in
-`src/models`. Amounts are pre-formatted strings — the UI never computes or formats
-numbers.
+Content comes from the database, through the layering in CLAUDE.md: repositories
+in `src/db/repositories` return domain models, and a feature's view hook maps
+those onto the view models its components consume. Types live in `src/models`.
+
+Amounts and dates reach a component as **pre-formatted strings** (`amountLabel`,
+`dateLabel`) — the UI never computes or formats a number. `Intl` belongs in
+`src/lib/format`, never in a screen and never in a repository.
+
+> Earlier revisions of this document sourced everything from `src/placeholders/**`.
+> That directory is gone: the UI-only phase is over and the app runs against
+> SQLite. The rule it encoded survives unchanged — a component still renders
+> strings it was handed, and still formats nothing itself.

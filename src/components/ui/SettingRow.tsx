@@ -34,7 +34,9 @@ export function SettingNavRow({
       left={icon ? <IconTile name={icon} size="sm" variant="surface" /> : undefined}
       right={
         value ? (
-          <AppText variant="label" color="textSecondary">
+          // App-supplied, but a font or locale name is long enough to squeeze
+          // the title it sits beside down to nothing.
+          <AppText variant="label" color="textSecondary" numberOfLines={1}>
             {value}
           </AppText>
         ) : undefined

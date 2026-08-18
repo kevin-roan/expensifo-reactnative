@@ -8,29 +8,54 @@ export const DATABASE_NAME = "app.db";
 let database: SQLite.SQLiteDatabase | null = null;
 let opening: Promise<SQLite.SQLiteDatabase> | null = null;
 
+/**
+ * The last failure of {@link getDatabase}, or null once one has succeeded.
+ *
+ * Bootstrap runs before anything is on screen, so a migration or a seed that
+ * throws used to leave the whole app silently read-only: every query rejected,
+ * every write did nothing, and no screen had anything to show for it. Keeping
+ * the failure here lets the UI say so — and lets it try again.
+ */
+let openError: Error | null = null;
+
 async function open(): Promise<SQLite.SQLiteDatabase> {
   const db = await SQLite.openDatabaseAsync(DATABASE_NAME);
-  await db.execAsync("PRAGMA journal_mode = WAL;");
-  await db.execAsync("PRAGMA foreign_keys = ON;");
-  await runMigrations(db);
-  await seedIfEmpty(db);
+  try {
+    await db.execAsync("PRAGMA journal_mode = WAL;");
+    await db.execAsync("PRAGMA foreign_keys = ON;");
+    await runMigrations(db);
+    await seedIfEmpty(db);
+  } catch (cause) {
+    // A handle left open on a database we never finished preparing keeps the
+    // file locked, so the retry fails for a second, unrelated reason.
+    await db.closeAsync().catch(() => undefined);
+    throw cause;
+  }
   database = db;
+  openError = null;
   return db;
 }
 
 /**
  * The single database handle. Opening is idempotent and concurrent callers
  * share one in-flight open, so screens can call this without coordinating.
+ * A failed open is remembered but not sticky: the next call tries again.
  */
 export function getDatabase(): Promise<SQLite.SQLiteDatabase> {
   if (database) return Promise.resolve(database);
   if (!opening) {
-    opening = open().catch((error) => {
+    opening = open().catch((cause: unknown) => {
       opening = null;
-      throw error;
+      openError = cause instanceof Error ? cause : new Error(String(cause));
+      throw openError;
     });
   }
   return opening;
+}
+
+/** The last bootstrap failure, for a screen that wants to explain itself. */
+export function getDatabaseError(): Error | null {
+  return openError;
 }
 
 /** Closes and forgets the handle. Used by restore, which replaces the file. */

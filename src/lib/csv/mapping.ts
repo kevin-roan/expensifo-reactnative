@@ -135,7 +135,9 @@ export function autoMap(headers: readonly string[]): CsvMapping {
     title: findExact(["title", "name"]),
     value: findContaining(["money", "amount", "value"]),
     datetime: findContaining(["date", "time", "timestamp"]),
-    category: findExact(["category", "categoria"]),
+    // `category_name` is what this app's own export writes, and the
+    // reference's: without it a file exported here would not re-import.
+    category: findExact(["category", "category_name", "categoria"]),
     description: findContaining(["description", "note", "memo"]),
     tags: findContaining(["tags", "tag", "labels"]),
   };
@@ -151,11 +153,16 @@ function cell(row: CsvRow, column: string | null): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
-/** Tags arrive as one cell, separated by semicolons or commas. */
+/**
+ * Tags arrive as one cell, separated by semicolons, commas or colons. The
+ * colon is there because the reference application's own export joins with one
+ * while its importer never split on it — a file from that app would otherwise
+ * land as a single tag reading "food:lunch".
+ */
 export function splitTags(raw: string | null | undefined): string[] {
   if (raw === null || raw === undefined) return [];
   return raw
-    .split(/[;,]/)
+    .split(/[;,:]/)
     .map((tag) => tag.trim())
     .filter((tag) => tag.length > 0);
 }

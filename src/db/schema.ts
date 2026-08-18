@@ -1,7 +1,13 @@
 /**
  * Physical schema. Ported from the reference application's final migrated
- * shape, collapsed into a single initial migration — this app has no legacy
- * databases in the field, so the historical migration chain is not replayed.
+ * shape, collapsed into a single initial migration rather than replaying that
+ * app's historical chain.
+ *
+ * `SCHEMA_VERSION` is the contract with databases already on devices: it must
+ * be bumped, with a matching entry in `migrations.ts`, whenever ANY statement
+ * below changes. It was not when wallets, profiles and currencies were
+ * removed, so an installed app kept the old tables and triggers and never
+ * reconciled — version 2 exists to close exactly that gap.
  *
  * Conventions baked into the schema:
  * - Timestamps are integer milliseconds since the Unix epoch, UTC.
@@ -10,7 +16,7 @@
  * - Booleans are INTEGER 0/1.
  */
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 const CREATE_CATEGORIES = `
   CREATE TABLE IF NOT EXISTS categories (
@@ -152,6 +158,25 @@ const CREATE_TRIGGERS = `
     DELETE FROM records_tags WHERE record_id = OLD.id;
   END;
 `;
+
+/**
+ * Tables and indexes that belonged to features this app no longer has —
+ * wallets, profiles and the multi-currency machinery. They are dropped rather
+ * than left in place because a database created by an earlier build still
+ * carries them, and a stale `wallets` row is not data anyone can reach.
+ */
+export const RETIRED_STATEMENTS = [
+  "DROP INDEX IF EXISTS idx_records_profile;",
+  "DROP INDEX IF EXISTS idx_records_wallet;",
+  "DROP INDEX IF EXISTS idx_records_transfer;",
+  "DROP INDEX IF EXISTS idx_wallets_profile;",
+  "DROP INDEX IF EXISTS idx_patterns_profile;",
+  "DROP TABLE IF EXISTS wallets;",
+  "DROP TABLE IF EXISTS profiles;",
+  "DROP TABLE IF EXISTS custom_currencies;",
+  "DROP TABLE IF EXISTS currency_rates;",
+  "DROP TABLE IF EXISTS enabled_currencies;",
+] as const;
 
 /** Every statement needed to build an empty database, in dependency order. */
 export const SCHEMA_STATEMENTS = [

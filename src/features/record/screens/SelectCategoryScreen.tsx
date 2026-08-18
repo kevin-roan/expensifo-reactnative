@@ -50,7 +50,7 @@ export function SelectCategoryScreen({
   };
 
   return (
-    <Screen edges={["top"]} padded={false}>
+    <Screen padded={false}>
       <ScreenHeader
         centered
         title={editorCopy.selectCategoryTitle}

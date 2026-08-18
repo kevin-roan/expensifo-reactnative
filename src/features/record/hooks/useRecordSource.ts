@@ -11,6 +11,10 @@ import { emptyDraft, type RecordDraft, type RecordEditorMode } from "../types";
 /** What the editor starts from, resolved once and then owned by the form. */
 export type RecordSource = {
   loading: boolean;
+  /** Set when the read failed; the editor shows this instead of spinning. */
+  error: Error | null;
+  /** Runs the read again after a failure. */
+  retry: () => void;
   /** Null until the initial draft has been resolved. */
   initial: RecordDraft | null;
   /** The magnitude the amount field is seeded with. */
@@ -123,7 +127,7 @@ async function loadSource(args: SourceArgs): Promise<Loaded> {
  */
 export function useRecordSource(args: SourceArgs): RecordSource {
   const { mode, recordId, patternId, categoryName, categoryKind } = args;
-  const { data, loading } = useDbQuery(
+  const { data, loading, error, refetch } = useDbQuery(
     () => loadSource(args),
     ["records", "recurring", "categories"],
     [mode, recordId, patternId, categoryName, categoryKind],
@@ -155,7 +159,11 @@ export function useRecordSource(args: SourceArgs): RecordSource {
   }
 
   return {
-    loading: initial === null,
+    // A failed read is finished, not pending: without this the editor sat on
+    // its spinner for the rest of the session and the Save button never came.
+    loading: initial === null && error === null,
+    error: initial === null ? error : null,
+    retry: refetch,
     initial,
     initialAmount,
     record: data?.record ?? null,

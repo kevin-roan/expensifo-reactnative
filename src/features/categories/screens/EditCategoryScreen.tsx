@@ -10,6 +10,7 @@ import {
   IconButton,
   IconTile,
   Screen,
+  ScreenFooter,
   ScreenHeader,
   TextField,
 } from "@/components/ui";
@@ -39,10 +40,12 @@ export function EditCategoryScreen({ categoryName, kind }: EditCategoryScreenPro
   return (
     <Screen
       scroll
-      edges={["top", "bottom"]}
+      // `ScreenFooter` pays the home-indicator inset, so the screen takes only
+      // the top edge and the bottom one is counted exactly once.
+      edges={["top"]}
       contentContainerStyle={styles.content}
       footer={
-        <View style={styles.footer}>
+        <ScreenFooter>
           <Button
             label="Save"
             variant="primary"
@@ -53,7 +56,7 @@ export function EditCategoryScreen({ categoryName, kind }: EditCategoryScreenPro
               void editor.save();
             }}
           />
-        </View>
+        </ScreenFooter>
       }
     >
       <ScreenHeader

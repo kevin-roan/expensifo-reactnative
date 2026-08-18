@@ -10,6 +10,14 @@ export const createStyles = (theme: Theme) =>
       flexWrap: "wrap",
       gap: theme.spacing.sm,
     },
+    /**
+     * A `body` line box is 22; `md` above and below carries the token to 46, so
+     * the target is real rather than a slop that overlaps its neighbour's.
+     */
+    token: {
+      justifyContent: "center",
+      paddingVertical: theme.spacing.md,
+    },
     pressed: {
       opacity: theme.opacity.pressed,
     },

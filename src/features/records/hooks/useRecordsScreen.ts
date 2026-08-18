@@ -15,11 +15,20 @@ import { useRecordsSelection, type RecordsSelection } from "./useRecordsSelectio
 export type RecordsScreenModel = {
   simplifyAppBar: boolean;
   loading: boolean;
+  /** Set when the period's records could not be read at all. */
+  error: Error | null;
+  retry: () => void;
   period: RecordsInterval;
   filters: RecordsFilters;
   selection: RecordsSelection;
   dayGroups: DayGroupView[];
   summary: SummaryView;
+  /**
+   * The filtered records as domain models, for the one consumer that needs the
+   * values rather than the view: CSV export, which writes stored numbers and
+   * must never write what a screen happened to format.
+   */
+  visibleRecords: DomainRecord[];
   /** Ids "Select all" may pick — projections have no row to act on. */
   selectableIds: number[];
   categoryOptions: CategoryFilterOption[];
@@ -69,7 +78,7 @@ export function useRecordsScreen(): RecordsScreenModel {
   const period = useRecordsInterval();
   const filters = useRecordsFilters();
   const selection = useRecordsSelection();
-  const { data, loading } = useRecordsData(period.interval, showFuture);
+  const { data, loading, error, retry } = useRecordsData(period.interval, showFuture);
   const overviewRecords = useOverviewRecords(showFuture);
 
   const context = useMemo<ViewContext>(
@@ -104,11 +113,14 @@ export function useRecordsScreen(): RecordsScreenModel {
   return {
     simplifyAppBar,
     loading,
+    error,
+    retry,
     period,
     filters,
     selection,
     dayGroups,
     summary,
+    visibleRecords: visible,
     selectableIds,
     categoryOptions,
     tagOptions,

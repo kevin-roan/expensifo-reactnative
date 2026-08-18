@@ -49,7 +49,8 @@
       ],
       "expo-sqlite",
       "expo-secure-store",
-      "./plugins/withReleaseSigning"
+      "./plugins/withReleaseSigning",
+      "expo-sharing"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -61,11 +62,8 @@
         "projectId": "adbe9c80-c9d6-4378-9735-296f00f3f245"
       }
     },
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
     "updates": {
-      "url": "https://u.expo.dev/adbe9c80-c9d6-4378-9735-296f00f3f245"
+      "enabled": false
     }
   }
 }

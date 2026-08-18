@@ -106,8 +106,12 @@ export function useCategoryEditor(existingName: string | undefined, kind: Catego
     );
     if (!accepted) return;
 
-    await archiveCategory(category.name, category.kind, archiving);
-    router.back();
+    try {
+      await archiveCategory(category.name, category.kind, archiving);
+      router.back();
+    } catch {
+      setError("The category could not be archived.");
+    }
   }, [category]);
 
   const remove = useCallback(async () => {
@@ -118,8 +122,12 @@ export function useCategoryEditor(existingName: string | undefined, kind: Catego
     );
     if (!accepted) return;
 
-    await deleteCategory(category.name, category.kind);
-    router.back();
+    try {
+      await deleteCategory(category.name, category.kind);
+      router.back();
+    } catch {
+      setError("The category could not be deleted.");
+    }
   }, [category]);
 
   return {

@@ -78,7 +78,7 @@ export function SettingsScreen() {
           <SettingNavRow
             icon="note"
             title="Import from CSV"
-            subtitle="Import records from pasted CSV text"
+            subtitle="Import records from a CSV file or clipboard"
             onPress={() => router.push("/settings/csv-import")}
           />
           <Divider inset />

@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { AppText, Button, Screen, TextField } from "@/components/ui";
 import { useThemedStyles } from "@/theme";
 
+import { FileSourceRow } from "../components/FileSourceRow";
 import { NoticeBanner } from "../components/NoticeBanner";
 import { WizardFooter } from "../components/WizardFooter";
 import { WizardStepHeader } from "../components/WizardStepHeader";
@@ -11,12 +12,13 @@ import { useCsvSource } from "../hooks/useCsvSource";
 import { createStyles } from "./CsvImportScreen.styles";
 
 /**
- * Step one — the source. The app ships without a file picker or clipboard
- * access, so the CSV arrives as text the user pastes into the box.
+ * Step one — the source. The CSV arrives either as a file chosen from the
+ * device or as text pasted into the box; choosing a file fills the box too, so
+ * the two paths converge before anything is parsed.
  */
 export function CsvImportScreen() {
   const styles = useThemedStyles(createStyles);
-  const { text, error, setText, submit } = useCsvSource();
+  const { text, error, fileName, picking, setText, pickFile, submit } = useCsvSource();
 
   return (
     <Screen
@@ -32,9 +34,13 @@ export function CsvImportScreen() {
 
       <View style={styles.block}>
         <AppText variant="body" color="textSecondary">
-          Paste the contents of a CSV file below. The first line is read as the
-          column headers, and the separator is detected automatically.
+          Choose a CSV file from your device, or paste its contents below. The
+          first line is read as the column headers, and the separator is
+          detected automatically.
         </AppText>
+
+        <FileSourceRow fileName={fileName} busy={picking} onPress={pickFile} />
+
         <TextField
           label="CSV text"
           value={text}

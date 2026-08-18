@@ -1,29 +1,22 @@
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-
 import { useTheme } from "@/theme";
 
 /**
- * The scroll tail a screen needs so its last row clears the floating add
+ * The scroll tail a tab screen needs so its last row clears the floating add
  * button.
  *
- * The button is positioned against the bottom of the *display*, not the bottom
- * of the content — a scrolling screen runs full-bleed underneath it — so a
- * fixed `giant` tail leaves the last row sitting behind it, unreachable however
- * far the list is scrolled. This adds up exactly what the button occupies: the
- * safe-area inset it is lifted off, whatever else lifts it, its own edge, and
- * one gutter of air above it.
+ * The button is drawn beside the navigator, not inside the screen, so it hangs
+ * over whatever the tab is showing: a list that runs out in `giant` alone ends
+ * with its last row behind it, unreachable however far it is scrolled. The
+ * button occupies one gutter off the bottom of the safe area plus its own edge,
+ * and the list still has to run out below that — so the tail is that block plus
+ * the usual `giant`.
  *
- * Use it only where the screen owns the bottom inset. A tab screen is already
- * given a content inset for the tab bar by the navigator, so counting
- * `insets.bottom` there would pay for the same space twice.
- *
- * @param below Extra lift the button is given beyond the safe area.
+ * The safe-area inset the button is lifted off, and the tab bar above it, are
+ * already paid by `Screen`'s bottom edge, so they are deliberately not counted
+ * here a second time.
  */
-export function useFabTail(below = 0): number {
+export function useFabTail(): number {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
 
-  return (
-    insets.bottom + below + theme.layout.screenPadding + theme.layout.fabSize + theme.layout.screenPadding
-  );
+  return theme.layout.fabSize + theme.layout.screenPadding + theme.spacing.giant;
 }

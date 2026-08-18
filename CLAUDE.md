@@ -44,8 +44,8 @@ Tabs are Home (records) · Categories · Settings.
 
 ## Data
 
-- Every hardcoded value — copy, amount, date, list, chart series — lives in
-  `src/placeholders/**` and is imported from there.
+- Content comes from the database through the layering above — `src/placeholders/**`
+  is gone. Fixed copy lives beside the feature that shows it (`copy.ts`).
 - Shapes are typed in `src/models`.
 - Amounts and dates are **pre-formatted strings**. The UI never formats or computes.
 
@@ -64,8 +64,9 @@ Tabs are Home (records) · Categories · Settings.
 - Never hardcode a colour, font size, radius or pixel gap. Use `useTheme()` tokens.
 - Text renders through `<AppText variant>`; icons come from Phosphor
   (`phosphor-react-native`), dynamic ones via `src/components/ui/icons.ts`.
-- Fonts are vendored Inter (UI) and JetBrains Mono (amounts) from `assets/fonts`,
-  loaded via `expo-font` in the root layout — see DESIGN.md.
+- Fonts are vendored under `assets/fonts` and catalogued in `src/theme/fonts.ts`
+  (Inter and JetBrains Mono are the defaults); the root layout loads the whole
+  catalogue via `expo-font`, and the family is a preference — see DESIGN.md.
 - iOS may use blur and gradients (`Surface`, `GradientView`); Android stays flat and
   opaque. Branch with `Platform.OS`, never ship an expensive Android blur.
 - Toggles are the native `Switch` via `<Toggle>`.

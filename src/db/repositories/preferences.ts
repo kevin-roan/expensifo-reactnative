@@ -17,6 +17,14 @@ import { localeSeparators as readLocaleSeparators } from "@/lib/intl";
 // The skin catalogue, not the provider — `@/theme` pulls in the store, which
 // reads this file back.
 import { THEME_SKINS } from "@/theme/colors";
+import {
+  AMOUNT_FONTS,
+  AMOUNT_FONT_DEFAULT,
+  resolveAmountFontId,
+  resolveUiFontId,
+  UI_FONTS,
+  UI_FONT_DEFAULT,
+} from "@/theme/fonts";
 
 export type PreferenceScalar = boolean | number | string;
 
@@ -32,6 +40,12 @@ export type PreferenceDefinition<T extends PreferenceScalar> = {
   /** A thunk when the default depends on the device locale. */
   fallback: T | (() => T);
   options?: readonly PreferenceOption<T>[];
+  /**
+   * Maps a stored value the catalogue no longer offers onto one it does — an
+   * option list that changed shape (the font pickers, once indices) reads back
+   * as a supported value instead of forcing a migration.
+   */
+  normalize?: (value: T) => T;
 };
 
 const define = <T extends PreferenceScalar>(
@@ -152,15 +166,26 @@ export const PREFERENCES = {
     fallback: 0,
     options: THEME_SKINS.map((skin, index) => ({ value: index, label: skin.label })),
   }),
-  /** Interface font — only the two vendored families exist. */
-  appFont: define<number>({
+  /**
+   * Interface font — a family id from the vendored catalogue, not an index:
+   * the list is sorted for reading, so a position is not a stable identity.
+   * Values written by the earlier index-based setting still resolve, so the
+   * new key needs no migration.
+   */
+  appFont: define<string>({
     key: "appFont",
-    type: "number",
-    fallback: 0,
-    options: [
-      { value: 0, label: "Inter" },
-      { value: 1, label: "JetBrains Mono" },
-    ],
+    type: "string",
+    fallback: UI_FONT_DEFAULT,
+    options: UI_FONTS.map((font) => ({ value: font.id, label: font.label })),
+    normalize: resolveUiFontId,
+  }),
+  /** Money font. Every option is monospaced — amounts must stay in column. */
+  amountFont: define<string>({
+    key: "amountFont",
+    type: "string",
+    fallback: AMOUNT_FONT_DEFAULT,
+    options: AMOUNT_FONTS.map((font) => ({ value: font.id, label: font.label })),
+    normalize: resolveAmountFontId,
   }),
   /** Motion level, applied to every duration token — see `MOTION_LEVELS`. */
   animationLevel: define<number>({
@@ -455,6 +480,14 @@ function encode(value: PreferenceScalar): string {
 }
 
 function decode<T extends PreferenceScalar>(
+  definition: PreferenceDefinition<T>,
+  raw: string,
+): T {
+  const value = decodeRaw(definition, raw);
+  return definition.normalize ? definition.normalize(value) : value;
+}
+
+function decodeRaw<T extends PreferenceScalar>(
   definition: PreferenceDefinition<T>,
   raw: string,
 ): T {
