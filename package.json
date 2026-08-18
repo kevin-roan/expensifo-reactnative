@@ -22,6 +22,8 @@
     "expo-image": "~57.0.0",
     "expo-linear-gradient": "^57.0.1",
     "expo-linking": "~57.0.2",
+    "expo-modules-core": "57.0.3",
+    "expo-modules-jsi": "57.0.1",
     "expo-router": "~57.0.4",
     "expo-secure-store": "~57.0.1",
     "expo-sharing": "~57.0.13",
@@ -63,5 +65,12 @@
     "android:release": "cd android && ./gradlew assembleRelease",
     "android:bundle": "cd android && ./gradlew bundleRelease"
   },
-  "private": true
+  "private": true,
+  "expo": {
+    "autolinking": {
+      "buildFromSource": [
+        "expo-file-system"
+      ]
+    }
+  }
 }
