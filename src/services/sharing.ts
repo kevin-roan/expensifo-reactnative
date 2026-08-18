@@ -2,11 +2,14 @@
  * The OS share sheet. Handing a file to it is what puts Drive, Gmail, WhatsApp,
  * Telegram and "Save to Files" in front of the user without this app knowing
  * any of them exist.
+ *
+ * The module is reached for at the moment of sharing, never at import — see
+ * `native.ts`. A build without it reports sharing as unavailable, which is
+ * exactly what it is.
  */
 
-import * as Sharing from "expo-sharing";
-
 import { failFile, FileTaskError } from "./errors";
+import { loadSharing } from "./native";
 
 export type ShareDescriptor = {
   uri: string;
@@ -26,6 +29,8 @@ export const FILE_KINDS = {
 export type FileKind = keyof typeof FILE_KINDS;
 
 export function isSharingAvailable(): Promise<boolean> {
+  const Sharing = loadSharing();
+  if (Sharing === null) return Promise.resolve(false);
   return Sharing.isAvailableAsync().catch(() => false);
 }
 
@@ -37,7 +42,8 @@ export function isSharingAvailable(): Promise<boolean> {
  * only that the sheet was opened.
  */
 export async function shareFile(descriptor: ShareDescriptor): Promise<void> {
-  if (!(await isSharingAvailable())) {
+  const Sharing = loadSharing();
+  if (Sharing === null || !(await isSharingAvailable())) {
     throw new FileTaskError("Sharing is not available on this device.");
   }
 

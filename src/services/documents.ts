@@ -5,12 +5,17 @@
  * app has been granted for that one file, which is why no storage permission is
  * declared. `copyToCacheDirectory` is left on so the returned URI is readable
  * straight away rather than only for as long as the picker's grant lives.
+ *
+ * The module is reached for inside `pickTextFile`, never at import — see
+ * `native.ts`.
  */
 
-import * as DocumentPicker from "expo-document-picker";
-
 import { FileTaskError } from "./errors";
+import { requireDocumentPicker, type DocumentPickerApi } from "./native";
 import { readTextFile } from "./storage";
+
+/** What the picker resolves to — named without importing the module for real. */
+type PickerResult = Awaited<ReturnType<DocumentPickerApi["getDocumentAsync"]>>;
 
 /** A file the user chose, already read. */
 export type PickedTextFile = {
@@ -54,7 +59,9 @@ export type PickableKind = keyof typeof ACCEPTED_TYPES;
  * `FileTaskError` with a sentence fit to show.
  */
 export async function pickTextFile(kind: PickableKind): Promise<PickedTextFile | null> {
-  let result: DocumentPicker.DocumentPickerResult;
+  const DocumentPicker = requireDocumentPicker();
+
+  let result: PickerResult;
   try {
     result = await DocumentPicker.getDocumentAsync({
       type: [...ACCEPTED_TYPES[kind]],

@@ -9,12 +9,12 @@
  * durable without asking for a storage permission: the grant travels with the
  * picked folder, so `READ_/WRITE_EXTERNAL_STORAGE` stay blocked in app.json.
  *
- * Nothing above this module imports `expo-file-system`.
+ * Nothing above this module imports `expo-file-system`, and this module only
+ * reaches for it inside a function — see `native.ts` for why that matters.
  */
 
-import { Directory, File, Paths } from "expo-file-system";
-
 import { failFile, FileTaskError } from "./errors";
+import { requireFileSystem, type FsDirectory } from "./native";
 
 /** A file that now exists on disk. */
 export type StoredFile = {
@@ -47,6 +47,7 @@ export function safeFileName(name: string, fallback: string): string {
  */
 export function stageForSharing(name: string, text: string): StoredFile {
   const fileName = safeFileName(name, "expensifo-export.txt");
+  const { Directory, File, Paths } = requireFileSystem();
   try {
     const folder = new Directory(Paths.cache, OUTBOX);
     if (!folder.exists) folder.create({ intermediates: true, idempotent: true });
@@ -79,8 +80,9 @@ export async function saveToPickedFolder(
   mimeType: string,
 ): Promise<StoredFile | null> {
   const fileName = safeFileName(name, "expensifo-export.txt");
+  const { Directory } = requireFileSystem();
 
-  let folder: Directory;
+  let folder: FsDirectory;
   try {
     folder = await Directory.pickDirectoryAsync();
   } catch (cause) {
@@ -99,6 +101,7 @@ export async function saveToPickedFolder(
 
 /** Reads a file's whole contents as text. */
 export async function readTextFile(uri: string): Promise<string> {
+  const { File } = requireFileSystem();
   try {
     return await new File(uri).text();
   } catch (cause) {
