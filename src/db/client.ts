@@ -1,6 +1,7 @@
 import * as SQLite from "expo-sqlite";
 
 import { runMigrations } from "./migrations";
+import { seedDevRecordsIfEmpty } from "./devSeed";
 import { seedIfEmpty } from "./seed";
 
 export const DATABASE_NAME = "app.db";
@@ -25,6 +26,7 @@ async function open(): Promise<SQLite.SQLiteDatabase> {
     await db.execAsync("PRAGMA foreign_keys = ON;");
     await runMigrations(db);
     await seedIfEmpty(db);
+    await seedDevRecordsIfEmpty(db);
   } catch (cause) {
     // A handle left open on a database we never finished preparing keeps the
     // file locked, so the retry fails for a second, unrelated reason.
